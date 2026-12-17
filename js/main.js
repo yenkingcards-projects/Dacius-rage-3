@@ -5,12 +5,13 @@ import { sheet, closeSheet, toast } from './ui.js';
 import { heroPic, duckPic, iconPic, tilePic, img } from './art.js';
 import { openSudoku, closeSudoku, hasGame, progress, miniBoard, pickLevel, refillQueue } from './sudoku/game.js';
 import { levelById } from './sudoku/engine.js';
+import { openPicture, closePicture, album, hasPicture, currentPic, pictureProgress, thumbPic } from './picture/game.js';
 
 const app = document.getElementById('app');
 const GAMES = [
   { id: 'sudoku', name: 'Rage Doku', tile: 'sudoku', ready: true },
   { id: 'brain', name: 'Brain Rage', tile: 'brain' },
-  { id: 'picture', name: 'Picture Rage', tile: 'picture' },
+  { id: 'picture', name: 'Picture Rage', tile: 'picture', ready: true },
   { id: 'quack', name: 'Quackdown', tile: 'quack' },
   { id: 'pour', name: 'Pour Decisions', tile: 'pour' },
 ];
@@ -18,7 +19,10 @@ const GAMES = [
 function home() {
   closeSheet(true);
   const c = S.sudoku.cur, playing = hasGame(), d = today();
-  const cont = playing
+  const pp = currentPic();
+  const cont = pp && (S.last === 'picture' || !playing)
+    ? `<button class="cont" data-go="picture"><img src="${thumbPic(pp.id, 84)}" width="84" height="84" alt=""><span><small>Continue</small><b>Picture Rage</b><em>Mystery picture · ${pictureProgress()}% done</em></span></button>`
+    : playing
     ? `<button class="cont" data-go="continue"><img src="${miniBoard(c)}" width="84" height="84" alt=""><span><small>Continue</small><b>Rage Doku</b><em>${c.daily ? 'Daily' : levelById(c.level).name} · ${progress(c)}% done</em></span></button>`
     : S.sudoku.daily[d]
       ? `<button class="cont" data-go="new"><img src="${heroPic('dacius', 'happy')}" width="64" height="84" alt=""><span><small>Daily done</small><b>New puzzle</b><em>Streak: ${S.sudoku.streak.n} day${S.sudoku.streak.n === 1 ? '' : 's'}</em></span></button>`
@@ -47,6 +51,8 @@ app.addEventListener('click', e => {
   else if (go === 'daily') openSudoku(app, home, { daily: today() });
   else if (go === 'new') pickLevel(true, app, home);
   else if (go === 'settings') settings();
+  else if (go === 'picture') openPicture(app, home);
+  else if (game === 'picture') { if (hasPicture()) openPicture(app, home); else album(app, home); }
   else if (game === 'sudoku') { if (hasGame()) openSudoku(app, home); else pickLevel(true, app, home); }
   else if (game) toast('Coming soon. Dacius is still building it.');
 });
@@ -77,4 +83,4 @@ export function start() {
   setTimeout(refillQueue, 1500);
 }
 start();
-if (location.search.includes('debug')) window.__dr3 = { S, home, openSudoku: o => openSudoku(app, home, o) };
+if (location.search.includes('debug')) window.__dr3 = { S, home, openSudoku: o => openSudoku(app, home, o), openPicture: o => openPicture(app, home, o) };

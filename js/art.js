@@ -114,6 +114,9 @@ const ICONS = {
   eraser: g => { g.save(); g.translate(14, 15); g.rotate(-Math.PI / 5); rrect(g, -10, -5, 20, 10, 3, IC, null); g.fillStyle = '#e86a8a'; g.fillRect(1, -5, 9, 10); g.restore(); },
   sound: g => { g.fillStyle = IC; g.fillRect(4, 11, 5, 6); g.beginPath(); g.moveTo(9, 11); g.lineTo(15, 6); g.lineTo(15, 22); g.lineTo(9, 17); g.fill(); g.beginPath(); g.arc(16, 14, 5, -.8, .8); g.strokeStyle = IC; g.lineWidth = 2.4; g.stroke(); g.beginPath(); g.arc(16, 14, 9, -.8, .8); g.stroke(); },
   check: g => { line(g, [[6, 14], [12, 20], [22, 8]], IC, 4); },
+  fill: g => { rrect(g, 5, 5, 18, 18, 3, IC, null); },
+  cross: g => { line(g, [[7, 7], [21, 21]], IC, 4); line(g, [[21, 7], [7, 21]], IC, 4); },
+  grid: g => { for (const x of [4, 15]) for (const y of [4, 15]) rrect(g, x, y, 9, 9, 2, IC, null); },
 };
 export function iconPic(name, size = 28) {
   return snap('icon:' + name + size, size, size, g => { g.scale(size / 28, size / 28); (ICONS[name] || ICONS.dots)(g); });

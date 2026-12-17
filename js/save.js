@@ -4,13 +4,14 @@ const fresh = () => ({
   v: 1, ducks: 0, last: null,
   settings: { sound: true, vib: true, mistakes: true, big: false },
   sudoku: { cur: null, queue: {}, stats: {}, daily: {}, streak: { last: null, n: 0 } },
+  picture: { at: null, games: {}, done: {} },
 });
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return fresh();
     const s = JSON.parse(raw), f = fresh();
-    return { ...f, ...s, settings: { ...f.settings, ...s.settings }, sudoku: { ...f.sudoku, ...s.sudoku } };
+    return { ...f, ...s, settings: { ...f.settings, ...s.settings }, sudoku: { ...f.sudoku, ...s.sudoku }, picture: { ...f.picture, ...s.picture } };
   } catch { return fresh(); }
 }
 export const S = load();

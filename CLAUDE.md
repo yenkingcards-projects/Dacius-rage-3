@@ -20,6 +20,7 @@ like these more than her other phone games.
 - `cd test && npm install` (jsdom + @napi-rs/canvas)
 - `node test/sudoku.mjs 150` puzzle maker: unique solution, levels, hints
 - `node test/ui.mjs` full play-through in jsdom
+- `node test/picture.mjs` every picture solves by line logic, plus a Picture Rage play-through
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
 
@@ -32,6 +33,9 @@ like these more than her other phone games.
 - js/audio.js, js/ui.js (toasts, bottom sheets), js/rng.js (seeded RNG)
 - js/sudoku/engine.js: generator, solver, human-technique grader, hints
 - js/sudoku/game.js: Rage Doku screen, Rage power-ups, win card, daily puzzle
+- js/picture/pics.js: Picture Rage pictures (letter rows, '.' empty) and packs
+- js/picture/solver.js: clues, line solver, next Rage step
+- js/picture/game.js: Picture Rage screen, drag fill/cross, Rage, album, colour reveal
 
 ## Rage Doku Rage button (3 charges, +1 every 9 correct numbers)
 1. Wrong number on board: Dacius stomps it off.
@@ -39,5 +43,11 @@ like these more than her other phone games.
 3. Nothing picked: he fills the notes of the easiest box and flashes it.
 4. All 3 charges, nothing picked, no wrong numbers: Full Rage fills every note.
 
+## Picture Rage Rage button (3 charges, +1 every 12 right squares)
+1. Wrong squares on the grid: Dacius clears them.
+2. Otherwise he solves the line that gives the most sure squares.
+3. If no line helps, he fills one random right square.
+New pictures must pass test/picture.mjs (solvable by line logic alone, max 15x15).
+
 ## Next games (see design doc)
-Brain Rage (math + scratch pad), Picture Rage (nonograms), Quackdown (duck match-3), Pour Decisions.
+Brain Rage (math + scratch pad), Quackdown (duck match-3), Brick Rage, Pin Panic, Pour Decisions.
