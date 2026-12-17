@@ -156,7 +156,7 @@ const TILES = {
       cols.forEach((c, k) => { g.fillStyle = c; g.fillRect(x + 2, 62 - k * 11, 22, 11); });
       rrect(g, x, 26, 26, 48, [3, 3, 9, 9], null);
     };
-    mug(14, ['#3a2014', '#fffaf0', '#3a2014']); mug(47, ['#f2b632', '#f2b632', '#d84a80']); mug(80, ['#d84a80', '#3a2014']);
+    mug(14, ['#3a2014', '#c41e3a', '#3a2014']); mug(47, ['#e89a12', '#e89a12', '#d84a80']); mug(80, ['#d84a80', '#3a2014']);
     g.beginPath(); g.moveTo(56, 22); g.quadraticCurveTo(70, 2, 88, 22); g.strokeStyle = '#3a2014'; g.lineWidth = 4; g.stroke();
   },
   shot: g => {

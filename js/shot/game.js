@@ -1,39 +1,43 @@
-// Espresso Yourself: swipe the counter, matching coffees merge, brew the order to win.
+// Espresso Yourself: endless coffee 2048. Swipe the counter, matching coffees merge,
+// keep going for the biggest coffee and the best score. No levels.
 // Slots are built once; each coffee is one element that slides with a transform.
 import { S, save } from '../save.js';
-import { TIERS, DIFF_SET, slide, canMove, spawn, topTier, parMoves } from './engine.js';
+import { N, P2, GOLD, tierAt, slide, canMove, spawn, topTier } from './engine.js';
 import { iconPic, flamePic, beanPic, cupPic, tilePic, img } from '../art.js';
 import { sfx } from '../audio.js';
 import { toast, sheet, closeSheet, sheetOpen } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, pick, wait } from '../cafe.js';
+import { stormIn, stormOut, actorHtml, winCard, pick, wait } from '../cafe.js';
 
-const LINES = { decaf: 'Big counter, small orders', drip: 'Smaller counter', double: 'Bigger orders', rage: 'Huge orders, messy beans' };
 const SAYS = ['GRR! Who left beans everywhere?!', 'RAAAGE! Counter cleared. Brew faster!', 'Hmph! Those beans are in the trash now.'];
-const WINS = ['Order up!', 'Espresso yourself!', 'Brew-tiful!', 'That is a latte work!'];
+const ENDS = ['Out of counter space!', 'The counter is full!', 'No room for one more bean!'];
+const FIRST_DUCK_TIER = 6; // Mocha: every tier from here up earns a duck when the game ends
 
 let root = null, goHome = null, el = {}, cur = null, busy = false, tiles = new Map(), touch = null;
-const G = () => store('shot');
 
-export function hasShot() { const c = S.shot && S.shot.cur; return !!(c && !c.won); }
-export function shotInfo() { const c = S.shot.cur; return `${diffById(c.d).name} · Level ${c.lv}`; }
-export const tierPic = (t, size = 40) => t === 1 ? beanPic(size) : cupPic(TIERS[t].c, size, t === TIERS.length - 1);
+// Save shape: S.shot = { cur, best (score), top (biggest tier ever), games }
+function G() {
+  const g = S.shot || (S.shot = {});
+  if (typeof g.best !== 'number') g.best = 0;
+  if (typeof g.top !== 'number') g.top = 0;
+  if (typeof g.games !== 'number') g.games = 0;
+  if (!g.cur || !g.cur.endless) g.cur = null; // older level saves start fresh
+  delete g.lv; delete g.diff;
+  return g;
+}
 
-export function openShot(container, home, opts = {}) {
+export function hasShot() { const c = G().cur; return !!(c && !c.over); }
+export function shotInfo() { const c = G().cur; return `Score ${c.score} · ${tierAt(topTier(c.grid)).name}`; }
+export const tierPic = (t, size = 40) => t === 1 ? beanPic(size) : cupPic(tierAt(t).c, size, t >= GOLD);
+
+export function openShot(container, home) {
   root = container; goHome = home;
-  const g = G();
-  if (opts.d) start(opts.d, opts.lv || g.lv[opts.d]);
-  else if (hasShot()) show();
-  else pickShot();
+  if (hasShot()) show(); else start();
 }
-export function pickShot(container = root, home = goHome) {
-  root = container; goHome = home;
-  diffSheet('Espresso Yourself', 'shot', LINES, (d, lv) => start(d, lv));
-}
-function start(d, lv) {
-  const set = DIFF_SET[d](lv), grid = new Array(set.N * set.N).fill(null);
-  const c = { d, lv, N: set.N, target: set.target, p2: set.p2, grid, nextId: 1, moves: 0, used: false, won: false };
+function start() {
+  const grid = new Array(N * N).fill(null);
+  const c = { endless: true, grid, nextId: 1, moves: 0, score: 0, used: false, over: false, beat: false };
   spawn(grid, c.nextId++, 0); spawn(grid, c.nextId++, 0);
-  G().cur = c;
+  const g = G(); g.cur = c; g.games++;
   show();
 }
 function show() {
@@ -42,28 +46,29 @@ function show() {
 }
 
 function build() {
-  const T = TIERS[cur.target];
   root.innerHTML = `
   <div class="scr shot">
     <header class="top">
       <button class="ib" data-a="back" aria-label="Back">${img(iconPic('back'), 26, 26)}</button>
-      <h1>Espresso Yourself <small>${diffById(cur.d).name} · Level ${cur.lv}</small></h1>
+      <h1>Espresso Yourself <small>Endless</small></h1>
       <button class="ib" data-a="menu" aria-label="Menu">${img(iconPic('dots'), 26, 26)}</button>
     </header>
-    <div class="goal">${img(tierPic(cur.target, 36), 36, 36)}<span><small>Order</small><b>Brew a ${T.name}</b></span><em><b class="mv">0</b><small>moves</small></em></div>
+    <div class="goal sgoal"><span class="bigc"></span><span><small>Biggest coffee</small><b class="bign"></b></span>
+      <em><b class="sc">0</b><small>score</small></em><em><b class="bs">0</b><small>best</small></em></div>
     <div class="pstage sstage">
-      <div class="sboard" style="--n:${cur.N}">${'<i class="slot"></i>'.repeat(cur.N * cur.N)}</div>
+      <div class="sboard" style="--n:${N}">${'<i class="slot"></i>'.repeat(N * N)}</div>
       ${actorHtml}
     </div>
     <p class="tip">Swipe to slide. Two of the same make the next coffee.</p>
     <div class="tools t3">
-      <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
+      <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>New game</span></button>
       <button class="tb" data-a="ladder">${img(iconPic('cup'), 26, 26)}<span>Menu board</span></button>
       <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips"><b></b></i></button>
     </div>
   </div>`;
   const q = s => root.querySelector(s);
-  el = { stage: q('.sstage'), board: q('.sboard'), actor: q('.actor'), dac: q('.dac'), say: q('.say'), rage: q('[data-a=rage]'), pip: q('.pips b'), mv: q('.mv') };
+  el = { stage: q('.sstage'), board: q('.sboard'), actor: q('.actor'), dac: q('.dac'), say: q('.say'), rage: q('[data-a=rage]'), pip: q('.pips b'),
+    sc: q('.sc'), bs: q('.bs'), bigc: q('.bigc'), bign: q('.bign'), shown: 0 };
   tiles = new Map();
   el.board.addEventListener('pointerdown', e => { touch = { x: e.clientX, y: e.clientY }; e.preventDefault(); });
   root.querySelector('.scr').addEventListener('click', e => {
@@ -71,7 +76,7 @@ function build() {
     const a = b.dataset.a;
     if (a === 'back') { save(); goHome(); }
     else if (a === 'menu') menu();
-    else if (a === 'restart') { sfx.tap(); start(cur.d, cur.lv); }
+    else if (a === 'restart') restartAsk();
     else if (a === 'ladder') ladder();
     else if (a === 'rage') rage();
   });
@@ -90,13 +95,13 @@ window.addEventListener('keydown', e => {
 });
 
 // ---- drawing: each coffee is one element, moved with a transform ----
-function place(t, i) { t.style.transform = `translate(${(i % cur.N) * 100}%, ${((i / cur.N) | 0) * 100}%)`; }
+function place(t, i) { t.style.transform = `translate(${(i % N) * 100}%, ${((i / N) | 0) * 100}%)`; }
 function face(t, tier) {
   if (t.dataset.t == tier) return;
   t.dataset.t = tier;
-  t.className = 'st t' + tier;
-  t.innerHTML = `${img(tierPic(tier, 40), 40, 40)}<b>${TIERS[tier].name}</b>`;
-  t.style.setProperty('--c', TIERS[tier].c);
+  t.className = 'st t' + Math.min(tier, 15);
+  t.innerHTML = `${img(tierPic(tier, 40), 40, 40)}<b>${tierAt(tier).name}</b>`;
+  t.style.setProperty('--c', tierAt(tier).c);
 }
 function makeTile(cell, i, fresh) {
   const t = document.createElement('div');
@@ -107,16 +112,19 @@ function makeTile(cell, i, fresh) {
 }
 function draw(all) {
   if (all) cur.grid.forEach((c, i) => { if (c && !tiles.has(c.id)) makeTile(c, i, false); });
-  el.mv.textContent = cur.moves;
+  const g = G(), top = topTier(cur.grid);
+  el.sc.textContent = cur.score;
+  el.bs.textContent = Math.max(g.best, cur.score);
+  if (el.shown !== top) { el.shown = top; el.bigc.innerHTML = img(tierPic(top, 36), 36, 36); el.bign.textContent = tierAt(top).name; }
   el.rage.classList.toggle('empty', cur.used);
   el.pip.classList.toggle('on', !cur.used);
 }
 
 export function move(dir) {
-  if (busy || cur.won || sheetOpen()) return false;
-  const r = slide(cur.grid, cur.N, dir);
+  if (busy || cur.over || sheetOpen()) return false;
+  const r = slide(cur.grid, N, dir);
   if (!r.moved) return false;
-  cur.grid = r.grid; cur.moves++;
+  cur.grid = r.grid; cur.moves++; cur.score += r.gain;
   for (const s of r.slides) {
     const t = tiles.get(s.id); if (!t) continue;
     place(t, s.to);
@@ -125,22 +133,28 @@ export function move(dir) {
   setTimeout(() => {
     cur.grid.forEach(c => { if (c && r.merged.includes(c.id)) { const t = tiles.get(c.id); if (t) { face(t, c.t); t.classList.remove('pop'); t.offsetWidth; t.classList.add('pop'); } } });
   }, 110);
-  const at = spawn(cur.grid, cur.nextId++, cur.p2);
+  const at = spawn(cur.grid, cur.nextId++, P2);
   if (at >= 0) makeTile(cur.grid[at], at, true);
   if (r.merged.length) sfx.place(); else sfx.tap();
+  // a coffee bigger than any you have ever brewed
+  const g = G();
+  if (r.best > g.top) {
+    g.top = r.best;
+    if (r.best >= 5) { sfx.win(); toast(`New biggest coffee ever: ${tierAt(r.best).name}!`, 2600); }
+  }
+  if (!cur.beat && g.best > 0 && cur.score > g.best) { cur.beat = true; toast('New best score! Keep brewing.', 2200); }
   draw(); save();
-  if (topTier(cur.grid) >= cur.target) { win(); return true; }
-  if (!canMove(cur.grid, cur.N)) {
+  if (!canMove(cur.grid, N)) {
     if (!cur.used) { toast('The counter is full! Tap Rage and Dacius will clear the beans.', 3200); el.rage.classList.add('pop'); }
-    else lose();
+    else end();
   }
   return true;
 }
 
-// Rage: Dacius sweeps every Bean off the counter (Grounds too, if there are no Beans).
+// Rage (once per game): Dacius sweeps every Bean off the counter (Grounds too, if there are no Beans).
 async function rage() {
-  if (busy || cur.won) return;
-  if (cur.used) { toast('Dacius already cleaned up once this level.'); return; }
+  if (busy || cur.over) return;
+  if (cur.used) { toast('Dacius already cleaned up once this game.'); return; }
   const low = cur.grid.some(c => c && c.t === 1) ? 1 : 2;
   const hit = []; cur.grid.forEach((c, i) => { if (c && c.t <= low) hit.push(i); });
   if (!hit.length || hit.length === cur.grid.filter(Boolean).length) { toast('Nothing to sweep yet. Save Rage for a full counter.'); return; }
@@ -154,32 +168,46 @@ async function rage() {
 
 function ladder() {
   sfx.tap();
+  const top = topTier(cur.grid), best = G().top;
   sheet(`<h2>Menu board <small class="sub">Two of the same make the next one</small></h2>
-    <div class="ladder">${TIERS.slice(1).map((T, k) => `<span class="${k + 1 === cur.target ? 'want' : ''}">${img(tierPic(k + 1, 34), 34, 34)}<small>${T.name}</small></span>`).join('')}</div>`);
+    <div class="ladder">${Array.from({ length: Math.max(14, best + 1) }, (_, k) => k + 1).map(t => {
+      const known = t <= Math.max(best, top) + 1;
+      return `<span class="${t === top + 1 ? 'want' : ''}${known ? '' : ' locked'}">${known ? img(tierPic(t, 34), 34, 34) : '<i>?</i>'}<small>${known ? tierAt(t).name : 'Brew to find out'}</small></span>`;
+    }).join('')}</div>`);
 }
 function menu() {
   sfx.tap();
-  sheet(`<h2>Espresso Yourself</h2>
-    <button class="big" data-m="diff">Change difficulty</button>
-    <button class="big ghost" data-m="restart">Start this level over</button>`, sh => {
-    sh.querySelector('[data-m=diff]').onclick = () => { closeSheet(true); pickShot(); };
-    sh.querySelector('[data-m=restart]').onclick = () => { closeSheet(true); start(cur.d, cur.lv); };
+  const g = G();
+  sheet(`<h2>Espresso Yourself <small class="sub">Best score ${g.best} · Biggest ${g.top ? tierAt(g.top).name : 'none yet'}</small></h2>
+    <button class="big ghost" data-m="restart">Start a new game</button>`, sh => {
+    sh.querySelector('[data-m=restart]').onclick = () => { closeSheet(true); sfx.tap(); start(); };
+  });
+}
+function restartAsk() {
+  sfx.tap();
+  if (cur.moves < 10) { start(); return; }
+  sheet(`<h2>Start a new game? <small class="sub">This one is at ${cur.score} points</small></h2>
+    <button class="big" data-m="yes">New game</button>
+    <button class="big ghost" data-m="no">Keep brewing</button>`, sh => {
+    sh.querySelector('[data-m=yes]').onclick = () => { closeSheet(true); start(); };
+    sh.querySelector('[data-m=no]').onclick = () => closeSheet(true);
   });
 }
 
-async function win() {
-  cur.won = true;
-  const par = parMoves(cur.target), beans = 1 + (cur.moves <= Math.round(par * 1.3) ? 1 : 0) + (cur.used ? 0 : 1);
-  const { d, lv, moves: mv, target } = cur;
-  const ducks = finishLevel('shot', d, lv, beans);
-  await wait(500);
+async function end() {
+  cur.over = true;
+  const g = G(), top = topTier(cur.grid), record = cur.score > g.best;
+  if (record) g.best = cur.score;
+  const ducks = Math.max(0, top - FIRST_DUCK_TIER + 1);
+  S.ducks += ducks;
+  g.cur = null; save();
+  await wait(400);
   if (!el.board.isConnected) return;
-  winCard(root, { title: pick(WINS), line: `${TIERS[target].name} brewed in ${mv} moves`, beans, ducks, next: () => start(d, lv + 1), home: () => goHome() });
-}
-function lose() {
-  sfx.wrong();
-  const { d, lv } = cur;
-  winCard(root, { title: 'Out of counter space!', line: 'Dacius is fuming. One more try?', beans: 0, ducks: 0, again: () => start(d, lv), home: () => goHome() });
+  winCard(root, {
+    title: record ? 'New best score!' : pick(ENDS),
+    line: `Biggest coffee: ${tierAt(top).name} · Score ${cur.score}${record ? '' : ` · Best ${g.best}`}`,
+    beans: 0, ducks, again: () => start(), againLabel: 'Play again', home: () => goHome(),
+  });
 }
 
 export const shotThumb = () => tilePic('shot');

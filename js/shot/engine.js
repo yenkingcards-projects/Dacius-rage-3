@@ -6,12 +6,13 @@ export const TIERS = [null,
   { name: 'Frappe', c: '#f2b632' }, { name: 'Affogato', c: '#fff4dc' }, { name: 'Cold Brew', c: '#4a8ae0' },
   { name: 'Coffee Pot', c: '#d84a80' }, { name: 'Golden Rage Mug', c: '#ffd23a' },
 ];
-export const DIFF_SET = {
-  decaf: lv => ({ N: 5, target: Math.min(7, 4 + ((lv - 1) / 3 | 0)), p2: .08 }),
-  drip: lv => ({ N: 4, target: Math.min(7, 5 + ((lv - 1) / 3 | 0)), p2: .1 }),
-  double: lv => ({ N: 4, target: Math.min(8, 6 + ((lv - 1) / 4 | 0)), p2: .15 }),
-  rage: lv => ({ N: 4, target: Math.min(8, 7 + ((lv - 1) / 5 | 0)), p2: .25 }),
-};
+// Endless: past the Golden Rage Mug the coffees keep getting sillier.
+TIERS.push({ name: 'Coffee Truck', c: '#2ab0a0' }, { name: 'Coffee Volcano', c: '#e8402a' }, { name: 'Bean Galaxy', c: '#7a5ad8' });
+export const GOLD = 11;
+export const N = 4, P2 = 0.1;
+export const tierAt = t => TIERS[t] || { name: `Rage Brew ${t - TIERS.length + 2}`, c: '#20140c' };
+// points for brewing tier t: 2, 4, 8 ... like the classic number game
+export const points = t => 2 ** t;
 // cell index of the k-th cell in line l, counting from the edge the tiles slide toward
 function at(dir, l, k, N) {
   if (dir === 'left') return l * N + k;
@@ -19,10 +20,10 @@ function at(dir, l, k, N) {
   if (dir === 'up') return k * N + l;
   return (N - 1 - k) * N + l;
 }
-// Returns { grid, moved, slides: [{id, to, gone}], merged: [id], best }
+// Returns { grid, moved, slides: [{id, to, gone}], merged: [id], best, gain }
 export function slide(grid, N, dir) {
   const out = new Array(N * N).fill(null), slides = [], merged = [];
-  let moved = false, best = 0;
+  let moved = false, best = 0, gain = 0;
   for (let l = 0; l < N; l++) {
     let w = 0, last = null, lastAt = -1;
     for (let k = 0; k < N; k++) {
@@ -31,7 +32,7 @@ export function slide(grid, N, dir) {
       if (last && !last.m && last.t === tl.t) {
         last.t++; last.m = true; merged.push(last.id);
         slides.push({ id: tl.id, to: lastAt, gone: true });
-        best = Math.max(best, last.t); moved = true;
+        best = Math.max(best, last.t); gain += points(last.t); moved = true;
       } else {
         const to = at(dir, l, w++, N), nt = { id: tl.id, t: tl.t };
         out[to] = nt; last = nt; lastAt = to;
@@ -41,7 +42,7 @@ export function slide(grid, N, dir) {
     }
   }
   for (const c of out) if (c) delete c.m;
-  return { grid: out, moved, slides, merged, best };
+  return { grid: out, moved, slides, merged, best, gain };
 }
 export function canMove(grid, N) {
   for (let i = 0; i < N * N; i++) {
@@ -60,5 +61,3 @@ export function spawn(grid, nextId, p2, r = Math.random) {
   return i;
 }
 export const topTier = grid => grid.reduce((m, c) => Math.max(m, c ? c.t : 0), 0);
-// Moves a good player needs, used for beans: each new tile adds about 1.1 beans of coffee.
-export const parMoves = target => Math.ceil((1 << (target - 1)) / 1.1 * 1.25) + 4;

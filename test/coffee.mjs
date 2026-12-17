@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { makeLevel, solve, canPour, pour, solved, CAP, FLAVOURS } from '../js/pour/engine.js';
-import { slide, canMove, TIERS, DIFF_SET, parMoves } from '../js/shot/engine.js';
+import { slide, canMove, TIERS, tierAt, points } from '../js/shot/engine.js';
 
 let fail = 0;
 const ok = (c, msg) => { if (!c) { fail++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
@@ -30,8 +30,19 @@ ok(r.grid[3].t === 2 && r.grid[2].t === 1 && !r.grid[1], 'three in a row merge o
 r = slide([T(2), T(1), T(2), T(1), ...new Array(12).fill(null)], 4, 'left');
 ok(!r.moved, 'a full row with no pairs does not move');
 ok(!canMove([1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 2, 1, 2, 1].map(T), 4), 'a checkerboard counter is stuck');
-ok(Object.values(DIFF_SET).every(f => [1, 10, 30].every(lv => f(lv).target < TIERS.length)), 'every order is on the menu board');
-ok(parMoves(5) > 16, 'par moves leave room to reach the order');
+r = slide([T(3), T(3), null, null, ...new Array(12).fill(null)], 4, 'left');
+ok(r.gain === points(4) && r.gain === 16, 'merging two Espressos scores 16');
+ok(TIERS.length >= 15 && tierAt(20).name && tierAt(20).c, 'the menu board keeps going past the Golden Rage Mug');
+// Pour Decisions drinks read clearly on the cream mug and against each other
+{
+  const L = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+  const cr = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  let worst = 99, close = 999;
+  for (const f of FLAVOURS) worst = Math.min(worst, cr(f.c, '#fff8ec'));
+  for (let i = 0; i < FLAVOURS.length; i++) for (let j = i + 1; j < FLAVOURS.length; j++) { const a = rgb(FLAVOURS[i].c), b = rgb(FLAVOURS[j].c); close = Math.min(close, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }
+  ok(worst >= 1.9 && close >= 60, `every drink stands out from the mug (worst contrast ${worst.toFixed(2)}) and from each other (closest ${close.toFixed(0)})`);
+}
 
 // ---- play-through ----
 const req = createRequire(process.env.DR3_DEPS ? process.env.DR3_DEPS.replace(/\/?$/, '/') : import.meta.url);
@@ -96,41 +107,43 @@ w.__dr3.openPour({ d: 'rage', lv: 1 });
 ok($$('.mug i.hid').length > 0, 'Full Rage hides the lower layers');
 tool('back');
 
-// Espresso Yourself
+// Espresso Yourself (endless)
+S.shot = { lv: { drip: 4 }, best: { drip: { 1: 3 } }, cur: { d: 'drip', lv: 4, N: 4, target: 6, grid: [] } }; // an old level save
 $('[data-game="shot"]').click();
-$('#sheet [data-d="drip"]').click();
 cur = S.shot.cur;
-ok($('.shot') && $$('.st').length === 2 && cur.N === 4, 'Drip opens a 4x4 counter with two coffees');
+ok($('.shot') && !$('#sheet .lv') && $$('.st').length === 2 && cur.endless && !S.shot.lv, 'the tile opens an endless 4x4 counter right away, no levels');
+ok(/Endless/.test($('.shot h1').textContent) && $('.sc').textContent === '0', 'header says Endless and the score starts at 0');
 const key = k => w.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true }));
 let moves = 0;
 for (let n = 0; n < 40; n++) { const m0 = cur.moves; key(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'][n % 4]); if (cur.moves > m0) moves++; }
 await wait(200);
 ok(moves > 5 && $$('.st').length === cur.grid.filter(Boolean).length, `arrow keys slide the counter (${moves} moves, tiles match the board)`);
-ok(+$('.mv').textContent === cur.moves, 'move counter updates');
-// set up a near win on a fresh level: two of the tier under the order, side by side
-const lvNow = S.shot.lv.drip;
-w.__dr3.openShot({ d: 'drip', lv: lvNow }); cur = S.shot.cur;
+ok(+$('.sc').textContent === cur.score && cur.score > 0, `score counts up as coffees merge (${cur.score})`);
+// brewing past the Golden Rage Mug keeps going
 cur.grid = new Array(16).fill(null);
-cur.grid[0] = { id: 9001, t: cur.target - 1 }; cur.grid[1] = { id: 9002, t: cur.target - 1 }; cur.grid[5] = { id: 9003, t: 1 };
+cur.grid[0] = { id: 9001, t: 11 }; cur.grid[1] = { id: 9002, t: 11 }; cur.grid[5] = { id: 9003, t: 1 };
 w.__dr3.openShot();
 tool('rage'); await wait(900);
 ok(cur.used && !cur.grid[5], 'Rage sweeps the Beans off the counter');
-key('ArrowLeft'); await wait(700);
-ok(cur.won && $('.win') && S.shot.lv.drip === lvNow + 1, `brewing the order wins and unlocks the next level (${TIERS[cur.target].name})`);
-$('[data-w="home"]').click();
-ok($('.home'), 'Home from the win card');
-
-// a full, stuck counter after Rage shows the try-again card
-w.__dr3.openShot({ d: 'drip', lv: 1 });
-cur = S.shot.cur; cur.used = true;
-cur.grid = [1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, null, 3, 4, 3].map((t, i) => t ? { id: 500 + i, t } : null);
+const s0 = cur.score;
+key('ArrowLeft'); await wait(300);
+ok(!cur.over && !$('.win') && cur.grid[0].t === 12 && cur.score === s0 + points(12) && /Coffee Truck/.test($('.bign').textContent) && S.shot.top >= 12, 'two Golden Rage Mugs make a Coffee Truck and the game keeps going');
+tool('ladder');
+ok($$('#sheet .ladder span').length >= 14 && $('#sheet .ladder .want'), 'the menu board shows what to brew next');
+$('#shade').click();
+// a full, stuck counter after Rage ends the game with the score and biggest coffee
+const ducks0 = S.ducks;
+cur.grid = [1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, null, 3, 7, 3].map((t, i) => t ? { id: 500 + i, t } : null);
 w.__dr3.openShot();
 const rnd = Math.random; Math.random = () => 0.99; // the new coffee is a Bean
 key('ArrowLeft'); Math.random = rnd;
-await wait(100);
-ok(!canMove(cur.grid, cur.N) && $('.win [data-w="again"]') && /counter space/.test($('.win').textContent), 'a stuck counter after Rage offers Try again');
+await wait(600);
+ok($('.win [data-w="again"]') && /Biggest coffee: Frappe/.test($('.win').textContent) && S.shot.best >= cur.score && S.ducks === ducks0 + 2 && !S.shot.cur, 'a stuck counter ends the game: score saved as best, Frappe earns 2 ducks');
 $('.win [data-w="again"]').click();
-ok(S.shot.cur && S.shot.cur.moves === 0 && $$('.st').length === 2, 'Try again restarts the level');
+ok(S.shot.cur && S.shot.cur.moves === 0 && $$('.st').length === 2 && +$('.bs').textContent === S.shot.best, 'Play again starts a fresh counter and shows the best score');
+key('ArrowLeft'); key('ArrowUp');
+$('[data-a="back"]').click();
+ok($('.home') && /Espresso Yourself/.test($('.cont') ? $('.cont').textContent : '') && /Score/.test($('.cont').textContent), 'home offers Continue for the endless game');
 
 ok(errors.length === 0, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 console.log(fail ? `${fail} coffee checks failed` : 'all coffee checks passed');

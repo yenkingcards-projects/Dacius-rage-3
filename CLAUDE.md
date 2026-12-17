@@ -41,7 +41,7 @@ like these more than her other phone games.
 - js/cafe.js: shared coffee-game kit: difficulties (Decaf, Drip, Double Shot, Full Rage), beans, ducks, win card
 - js/pour/engine.js, js/pour/game.js: Pour Decisions (coffee sort): seeded levels, solver, mugs screen
 - js/brain/engine.js, js/brain/game.js: Brain Rage (math): 5 decks (Numbers, Algebra, Trig, Calculus, Math History) x 3 levels, 10-question rounds (first 2 one level easier), keypad or 4 choices, SVG figures, scratch paper
-- js/shot/engine.js, js/shot/game.js: Espresso Yourself (coffee 2048): slide/merge, tiers, swipe screen
+- js/shot/engine.js, js/shot/game.js: Espresso Yourself (coffee 2048): endless, no levels or difficulty; score, best score, biggest coffee ever; tiers keep going past the Golden Rage Mug
 
 Home screen: games sit on shelves (Brain Brews, Sort and Merge, Quick Rage). Only ready games show; an empty shelf hides.
 Coffee games: each level gives 1-3 beans (finish, under par, no Rage). 3 beans = +1 duck.
@@ -60,9 +60,10 @@ New pictures must pass test/picture.mjs (solvable by line logic alone, max 15x15
 
 ## Pour Decisions Rage (once per level)
 Adds a to-go cup (an extra empty mug) and shows every hidden layer (Full Rage hides lower layers).
+Drink colours must stand out on the cream mug (no white or near-white); test/coffee.mjs checks contrast and that no two drinks look alike. Filled layers get a dark edge (.mug i.f).
 
-## Espresso Yourself Rage (once per level)
-Sweeps every Bean off the counter (Grounds if there are no Beans).
+## Espresso Yourself Rage (once per game)
+Sweeps every Bean off the counter (Grounds if there are no Beans). When the counter is stuck after Rage the game ends: ducks = biggest tier minus 5 (Mocha 1, Frappe 2, ...).
 
 ## Brain Rage Rage (2 per round)
 On a 4-choice question it knocks out 2 wrong answers. On a keypad question it opens the scratch paper and writes the first step in red. Beans: 1, 2 at 7 right, 3 at 9 right; 3 beans = +1 duck.

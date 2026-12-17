@@ -4,9 +4,9 @@ import { rng, hash, shuffle } from '../rng.js';
 
 export const CAP = 4;
 export const FLAVOURS = [
-  { name: 'Espresso', c: '#3a2014' }, { name: 'Milk foam', c: '#fffaf0' }, { name: 'Caramel', c: '#f2b632' },
+  { name: 'Espresso', c: '#3a2014' }, { name: 'Cherry', c: '#c41e3a' }, { name: 'Caramel', c: '#e89a12' },
   { name: 'Matcha', c: '#7cbf4a' }, { name: 'Berry', c: '#d84a80' }, { name: 'Blue syrup', c: '#4a8ae0' },
-  { name: 'Lavender', c: '#a07ad8' }, { name: 'Mint', c: '#5ad0c0' }, { name: 'Chai', c: '#c0602e' },
+  { name: 'Lavender', c: '#a07ad8' }, { name: 'Mint', c: '#2ab8a8' }, { name: 'Chai', c: '#c0602e' },
 ];
 // colours and empty mugs for each difficulty; colours grow every few levels
 export const DIFF_SET = {

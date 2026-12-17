@@ -90,7 +90,7 @@ function paint() {
       if (shown[id] !== key) {
         shown[id] = key;
         v.lay[k].style.background = k < m.length && !hidden ? FLAVOURS[m[k]].c : '';
-        v.lay[k].className = hidden ? 'hid' : '';
+        v.lay[k].className = hidden ? 'hid' : k < m.length ? 'f' : '';
       }
     }
     v.b.classList.toggle('up', i === sel);
