@@ -1,0 +1,185 @@
+// Pour Decisions: tap a mug, tap another, and the top layer pours across.
+// Every mug ends up one drink. The mugs are built once and painted in place.
+import { S, save } from '../save.js';
+import { CAP, FLAVOURS, canPour, pour, topRun, mugDone, solved, moves, makeLevel } from './engine.js';
+import { iconPic, flamePic, tilePic, img } from '../art.js';
+import { sfx } from '../audio.js';
+import { toast, sheet, closeSheet } from '../ui.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, pick } from '../cafe.js';
+
+const LINES = { decaf: '3 to 5 drinks, lots of room', drip: '5 to 7 drinks', double: '7 to 9 drinks', rage: 'Hidden layers until you pour' };
+const ORDERS = ['Order up!', 'Fresh brew!', 'Barista of the year!', 'Latte la la!', 'Sip sip hooray!'];
+const SAYS = ['GRR! Fine, have my to-go cup!', 'RAAAGE! One more mug. Do not spill it.', 'Hmph! Extra cup. Coffee waits for no one.'];
+
+let root = null, goHome = null, el = {}, cur = null, sel = -1, busy = false, shown = [];
+const G = () => store('pour');
+
+export function hasPour() { const c = S.pour && S.pour.cur; return !!(c && !c.won); }
+export function pourInfo() { const c = S.pour.cur; return `${diffById(c.d).name} · Level ${c.lv}`; }
+
+export function openPour(container, home, opts = {}) {
+  root = container; goHome = home;
+  const g = G();
+  if (opts.d) start(opts.d, opts.lv || g.lv[opts.d]);
+  else if (hasPour()) show();
+  else pickPour();
+}
+export function pickPour(container = root, home = goHome) {
+  root = container; goHome = home;
+  diffSheet('Pour Decisions', 'pour', LINES, (d, lv) => start(d, lv));
+}
+function start(d, lv) {
+  const L = makeLevel(d, lv);
+  const hid = L.mugs.map(m => m.map((_, k) => L.hidden && k < m.length - 1));
+  G().cur = { d, lv, mugs: L.mugs, hid, start: JSON.stringify({ mugs: L.mugs, hid }), par: L.par, hist: [], moves: 0, used: false, won: false };
+  show();
+}
+function show() {
+  cur = G().cur; S.last = 'pour'; save();
+  sel = -1; busy = false; shown = [];
+  build(); paint();
+}
+
+function build() {
+  root.innerHTML = `
+  <div class="scr pour">
+    <header class="top">
+      <button class="ib" data-a="back" aria-label="Back">${img(iconPic('back'), 26, 26)}</button>
+      <h1>Pour Decisions <small>${diffById(cur.d).name} · Level ${cur.lv}</small></h1>
+      <button class="ib" data-a="menu" aria-label="Menu">${img(iconPic('dots'), 26, 26)}</button>
+    </header>
+    <div class="pstage mstage"><div class="mugs"></div>${actorHtml}</div>
+    <p class="tip">Tap a mug, then tap where to pour.</p>
+    <div class="tools t3">
+      <button class="tb" data-a="undo">${img(iconPic('undo'), 26, 26)}<span>Undo</span></button>
+      <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
+      <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips"><b></b></i></button>
+    </div>
+  </div>`;
+  const q = s => root.querySelector(s);
+  el = { stage: q('.mstage'), box: q('.mugs'), actor: q('.actor'), dac: q('.dac'), say: q('.say'), rage: q('[data-a=rage]'), pip: q('.pips b'), tip: q('.tip'), mugs: [] };
+  cur.mugs.forEach(() => addMug());
+  root.querySelector('.scr').addEventListener('click', e => {
+    const m = e.target.closest('[data-m]');
+    if (m) { tap(+m.dataset.m); return; }
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'back') { save(); goHome(); }
+    else if (a === 'menu') menu();
+    else if (a === 'undo') undo();
+    else if (a === 'restart') restart();
+    else if (a === 'rage') rage();
+  });
+}
+function addMug() {
+  const i = el.mugs.length, b = document.createElement('button');
+  b.className = 'mug'; b.dataset.m = i;
+  b.innerHTML = '<span class="cup">' + '<i></i>'.repeat(CAP) + '</span>';
+  el.box.appendChild(b);
+  el.mugs.push({ b, lay: [...b.querySelectorAll('i')] });
+  el.box.style.setProperty('--per', Math.min(6, Math.ceil(el.mugs.length / (el.mugs.length > 6 ? 2 : 1))));
+}
+
+function paint() {
+  cur.mugs.forEach((m, i) => {
+    const v = el.mugs[i], done = m.length === CAP && mugDone(m);
+    for (let k = 0; k < CAP; k++) {
+      const hidden = k < m.length && cur.hid[i][k];
+      const key = k < m.length ? (hidden ? 'h' : m[k]) : '';
+      const id = i * CAP + k;
+      if (shown[id] !== key) {
+        shown[id] = key;
+        v.lay[k].style.background = k < m.length && !hidden ? FLAVOURS[m[k]].c : '';
+        v.lay[k].className = hidden ? 'hid' : '';
+      }
+    }
+    v.b.classList.toggle('up', i === sel);
+    v.b.classList.toggle('done', done);
+  });
+  el.rage.classList.toggle('empty', cur.used);
+  el.pip.classList.toggle('on', !cur.used);
+}
+
+function tap(i) {
+  if (busy || cur.won || i >= cur.mugs.length) return;
+  const m = cur.mugs[i];
+  if (sel < 0) {
+    if (!m.length || (m.length === CAP && mugDone(m))) { sfx.tap(); return; }
+    sel = i; sfx.tap(); paint(); return;
+  }
+  if (sel === i) { sel = -1; sfx.tap(); paint(); return; }
+  if (canPour(cur.mugs, sel, i)) { doPour(sel, i); return; }
+  sfx.wrong();
+  sel = m.length && !mugDone(m) ? i : -1;
+  paint();
+}
+function doPour(a, b) {
+  const n = pour(cur.mugs, a, b);
+  for (let k = 0; k < n; k++) { cur.hid[a].pop(); cur.hid[b].push(false); }
+  let showed = false;
+  const t = cur.mugs[a].length - 1;
+  if (t >= 0 && cur.hid[a][t]) { cur.hid[a][t] = false; showed = true; }
+  cur.hist.push([a, b, n, showed]); cur.moves++;
+  sel = -1; sfx.place();
+  el.mugs[b].b.classList.remove('fill'); el.mugs[b].b.offsetWidth; el.mugs[b].b.classList.add('fill');
+  if (cur.mugs[b].length === CAP && mugDone(cur.mugs[b])) sfx.good();
+  save(); paint();
+  if (solved(cur.mugs)) { win(); return; }
+  if (!moves(cur.mugs).length) toast(cur.used ? 'No pours left. Undo a few, or start over.' : 'No pours left. Undo, or tap Rage for an extra mug.', 3000);
+}
+function undo() {
+  if (busy || cur.won) return;
+  const h = cur.hist.pop(); if (!h) return;
+  const [a, b, n, showed] = h;
+  if (showed) cur.hid[a][cur.hid[a].length - 1] = true;
+  for (let k = 0; k < n; k++) { cur.mugs[a].push(cur.mugs[b].pop()); cur.hid[b].pop(); cur.hid[a].push(false); }
+  cur.moves++; sel = -1; sfx.tap(); save(); paint();
+}
+function restart() {
+  if (busy || cur.won) return;
+  const s = JSON.parse(cur.start), extra = cur.mugs.length - s.mugs.length;
+  cur.mugs = s.mugs; cur.hid = s.hid; cur.hist = []; cur.moves = 0;
+  // the extra mug stays if Rage gave one
+  for (let k = 0; k < extra; k++) { cur.mugs.push([]); cur.hid.push([]); }
+  sel = -1; shown = []; sfx.tap(); save(); paint();
+}
+
+// Rage: Dacius slams down his to-go cup (an extra empty mug). In Full Rage he also shows every hidden layer.
+async function rage() {
+  if (busy || cur.won) return;
+  if (cur.used) { toast('Dacius already gave you his to-go cup this level.'); return; }
+  busy = true; cur.used = true; sel = -1;
+  try {
+    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    cur.mugs.push([]); cur.hid.push([]); addMug();
+    cur.hid = cur.hid.map(h => h.map(() => false));
+    shown = []; paint(); stormOut(el);
+  } finally { busy = false; save(); paint(); }
+}
+
+function menu() {
+  sfx.tap();
+  sheet(`<h2>Pour Decisions</h2>
+    <button class="big" data-m="diff">Change difficulty</button>
+    <button class="big ghost" data-m="restart">Start this level over</button>`, sh => {
+    sh.querySelector('[data-m=diff]').onclick = () => { closeSheet(true); pickPour(); };
+    sh.querySelector('[data-m=restart]').onclick = () => { closeSheet(); restart(); };
+  });
+}
+
+function win() {
+  cur.won = true;
+  const beans = 1 + (cur.moves <= Math.round(cur.par * 1.3) + 2 ? 1 : 0) + (cur.used ? 0 : 1);
+  const { d, lv, moves: mv } = cur;
+  const ducks = finishLevel('pour', d, lv, beans);
+  el.box.classList.add('cheer');
+  setTimeout(() => {
+    if (!el.box.isConnected) return;
+    winCard(root, {
+      title: pick(ORDERS), line: `${mv} pours${beans === 3 ? ' · perfect brew' : ''}`, beans, ducks,
+      next: () => start(d, lv + 1), home: () => goHome(),
+    });
+  }, 700);
+}
+
+export const pourThumb = () => tilePic('pour');

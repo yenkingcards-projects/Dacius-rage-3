@@ -21,6 +21,7 @@ like these more than her other phone games.
 - `node test/sudoku.mjs 150` puzzle maker: unique solution, levels, hints
 - `node test/ui.mjs` full play-through in jsdom
 - `node test/picture.mjs` every picture solves by line logic, plus a Picture Rage play-through
+- `node test/coffee.mjs` Pour Decisions levels all solvable + 2048 slide rules + play-through of both coffee games
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
 
@@ -36,6 +37,12 @@ like these more than her other phone games.
 - js/picture/pics.js: Picture Rage pictures (letter rows, '.' empty) and packs
 - js/picture/solver.js: clues, line solver, next Rage step
 - js/picture/game.js: Picture Rage screen, drag fill/cross, Rage, album, colour reveal
+- js/cafe.js: shared coffee-game kit: difficulties (Decaf, Drip, Double Shot, Full Rage), beans, ducks, win card
+- js/pour/engine.js, js/pour/game.js: Pour Decisions (coffee sort): seeded levels, solver, mugs screen
+- js/shot/engine.js, js/shot/game.js: Espresso Yourself (coffee 2048): slide/merge, tiers, swipe screen
+
+Home screen: games sit on shelves (Brain Brews, Sort and Merge, Quick Rage). Only ready games show; an empty shelf hides.
+Coffee games: each level gives 1-3 beans (finish, under par, no Rage). 3 beans = +1 duck.
 
 ## Rage Doku Rage button (3 charges, +1 every 9 correct numbers)
 1. Wrong number on board: Dacius stomps it off.
@@ -49,5 +56,11 @@ like these more than her other phone games.
 3. If no line helps, he fills one random right square.
 New pictures must pass test/picture.mjs (solvable by line logic alone, max 15x15).
 
+## Pour Decisions Rage (once per level)
+Adds a to-go cup (an extra empty mug) and shows every hidden layer (Full Rage hides lower layers).
+
+## Espresso Yourself Rage (once per level)
+Sweeps every Bean off the counter (Grounds if there are no Beans).
+
 ## Next games (see design doc)
-Brain Rage (math + scratch pad), Quackdown (duck match-3), Brick Rage, Pin Panic, Pour Decisions.
+Brain Rage (math + scratch pad), Golden Grind (merge), Sugar Cube Smash (block out), Screw Loose, Quackdown (duck match-3), Brick Rage, Pin Panic, Drive-Thru Rage, Rage Peaks, Hold Your Rage, Mug Shot, Picture Rage Sparkle mode.

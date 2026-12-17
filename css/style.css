@@ -46,7 +46,9 @@ img { display: block; }
 .cont small { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; opacity: .9; }
 .cont b { display: block; font-size: 26px; font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
 .cont em { display: block; font-style: normal; font-size: 14px; opacity: .95; }
-.tiles { width: 100%; max-width: 520px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.tiles { width: 100%; max-width: 520px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.shelf { width: 100%; max-width: 520px; margin: 16px 0 8px; padding-left: 4px; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; color: #ffe27a; text-shadow: 0 2px 0 var(--ink); }
+.brewing { margin: 18px 0 6px; font-size: 13px; color: #c8b090; }
 .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 12px; border-radius: 20px;
   background: linear-gradient(#6a5240, #4a3626); border: 3px solid var(--ink); box-shadow: inset 0 -5px 0 rgba(0,0,0,.25), 0 3px 0 rgba(0,0,0,.4); }
 .tile b { font-size: 17px; font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
@@ -196,3 +198,48 @@ img { display: block; }
 .thumb small { font-size: 11px; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thumb.done { background: rgba(58,160,48,.35); }
 .thumb:active { transform: scale(.95); }
+
+/* ---- coffee games shared ---- */
+.tools.t3 { grid-template-columns: repeat(3, 1fr); }
+.tip { margin: 2px 0 6px; font-size: 13px; color: #e8d4b4; text-align: center; }
+.win .beans { display: flex; justify-content: center; gap: 6px; margin: 8px 0; }
+
+/* ---- Pour Decisions ---- */
+.mugs { --per: 5; width: min(96vw, 540px); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 18px 10px; }
+.mug { position: relative; width: calc((100% - (var(--per) - 1) * 10px) / var(--per) - 14px); max-width: 74px; min-width: 44px; margin-right: 14px; padding-top: 16px; transition: transform .15s; }
+.mug .cup { position: relative; display: flex; flex-direction: column-reverse; gap: 2px; padding: 4px; aspect-ratio: .6; border-radius: 6px 6px 18px 18px; background: rgba(255,248,236,.92); border: 3px solid var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.35); overflow: hidden; }
+.mug .cup::after { content: ''; position: absolute; inset: 0; border-radius: 4px 4px 14px 14px; background: linear-gradient(90deg, rgba(255,255,255,.28), transparent 35%); pointer-events: none; }
+.mug::after { content: ''; position: absolute; right: -15px; top: 38%; width: 14px; height: 30%; border: 3px solid var(--ink); border-left: 0; border-radius: 0 12px 12px 0; background: none; box-shadow: inset -3px 0 0 #fff8ec; }
+.mug i { flex: 1; border-radius: 4px; transition: background .18s; }
+.mug i:first-child { border-radius: 4px 4px 12px 12px; }
+.mug i.hid { background: repeating-linear-gradient(45deg, #6a5a50, #6a5a50 4px, #5a4a40 4px, #5a4a40 8px) !important; }
+.mug.up { transform: translateY(-16px); }
+.mug.up .cup { box-shadow: 0 0 0 3px #ffe27a, 0 10px 0 rgba(0,0,0,.3); }
+.mug.done .cup { box-shadow: 0 0 0 3px #8ae070, 0 4px 0 rgba(0,0,0,.35); }
+.mug.done::before { content: ''; position: absolute; left: 30%; top: -2px; width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.8); animation: steam 1.6s ease-out infinite; }
+.mug.fill .cup { animation: pop .3s; }
+.mugs.cheer .mug { animation: pop .5s; }
+
+/* ---- Espresso Yourself ---- */
+.goal { width: min(96vw, 480px); display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 12px; border-radius: 16px; background: rgba(20,12,6,.5); border: 2px solid var(--ink); }
+.goal span { flex: 1; } .goal span small { display: block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #e8d4b4; }
+.goal span b { font-size: 18px; }
+.goal em { font-style: normal; text-align: center; } .goal em b { display: block; font-size: 22px; line-height: 1; } .goal em small { font-size: 11px; color: #e8d4b4; }
+.sboard { --n: 4; position: relative; width: min(94vw, calc(100dvh - var(--st) - var(--sb) - 300px), 480px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding: 4px;
+  background: #6a4a32; border: 3px solid var(--ink); border-radius: 16px; box-shadow: inset 0 0 0 3px rgba(255,255,255,.06), 0 5px 0 rgba(0,0,0,.35); touch-action: none; }
+@supports not (height: 100dvh) { .sboard { width: min(94vw, calc(100vh - 320px), 480px); } }
+.slot { margin: 4px; border-radius: 12px; background: rgba(0,0,0,.22); }
+.st { position: absolute; left: 4px; top: 4px; width: calc((100% - 8px) / var(--n)); aspect-ratio: 1; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  transition: transform .11s ease-out; z-index: 1; }
+.st::before { content: ''; position: absolute; inset: 4px; border-radius: 12px; background: var(--c); border: 2.5px solid var(--ink); box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); z-index: -1; }
+.st img { width: 46%; height: auto; }
+.st b { font-size: min(3vw, 13px); font-weight: 900; color: var(--ink); text-align: center; line-height: 1; max-width: 92%; }
+.st.t3 b, .st.t4 b, .st.t6 b, .st.t9 b, .st.t10 b { color: #fff8ec; text-shadow: 0 1px 0 var(--ink); }
+.st.t11::before { box-shadow: 0 0 14px 4px rgba(255,210,58,.7); }
+.st.new { animation: popin .18s; }
+.st.pop { animation: pop .22s; z-index: 2; }
+.st.gone { z-index: 0; opacity: 0; transition: transform .11s ease-out, opacity .14s .08s; }
+.ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+.ladder span { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; border-radius: 12px; background: rgba(0,0,0,.25); border: 2px solid var(--ink); }
+.ladder span.want { background: rgba(242,192,58,.35); }
+.ladder small { font-size: 11px; text-align: center; }

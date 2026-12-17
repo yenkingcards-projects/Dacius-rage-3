@@ -116,6 +116,8 @@ const ICONS = {
   check: g => { line(g, [[6, 14], [12, 20], [22, 8]], IC, 4); },
   fill: g => { rrect(g, 5, 5, 18, 18, 3, IC, null); },
   cross: g => { line(g, [[7, 7], [21, 21]], IC, 4); line(g, [[21, 7], [7, 21]], IC, 4); },
+  restart: g => { g.beginPath(); g.arc(14, 15, 8, Math.PI * .1, Math.PI * 1.75); g.strokeStyle = IC; g.lineWidth = 3.4; g.stroke(); g.beginPath(); g.moveTo(24, 4); g.lineTo(24, 13); g.lineTo(15, 11); g.closePath(); g.fillStyle = IC; g.fill(); },
+  cup: g => { g.beginPath(); g.arc(20, 15, 4.5, -Math.PI / 2, Math.PI / 2); g.strokeStyle = IC; g.lineWidth = 3; g.stroke(); rrect(g, 5, 8, 15, 15, [2, 2, 6, 6], IC, null); line(g, [[9, 6], [10, 3]], IC, 2); line(g, [[14, 6], [15, 3]], IC, 2); },
   grid: g => { for (const x of [4, 15]) for (const y of [4, 15]) rrect(g, x, y, 9, 9, 2, IC, null); },
 };
 export function iconPic(name, size = 28) {
@@ -148,9 +150,19 @@ const TILES = {
     heart.forEach((row, r) => [...row].forEach((ch, c) => { g.fillStyle = ch === 'X' ? '#e8402a' : 'rgba(32,20,12,.08)'; g.fillRect(36 + c * 7, 22 + r * 7, 6, 6); }));
   },
   pour: g => {
-    const can = (x, cols) => { rrect(g, x, 20, 22, 54, 5, '#c4ccd6'); cols.forEach((c, k) => { g.fillStyle = c; g.fillRect(x + 2, 60 - k * 12, 18, 12); }); rrect(g, x, 20, 22, 54, 5, null); };
-    can(18, ['#e8402a', '#3a7ae0', '#e8402a']); can(49, ['#f2c03a', '#f2c03a', '#3a7ae0']); can(80, ['#3a7ae0', '#e8402a']);
-    g.beginPath(); g.moveTo(60, 18); g.quadraticCurveTo(72, 0, 86, 14); g.strokeStyle = '#3a7ae0'; g.lineWidth = 4; g.stroke();
+    const mug = (x, cols) => {
+      g.beginPath(); g.arc(x + 26, 50, 7, -Math.PI / 2, Math.PI / 2); g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#fff8ec'; g.lineWidth = 3; g.stroke();
+      rrect(g, x, 26, 26, 48, [3, 3, 9, 9], 'rgba(255,248,236,.9)');
+      cols.forEach((c, k) => { g.fillStyle = c; g.fillRect(x + 2, 62 - k * 11, 22, 11); });
+      rrect(g, x, 26, 26, 48, [3, 3, 9, 9], null);
+    };
+    mug(14, ['#3a2014', '#fffaf0', '#3a2014']); mug(47, ['#f2b632', '#f2b632', '#d84a80']); mug(80, ['#d84a80', '#3a2014']);
+    g.beginPath(); g.moveTo(56, 22); g.quadraticCurveTo(70, 2, 88, 22); g.strokeStyle = '#3a2014'; g.lineWidth = 4; g.stroke();
+  },
+  shot: g => {
+    const t = (x, y, c, lab) => { rrect(g, x, y, 34, 34, 7, c); g.fillStyle = INK; g.font = '900 9px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, x + 17, y + 17); };
+    rrect(g, 20, 4, 80, 76, 10, '#5a4232');
+    t(24, 8, '#d9b384', 'Bean'); t(62, 8, '#d9b384', 'Bean'); t(24, 42, '#c0602e', 'Shot'); t(62, 42, '#ffd84a', 'MOCHA');
   },
   quack: g => {
     for (const [x, y, s, c] of [[6, 30, 46, false], [70, 30, 46, 'pink'], [34, 8, 56, true]]) { g.save(); g.translate(x, y); drawDuck(g, s, c); g.restore(); }
@@ -161,6 +173,27 @@ const TILES = {
     g.font = 'italic 900 40px Georgia, serif'; g.strokeText('e', 80, 46); g.fillStyle = '#7ad0ff'; g.fillText('e', 80, 46);
   },
 };
+// A coffee bean, the star of every level. Grey when not earned yet.
+export function beanPic(size = 24, got = true) {
+  return snap('bean:' + size + got, size, size, g => {
+    g.scale(size / 24, size / 24);
+    ell(g, 12, 12, 7.5, 10, got ? '#7a4424' : 'rgba(255,255,255,.18)', got ? INK : 'rgba(0,0,0,.35)', 2, .5);
+    g.beginPath(); g.moveTo(9, 4.5); g.bezierCurveTo(14, 9, 9, 15, 15, 19.5); g.strokeStyle = got ? '#2a140a' : 'rgba(0,0,0,.3)'; g.lineWidth = 2; g.stroke();
+    if (got) { g.beginPath(); g.ellipse(8.5, 8, 1.6, 3, .5, 0, 7); g.fillStyle = 'rgba(255,255,255,.35)'; g.fill(); }
+  });
+}
+// A little cup of whatever is brewing, for the coffee merge tiles.
+export function cupPic(fill, size = 40, gold = false) {
+  return snap('cup:' + fill + size + gold, size, size, g => {
+    g.scale(size / 40, size / 40);
+    g.beginPath(); g.arc(30, 22, 6, -Math.PI / 2, Math.PI / 2); g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); g.strokeStyle = gold ? '#ffe27a' : '#fff8ec'; g.lineWidth = 2.4; g.stroke();
+    rrect(g, 8, 12, 22, 22, [2, 2, 8, 8], gold ? '#ffd23a' : '#fff8ec');
+    g.fillStyle = fill; g.fillRect(10, 15, 18, 5);
+    rrect(g, 8, 12, 22, 22, [2, 2, 8, 8], null);
+    for (const x of [14, 20]) line(g, [[x, 9], [x + 2, 6], [x, 3]], 'rgba(255,255,255,.7)', 1.6);
+  });
+}
+
 export function tilePic(id) {
   return snap('tile:' + id, 120, 84, g => (TILES[id] || TILES.sudoku)(g));
 }

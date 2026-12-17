@@ -6,27 +6,47 @@ import { heroPic, duckPic, iconPic, tilePic, img } from './art.js';
 import { openSudoku, closeSudoku, hasGame, progress, miniBoard, pickLevel, refillQueue } from './sudoku/game.js';
 import { levelById } from './sudoku/engine.js';
 import { openPicture, closePicture, album, hasPicture, currentPic, pictureProgress, thumbPic } from './picture/game.js';
+import { openPour, hasPour, pourInfo } from './pour/game.js';
+import { openShot, hasShot, shotInfo } from './shot/game.js';
 
 const app = document.getElementById('app');
-const GAMES = [
-  { id: 'sudoku', name: 'Rage Doku', tile: 'sudoku', ready: true },
-  { id: 'brain', name: 'Brain Rage', tile: 'brain' },
-  { id: 'picture', name: 'Picture Rage', tile: 'picture', ready: true },
-  { id: 'quack', name: 'Quackdown', tile: 'quack' },
-  { id: 'pour', name: 'Pour Decisions', tile: 'pour' },
+// The home screen is a few shelves. Only games that are ready show up.
+const GAMES = {
+  sudoku: { name: 'Rage Doku', ready: true },
+  picture: { name: 'Picture Rage', ready: true },
+  brain: { name: 'Brain Rage' },
+  pour: { name: 'Pour Decisions', ready: true },
+  shot: { name: 'Espresso Yourself', ready: true },
+  quack: { name: 'Quackdown' },
+};
+const SHELVES = [
+  { name: 'Brain Brews', games: ['sudoku', 'picture', 'brain'] },
+  { name: 'Sort and Merge', games: ['pour', 'shot'] },
+  { name: 'Quick Rage', games: ['quack'] },
 ];
+const NEXT = 'Brain Rage';
+
+// Which game the Continue card offers: the last one played if it is still going.
+function contCard() {
+  const playing = hasGame(), c = S.sudoku.cur, d = today(), pp = currentPic();
+  const card = (go, pic, w, small, b, em) => `<button class="cont" data-go="${go}"><img src="${pic}" width="${w}" height="84" alt=""><span><small>${small}</small><b>${b}</b><em>${em}</em></span></button>`;
+  const opts = {
+    picture: () => pp && card('picture', thumbPic(pp.id, 84), 84, 'Continue', 'Picture Rage', `Mystery picture · ${pictureProgress()}% done`),
+    sudoku: () => playing && card('continue', miniBoard(c), 84, 'Continue', 'Rage Doku', `${c.daily ? 'Daily' : levelById(c.level).name} · ${progress(c)}% done`),
+    pour: () => hasPour() && card('pour', tilePic('pour'), 120, 'Continue', 'Pour Decisions', pourInfo()),
+    shot: () => hasShot() && card('shot', tilePic('shot'), 120, 'Continue', 'Espresso Yourself', shotInfo()),
+  };
+  const first = opts[S.last] && opts[S.last]();
+  if (first) return first;
+  for (const k of ['sudoku', 'picture', 'pour', 'shot']) { const h = opts[k](); if (h) return h; }
+  return S.sudoku.daily[d]
+    ? card('new', heroPic('dacius', 'happy'), 64, 'Daily done', 'New puzzle', `Streak: ${S.sudoku.streak.n} day${S.sudoku.streak.n === 1 ? '' : 's'}`)
+    : card('daily', heroPic('dacius', 'idle'), 64, 'Today', 'Daily puzzle', 'Rage Doku · +2 bonus ducks');
+}
 
 function home() {
   closeSheet(true);
-  const c = S.sudoku.cur, playing = hasGame(), d = today();
-  const pp = currentPic();
-  const cont = pp && (S.last === 'picture' || !playing)
-    ? `<button class="cont" data-go="picture"><img src="${thumbPic(pp.id, 84)}" width="84" height="84" alt=""><span><small>Continue</small><b>Picture Rage</b><em>Mystery picture · ${pictureProgress()}% done</em></span></button>`
-    : playing
-    ? `<button class="cont" data-go="continue"><img src="${miniBoard(c)}" width="84" height="84" alt=""><span><small>Continue</small><b>Rage Doku</b><em>${c.daily ? 'Daily' : levelById(c.level).name} · ${progress(c)}% done</em></span></button>`
-    : S.sudoku.daily[d]
-      ? `<button class="cont" data-go="new"><img src="${heroPic('dacius', 'happy')}" width="64" height="84" alt=""><span><small>Daily done</small><b>New puzzle</b><em>Streak: ${S.sudoku.streak.n} day${S.sudoku.streak.n === 1 ? '' : 's'}</em></span></button>`
-      : `<button class="cont" data-go="daily"><img src="${heroPic('dacius', 'idle')}" width="64" height="84" alt=""><span><small>Today</small><b>Daily puzzle</b><em>Rage Doku · +2 bonus ducks</em></span></button>`;
+  const tile = id => `<button class="tile" data-game="${id}"><img src="${tilePic(id)}" width="120" height="84" alt=""><b>${GAMES[id].name}</b></button>`;
   app.innerHTML = `
   <div class="scr home">
     <header class="hhead">
@@ -34,10 +54,9 @@ function home() {
       <button class="ib" data-go="settings" aria-label="Settings">${img(iconPic('gear'), 26, 26)}</button>
     </header>
     <div class="logo"><b>DACIUS RAGE <em>3</em></b><span>Fast &amp; Rageous: Tokyo Brain Drift</span></div>
-    ${cont}
-    <div class="tiles">
-      ${GAMES.map(g => `<button class="tile${g.ready ? '' : ' soon'}" data-game="${g.id}"><img src="${tilePic(g.tile)}" width="120" height="84" alt=""><b>${g.name}</b>${g.ready ? '' : '<small>Soon</small>'}</button>`).join('')}
-    </div>
+    ${contCard()}
+    ${SHELVES.map(sh => { const ready = sh.games.filter(id => GAMES[id].ready); return ready.length ? `<h3 class="shelf">${sh.name}</h3><div class="tiles">${ready.map(tile).join('')}</div>` : ''; }).join('')}
+    <p class="brewing">Brewing next: ${NEXT}</p>
   </div>`;
 }
 
@@ -52,9 +71,10 @@ app.addEventListener('click', e => {
   else if (go === 'new') pickLevel(true, app, home);
   else if (go === 'settings') settings();
   else if (go === 'picture') openPicture(app, home);
+  else if (go === 'pour' || game === 'pour') openPour(app, home);
+  else if (go === 'shot' || game === 'shot') openShot(app, home);
   else if (game === 'picture') { if (hasPicture()) openPicture(app, home); else album(app, home); }
   else if (game === 'sudoku') { if (hasGame()) openSudoku(app, home); else pickLevel(true, app, home); }
-  else if (game) toast('Coming soon. Dacius is still building it.');
 });
 
 function settings() {
@@ -83,4 +103,4 @@ export function start() {
   setTimeout(refillQueue, 1500);
 }
 start();
-if (location.search.includes('debug')) window.__dr3 = { S, home, openSudoku: o => openSudoku(app, home, o), openPicture: o => openPicture(app, home, o) };
+if (location.search.includes('debug')) window.__dr3 = { S, home, openSudoku: o => openSudoku(app, home, o), openPicture: o => openPicture(app, home, o), openPour: o => openPour(app, home, o), openShot: o => openShot(app, home, o) };
