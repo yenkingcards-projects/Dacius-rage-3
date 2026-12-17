@@ -4,13 +4,16 @@
   --red: #e8402a; --gold: #f2c03a; --blue: #2a5ab0; --teal: #2ab0a0;
   --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
 }
-html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; color: var(--paper);
-  background: radial-gradient(120% 70% at 50% 0%, #4a3626, #2e2219 60%, #211810);
+/* Solid colours on html and body so iPhone Safari paints its status bar, toolbar and
+   overscroll areas dark brown instead of a grey blur or a white strip. */
+html { background-color: #2e2219; }
+html, body { margin: 0; height: 100%; min-height: 100dvh; overflow: hidden; overscroll-behavior: none; color: var(--paper); }
+body { background: #2e2219 radial-gradient(120% 70% at 50% 0%, #4a3626, #2e2219 60%, #2e2219) no-repeat;
   font: 700 15px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; -webkit-user-select: none; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; }
 img { display: block; }
 .hidden { display: none !important; }
-#app { position: fixed; inset: 0; }
+#app { position: fixed; inset: 0; background-color: #2e2219; background-image: radial-gradient(120% 70% at 50% 0%, #4a3626, #2e2219 60%); }
 .scr { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: calc(var(--st) + 6px) 8px calc(var(--sb) + 10px); }
 .t, h1, h2, .logo b { text-shadow: 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink); }
 
