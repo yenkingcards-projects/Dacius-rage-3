@@ -8,13 +8,14 @@ import { levelById } from './sudoku/engine.js';
 import { openPicture, closePicture, album, hasPicture, currentPic, pictureProgress, thumbPic } from './picture/game.js';
 import { openPour, hasPour, pourInfo } from './pour/game.js';
 import { openShot, hasShot, shotInfo } from './shot/game.js';
+import { openBrain, hasBrain, brainInfo } from './brain/game.js';
 
 const app = document.getElementById('app');
 // The home screen is a few shelves. Only games that are ready show up.
 const GAMES = {
   sudoku: { name: 'Rage Doku', ready: true },
   picture: { name: 'Picture Rage', ready: true },
-  brain: { name: 'Brain Rage' },
+  brain: { name: 'Brain Rage', ready: true },
   pour: { name: 'Pour Decisions', ready: true },
   shot: { name: 'Espresso Yourself', ready: true },
   quack: { name: 'Quackdown' },
@@ -24,7 +25,7 @@ const SHELVES = [
   { name: 'Sort and Merge', games: ['pour', 'shot'] },
   { name: 'Quick Rage', games: ['quack'] },
 ];
-const NEXT = 'Brain Rage';
+const NEXT = 'Golden Grind';
 
 // Which game the Continue card offers: the last one played if it is still going.
 function contCard() {
@@ -34,11 +35,12 @@ function contCard() {
     picture: () => pp && card('picture', thumbPic(pp.id, 84), 84, 'Continue', 'Picture Rage', `Mystery picture · ${pictureProgress()}% done`),
     sudoku: () => playing && card('continue', miniBoard(c), 84, 'Continue', 'Rage Doku', `${c.daily ? 'Daily' : levelById(c.level).name} · ${progress(c)}% done`),
     pour: () => hasPour() && card('pour', tilePic('pour'), 120, 'Continue', 'Pour Decisions', pourInfo()),
+    brain: () => hasBrain() && card('brain', tilePic('brain'), 120, 'Continue', 'Brain Rage', brainInfo()),
     shot: () => hasShot() && card('shot', tilePic('shot'), 120, 'Continue', 'Espresso Yourself', shotInfo()),
   };
   const first = opts[S.last] && opts[S.last]();
   if (first) return first;
-  for (const k of ['sudoku', 'picture', 'pour', 'shot']) { const h = opts[k](); if (h) return h; }
+  for (const k of ['sudoku', 'picture', 'brain', 'pour', 'shot']) { const h = opts[k](); if (h) return h; }
   return S.sudoku.daily[d]
     ? card('new', heroPic('dacius', 'happy'), 64, 'Daily done', 'New puzzle', `Streak: ${S.sudoku.streak.n} day${S.sudoku.streak.n === 1 ? '' : 's'}`)
     : card('daily', heroPic('dacius', 'idle'), 64, 'Today', 'Daily puzzle', 'Rage Doku · +2 bonus ducks');
@@ -73,6 +75,7 @@ app.addEventListener('click', e => {
   else if (go === 'picture') openPicture(app, home);
   else if (go === 'pour' || game === 'pour') openPour(app, home);
   else if (go === 'shot' || game === 'shot') openShot(app, home);
+  else if (go === 'brain' || game === 'brain') openBrain(app, home);
   else if (game === 'picture') { if (hasPicture()) openPicture(app, home); else album(app, home); }
   else if (game === 'sudoku') { if (hasGame()) openSudoku(app, home); else pickLevel(true, app, home); }
 });
@@ -103,4 +106,4 @@ export function start() {
   setTimeout(refillQueue, 1500);
 }
 start();
-if (location.search.includes('debug')) window.__dr3 = { S, home, openSudoku: o => openSudoku(app, home, o), openPicture: o => openPicture(app, home, o), openPour: o => openPour(app, home, o), openShot: o => openShot(app, home, o) };
+if (location.search.includes('debug')) window.__dr3 = { S, home, openSudoku: o => openSudoku(app, home, o), openPicture: o => openPicture(app, home, o), openPour: o => openPour(app, home, o), openShot: o => openShot(app, home, o), openBrain: o => openBrain(app, home, o) };

@@ -28,7 +28,7 @@ const tool = a => $(`[data-a="${a}"]`).click();
 
 await import('../js/main.js');
 const { S } = w.__dr3 || {};
-ok($('.home') && $$('.tile').length === 4 && $$('.shelf').length === 2, 'home shows 4 ready games on 2 shelves');
+ok($('.home') && $$('.tile').length === 5 && $$('.shelf').length === 2, 'home shows 5 ready games on 2 shelves');
 ok($('.cont') && /Daily puzzle/.test($('.cont').textContent), 'continue card offers the daily puzzle');
 ok($$('.home button').length <= 8, `home has few buttons (${$$('.home button').length})`);
 

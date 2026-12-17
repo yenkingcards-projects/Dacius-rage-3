@@ -65,7 +65,7 @@ export function finishLevel(game, d, lv, beans) {
   g.cur = null; save();
   return ducks;
 }
-export function winCard(root, { title, line, beans, ducks, next, home, again }) {
+export function winCard(root, { title, line, beans, ducks, next, home, again, nextLabel, againLabel }) {
   sfx.win(); buzz([40, 60, 40]);
   const ov = document.createElement('div');
   ov.className = 'win';
@@ -75,8 +75,8 @@ export function winCard(root, { title, line, beans, ducks, next, home, again }) 
       ${line ? `<p>${line}</p>` : ''}
       ${beans ? `<p class="beans">${[1, 2, 3].map(k => img(beanPic(34, k <= beans), 34, 34)).join('')}</p>` : ''}
       ${ducks ? `<p class="gain">${img(duckPic(30), 30, 30)} +${ducks}</p>` : ''}
-      ${next ? '<button class="big" data-w="next">Next level</button>' : ''}
-      ${again ? `<button class="big${next ? ' ghost' : ''}" data-w="again">Try again</button>` : ''}
+      ${next ? `<button class="big" data-w="next">${nextLabel || 'Next level'}</button>` : ''}
+      ${again ? `<button class="big${next ? ' ghost' : ''}" data-w="again">${againLabel || 'Try again'}</button>` : ''}
       <button class="big ghost" data-w="home">Home</button>
     </div>`;
   root.querySelector('.scr').appendChild(ov);

@@ -21,6 +21,7 @@ like these more than her other phone games.
 - `node test/sudoku.mjs 150` puzzle maker: unique solution, levels, hints
 - `node test/ui.mjs` full play-through in jsdom
 - `node test/picture.mjs` every picture solves by line logic, plus a Picture Rage play-through
+- `node test/brain.mjs` 9000 Brain Rage questions checked for clean text and right answers + play-through with Rage and scratch paper
 - `node test/coffee.mjs` Pour Decisions levels all solvable + 2048 slide rules + play-through of both coffee games
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
@@ -39,6 +40,7 @@ like these more than her other phone games.
 - js/picture/game.js: Picture Rage screen, drag fill/cross, Rage, album, colour reveal
 - js/cafe.js: shared coffee-game kit: difficulties (Decaf, Drip, Double Shot, Full Rage), beans, ducks, win card
 - js/pour/engine.js, js/pour/game.js: Pour Decisions (coffee sort): seeded levels, solver, mugs screen
+- js/brain/engine.js, js/brain/game.js: Brain Rage (math): 5 decks (Numbers, Algebra, Trig, Calculus, Math History) x 3 levels, 10-question rounds (first 2 one level easier), keypad or 4 choices, SVG figures, scratch paper
 - js/shot/engine.js, js/shot/game.js: Espresso Yourself (coffee 2048): slide/merge, tiers, swipe screen
 
 Home screen: games sit on shelves (Brain Brews, Sort and Merge, Quick Rage). Only ready games show; an empty shelf hides.
@@ -62,5 +64,8 @@ Adds a to-go cup (an extra empty mug) and shows every hidden layer (Full Rage hi
 ## Espresso Yourself Rage (once per level)
 Sweeps every Bean off the counter (Grounds if there are no Beans).
 
+## Brain Rage Rage (2 per round)
+On a 4-choice question it knocks out 2 wrong answers. On a keypad question it opens the scratch paper and writes the first step in red. Beans: 1, 2 at 7 right, 3 at 9 right; 3 beans = +1 duck.
+
 ## Next games (see design doc)
-Brain Rage (math + scratch pad), Golden Grind (merge), Sugar Cube Smash (block out), Screw Loose, Quackdown (duck match-3), Brick Rage, Pin Panic, Drive-Thru Rage, Rage Peaks, Hold Your Rage, Mug Shot, Picture Rage Sparkle mode.
+Golden Grind (merge), Sugar Cube Smash (block out), Screw Loose, Quackdown (duck match-3), Brick Rage, Pin Panic, Drive-Thru Rage, Rage Peaks, Hold Your Rage, Mug Shot, Picture Rage Sparkle mode.
