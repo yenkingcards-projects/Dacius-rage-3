@@ -1,0 +1,14 @@
+// Offline support: serve saved files right away, then refresh them in the background.
+// Bump VERSION when files are added or removed.
+const VERSION = 'dr3-v1';
+const FILES = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'js/main.js', 'js/save.js', 'js/audio.js', 'js/ui.js', 'js/art.js', 'js/rng.js', 'js/sudoku/engine.js', 'js/sudoku/game.js', 'icons/apple-touch-icon.png', 'icons/icon-192.png'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(caches.open(VERSION).then(async c => {
+    const hit = await c.match(e.request, { ignoreSearch: true });
+    const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
+    return hit || net;
+  }));
+});

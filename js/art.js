@@ -1,0 +1,163 @@
+// All art is drawn in code (no image files, no system emoji). Pictures are drawn once into a
+// canvas at 2x and cached as data URLs for <img> tags.
+export const INK = '#20140c';
+const cache = new Map();
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function snap(key, w, h, draw) {
+  if (!cache.has(key)) {
+    const c = mk(w * 2, h * 2), g = c.getContext('2d');
+    g.scale(2, 2); g.lineJoin = 'round'; g.lineCap = 'round';
+    draw(g, w, h);
+    cache.set(key, c.toDataURL());
+  }
+  return cache.get(key);
+}
+export function img(src, w, h, cls = '') { return `<img class="${cls}" src="${src}" width="${w}" height="${h}" alt="" draggable="false">`; }
+
+// ---- small drawing helpers ----
+function circ(g, x, y, r, fill, line = INK, lw = 2) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = lw; g.stroke(); } }
+function ell(g, x, y, rx, ry, fill, line = INK, lw = 2, rot = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = lw; g.stroke(); } }
+function rrect(g, x, y, w, h, r, fill, line = INK, lw = 2) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = lw; g.stroke(); } }
+function line(g, pts, c = INK, lw = 2) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = c; g.lineWidth = lw; g.stroke(); }
+
+// ---- the family (colours match Dacius Rage 2) ----
+export const HEROES = {
+  dacius: { name: 'Dacius', shirt: '#e8402a', trim: '#e3a83a', hair: '#2a1610' },
+  twobeard: { name: 'Twobeard', shirt: '#3a6ae0', trim: '#e3a83a', hair: '#5a3418', beard: 1 },
+  wheresscuba: { name: 'Wheresscuba', shirt: '#2a2a30', trim: '#e8e8ee', hair: '#141414' },
+  barnold: { name: 'Barnold', shirt: '#2a9a3a', trim: '#e8e8e8', hair: '#141010' },
+  thrillhouse: { name: 'Thrillhouse', shirt: '#a0a8b4', trim: '#5ad8ff', hair: '#5a3a20' },
+  bbear: { name: 'BBear', shirt: '#3a6ab0', trim: '#ff8a1a', hair: '#f4d35e' },
+  queenl: { name: 'Queen L', shirt: '#9a4ad0', trim: '#f2c03a', hair: '#3a1a10', crown: 1, long: 1 },
+};
+
+// A front-facing chibi hero, 64 wide x 84 tall, feet at the bottom.
+// pose: 'idle' | 'walk1' | 'walk2' | 'rage' | 'happy'
+export function heroPic(id = 'dacius', pose = 'idle') {
+  const h = HEROES[id];
+  return snap(`hero:${id}:${pose}`, 64, 84, g => {
+    const rage = pose === 'rage', happy = pose === 'happy';
+    const lift = pose === 'walk1' ? -3 : pose === 'walk2' ? 3 : 0;
+    // shadow
+    ell(g, 32, 81, 16, 3, 'rgba(0,0,0,.22)', null);
+    // legs + flip flops (Dacius) or shoes
+    for (const [x, d] of [[25, lift], [39, -lift]]) {
+      rrect(g, x - 4, 58 + Math.min(0, d), 8, 18 - Math.abs(d) * .3, 3, '#3a3a5a');
+      if (id === 'dacius') { ell(g, x, 78 + Math.min(0, d), 7, 2.6, '#2ab0a0'); line(g, [[x - 3, 77 + Math.min(0, d)], [x, 74 + Math.min(0, d)], [x + 3, 77 + Math.min(0, d)]], INK, 1.5); }
+      else ell(g, x, 77 + Math.min(0, d), 7, 3.4, id === 'twobeard' ? '#f2c03a' : id === 'barnold' ? '#e8402a' : '#2a2a30');
+    }
+    // arms
+    const armUp = rage || happy;
+    for (const s of [-1, 1]) {
+      const sx = 32 + s * 13, ex = 32 + s * (armUp ? 22 : 17), ey = armUp ? 30 : 62;
+      line(g, [[sx, 44], [ex, ey]], INK, 9); line(g, [[sx, 44], [ex, ey]], h.shirt, 6);
+      circ(g, ex, ey, 4.4, '#eba57c', INK, 1.8);
+      if (rage) { line(g, [[ex - 3, ey - 2], [ex + 3, ey - 2]], INK, 1.2); }
+    }
+    // body
+    rrect(g, 17, 38, 30, 24, 9, h.shirt);
+    g.fillStyle = h.trim; g.fillRect(18, 54, 28, 3);
+    if (id === 'dacius') { g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '900 11px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('D', 32, 50); }
+    // head
+    if (h.long) { ell(g, 32, 26, 19, 18, h.hair); }
+    circ(g, 32, 24, 16, '#eba57c', INK, 2.2);
+    // hair
+    g.beginPath(); g.ellipse(32, 15, 16.5, 9, 0, Math.PI, 0); g.fillStyle = h.hair; g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+    if (h.beard) { g.beginPath(); g.ellipse(32, 33, 11, 7, 0, 0, Math.PI); g.fillStyle = h.hair; g.fill(); g.stroke(); }
+    if (h.crown) { g.beginPath(); g.moveTo(21, 9); g.lineTo(23, 0); g.lineTo(28, 6); g.lineTo(32, -1 + 1); g.lineTo(36, 6); g.lineTo(41, 0); g.lineTo(43, 9); g.closePath(); g.fillStyle = h.trim; g.fill(); g.stroke(); }
+    // eyes, brows, mouth
+    const ey = 24;
+    if (happy) { line(g, [[24, ey + 1], [27, ey - 2], [30, ey + 1]], INK, 2.2); line(g, [[34, ey + 1], [37, ey - 2], [40, ey + 1]], INK, 2.2); }
+    else { circ(g, 27, ey, 2.2, INK, null); circ(g, 37, ey, 2.2, INK, null); circ(g, 27.8, ey - .8, .8, '#fff', null); circ(g, 37.8, ey - .8, .8, '#fff', null); }
+    if (rage) { line(g, [[22, ey - 7], [30, ey - 4]], INK, 2.6); line(g, [[42, ey - 7], [34, ey - 4]], INK, 2.6); }
+    else line(g, [[23, ey - 6], [30, ey - 6.5]], INK, 1.8), line(g, [[34, ey - 6.5], [41, ey - 6]], INK, 1.8);
+    if (rage) { rrect(g, 26, 30, 12, 6, 3, '#7a1a10', INK, 1.8); g.fillStyle = '#fff'; g.fillRect(27.5, 30.5, 9, 2); }
+    else if (happy) { g.beginPath(); g.arc(32, 30, 6, 0, Math.PI); g.fillStyle = '#7a1a10'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke(); }
+    else if (!h.beard) { g.beginPath(); g.arc(32, 30, 4.5, .15, Math.PI - .15); g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke(); }
+    // rage blush
+    if (rage) { ell(g, 22, 29, 3.5, 2, 'rgba(232,64,42,.55)', null); ell(g, 42, 29, 3.5, 2, 'rgba(232,64,42,.55)', null); }
+  });
+}
+
+// The angry rubber duck (raid score from DR2, now the reward mark).
+export function duckPic(size = 24, gold = true) {
+  return snap('duck:' + size + gold, size, size, g => drawDuck(g, size, gold));
+}
+const DUCK_COLS = { true: ['#ffe56a', '#f29a16', '#f2a81e', '#fff4a8', '#ffc82a'], false: ['#9ad0ff', '#3a7ae0', '#2a5ab0', '#dff0ff', '#6aa8f0'], pink: ['#ffb0d0', '#e85a9a', '#d04a88', '#ffe0ee', '#f08ab8'] };
+function drawDuck(g, size, gold) {
+  {
+    const k = size / 96, ink = '#1b0d06', C = DUCK_COLS[gold] || DUCK_COLS.true;
+    g.save(); g.scale(k, k);
+    g.beginPath(); g.moveTo(14, 58); g.bezierCurveTo(10, 84, 40, 90, 60, 86); g.bezierCurveTo(80, 83, 90, 70, 86, 54);
+    g.bezierCurveTo(84, 46, 78, 46, 74, 50); g.bezierCurveTo(70, 56, 58, 58, 50, 56); g.bezierCurveTo(36, 54, 22, 46, 14, 58); g.closePath();
+    let gr = g.createLinearGradient(0, 46, 0, 88); gr.addColorStop(0, C[0]); gr.addColorStop(1, C[1]);
+    g.fillStyle = gr; g.fill(); g.lineWidth = 6; g.strokeStyle = ink; g.stroke();
+    g.beginPath(); g.moveTo(34, 64); g.bezierCurveTo(40, 80, 60, 80, 66, 68); g.bezierCurveTo(56, 72, 44, 70, 34, 64); g.fillStyle = C[2]; g.fill(); g.lineWidth = 4; g.stroke();
+    g.beginPath(); g.arc(58, 32, 22, 0, 7); gr = g.createRadialGradient(52, 24, 4, 58, 32, 24); gr.addColorStop(0, C[3]); gr.addColorStop(1, C[4]);
+    g.fillStyle = gr; g.fill(); g.lineWidth = 6; g.stroke();
+    g.beginPath(); g.moveTo(74, 34); g.quadraticCurveTo(92, 30, 94, 40); g.quadraticCurveTo(86, 48, 72, 44); g.closePath(); g.fillStyle = '#ff7a1a'; g.fill(); g.lineWidth = 5; g.stroke();
+    g.beginPath(); g.arc(64, 30, 4.5, 0, 7); g.fillStyle = ink; g.fill();
+    g.beginPath(); g.moveTo(54, 20); g.lineTo(72, 26); g.lineWidth = 6; g.stroke();
+    g.beginPath(); g.arc(48, 22, 5, 0, 7); g.fillStyle = 'rgba(255,255,255,.75)'; g.fill();
+    g.restore();
+  }
+}
+
+// ---- button icons, 28x28, drawn in cream so they sit on dark buttons ----
+const IC = '#fff8ec';
+const ICONS = {
+  back: g => { line(g, [[17, 6], [9, 14], [17, 22]], IC, 4); },
+  dots: g => { for (const y of [7, 14, 21]) circ(g, 14, y, 2.4, IC, null); },
+  gear: g => { g.save(); g.translate(14, 14); for (let k = 0; k < 8; k++) { g.rotate(Math.PI / 4); g.fillStyle = IC; g.fillRect(-2.5, -11, 5, 5); } g.restore(); circ(g, 14, 14, 7.5, IC, null); circ(g, 14, 14, 3, '#3b2a1e', null); },
+  undo: g => { g.beginPath(); g.arc(15, 16, 7, Math.PI * 1.05, Math.PI * 2.6); g.strokeStyle = IC; g.lineWidth = 3.4; g.stroke(); g.beginPath(); g.moveTo(3, 12); g.lineTo(10, 7); g.lineTo(10, 16); g.closePath(); g.fillStyle = IC; g.fill(); },
+  pencil: g => { g.save(); g.translate(14, 14); g.rotate(Math.PI / 4); rrect(g, -3.5, -11, 7, 17, 1.5, IC, null); g.beginPath(); g.moveTo(-3.5, 6); g.lineTo(0, 12); g.lineTo(3.5, 6); g.closePath(); g.fillStyle = '#f2c03a'; g.fill(); g.fillStyle = '#e86a8a'; g.fillRect(-3.5, -11, 7, 3.5); g.restore(); },
+  eraser: g => { g.save(); g.translate(14, 15); g.rotate(-Math.PI / 5); rrect(g, -10, -5, 20, 10, 3, IC, null); g.fillStyle = '#e86a8a'; g.fillRect(1, -5, 9, 10); g.restore(); },
+  sound: g => { g.fillStyle = IC; g.fillRect(4, 11, 5, 6); g.beginPath(); g.moveTo(9, 11); g.lineTo(15, 6); g.lineTo(15, 22); g.lineTo(9, 17); g.fill(); g.beginPath(); g.arc(16, 14, 5, -.8, .8); g.strokeStyle = IC; g.lineWidth = 2.4; g.stroke(); g.beginPath(); g.arc(16, 14, 9, -.8, .8); g.stroke(); },
+  check: g => { line(g, [[6, 14], [12, 20], [22, 8]], IC, 4); },
+};
+export function iconPic(name, size = 28) {
+  return snap('icon:' + name + size, size, size, g => { g.scale(size / 28, size / 28); (ICONS[name] || ICONS.dots)(g); });
+}
+
+// The flame for the Rage button, 40x40.
+export function flamePic(size = 40) {
+  return snap('flame' + size, size, size, g => {
+    g.scale(size / 40, size / 40);
+    const f = (s, c) => { g.beginPath(); g.moveTo(20, 4 + (1 - s) * 18); g.bezierCurveTo(30 * s + 20 * (1 - s), 14, 34 * s + 20 * (1 - s), 26, 20, 36); g.bezierCurveTo(6 * s + 20 * (1 - s), 26, 10 * s + 20 * (1 - s), 14, 20, 4 + (1 - s) * 18); g.fillStyle = c; g.fill(); };
+    f(1, '#ffb43a'); f(.68, '#ffe27a'); f(.36, '#fffbe0');
+    g.beginPath(); g.moveTo(20, 4); g.bezierCurveTo(30, 14, 34, 26, 20, 36); g.bezierCurveTo(6, 26, 10, 14, 20, 4); g.strokeStyle = INK; g.lineWidth = 2.2; g.stroke();
+  });
+}
+
+// ---- game tile pictures, 120x84 ----
+const TILES = {
+  sudoku: g => {
+    rrect(g, 24, 6, 72, 72, 6, '#fff8ec');
+    g.strokeStyle = 'rgba(32,20,12,.35)'; g.lineWidth = 1;
+    for (let k = 1; k < 9; k++) { const v = 24 + k * 8; line(g, [[v, 7], [v, 77]], k % 3 ? 'rgba(32,20,12,.25)' : INK, k % 3 ? 1 : 2); line(g, [[25, 6 + k * 8], [95, 6 + k * 8]], k % 3 ? 'rgba(32,20,12,.25)' : INK, k % 3 ? 1 : 2); }
+    g.font = '900 7px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const nums = [[0, 0, 5], [1, 2, 3], [3, 1, 7], [4, 4, 9], [6, 3, 1], [7, 7, 4], [8, 5, 2], [2, 6, 8], [5, 8, 6], [7, 1, 3]];
+    for (const [r, c, d] of nums) { g.fillStyle = r === 4 && c === 4 ? '#e8402a' : INK; g.fillText(d, 28 + c * 8, 10.5 + r * 8); }
+  },
+  picture: g => {
+    const heart = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+    rrect(g, 28, 8, 64, 68, 6, '#fff8ec');
+    heart.forEach((row, r) => [...row].forEach((ch, c) => { g.fillStyle = ch === 'X' ? '#e8402a' : 'rgba(32,20,12,.08)'; g.fillRect(36 + c * 7, 22 + r * 7, 6, 6); }));
+  },
+  pour: g => {
+    const can = (x, cols) => { rrect(g, x, 20, 22, 54, 5, '#c4ccd6'); cols.forEach((c, k) => { g.fillStyle = c; g.fillRect(x + 2, 60 - k * 12, 18, 12); }); rrect(g, x, 20, 22, 54, 5, null); };
+    can(18, ['#e8402a', '#3a7ae0', '#e8402a']); can(49, ['#f2c03a', '#f2c03a', '#3a7ae0']); can(80, ['#3a7ae0', '#e8402a']);
+    g.beginPath(); g.moveTo(60, 18); g.quadraticCurveTo(72, 0, 86, 14); g.strokeStyle = '#3a7ae0'; g.lineWidth = 4; g.stroke();
+  },
+  quack: g => {
+    for (const [x, y, s, c] of [[6, 30, 46, false], [70, 30, 46, 'pink'], [34, 8, 56, true]]) { g.save(); g.translate(x, y); drawDuck(g, s, c); g.restore(); }
+  },
+  brain: g => {
+    g.font = '900 46px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 5; g.strokeStyle = INK; g.strokeText('π', 44, 44); g.fillStyle = '#f2c03a'; g.fillText('π', 44, 44);
+    g.font = 'italic 900 40px Georgia, serif'; g.strokeText('e', 80, 46); g.fillStyle = '#7ad0ff'; g.fillText('e', 80, 46);
+  },
+};
+export function tilePic(id) {
+  return snap('tile:' + id, 120, 84, g => (TILES[id] || TILES.sudoku)(g));
+}
