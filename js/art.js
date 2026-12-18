@@ -167,6 +167,23 @@ const TILES = {
   quack: g => {
     for (const [x, y, s, c] of [[6, 30, 46, false], [70, 30, 46, 'pink'], [34, 8, 56, true]]) { g.save(); g.translate(x, y); drawDuck(g, s, c); g.restore(); }
   },
+  grind: g => {
+    // two cups merging into a golden one
+    const cupAt = (x, y, k, gold) => { g.save(); g.translate(x, y); g.scale(k, k); g.beginPath(); g.arc(30, 22, 6, -Math.PI / 2, Math.PI / 2); g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); rrect(g, 8, 12, 22, 22, [2, 2, 8, 8], gold ? '#ffd23a' : '#fff8ec'); g.fillStyle = '#3a2014'; g.fillRect(10, 15, 18, 5); rrect(g, 8, 12, 22, 22, [2, 2, 8, 8], null); g.restore(); };
+    cupAt(2, 34, 1.1, false); cupAt(76, 34, 1.1, false); cupAt(30, -4, 1.6, true);
+    for (const [x, y] of [[30, 16], [96, 18], [62, 6], [22, 70], [100, 70]]) { g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 1.5, y - 1.5); g.lineTo(x + 5, y); g.lineTo(x + 1.5, y + 1.5); g.lineTo(x, y + 5); g.lineTo(x - 1.5, y + 1.5); g.lineTo(x - 5, y); g.lineTo(x - 1.5, y - 1.5); g.closePath(); g.fillStyle = '#ffe27a'; g.fill(); }
+  },
+  cube: g => {
+    rrect(g, 22, 4, 76, 76, 8, '#6a4a32');
+    const C = ['#fff8ec', '#ffd0dc', '#d8ecff', '#fff0b0'];
+    const on = ['XX..X', 'XXX.X', '..XXX', 'XXXXX', 'X.XX.'];
+    on.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'X') rrect(g, 27 + c * 14, 9 + r * 14, 12, 12, 2.5, r === 3 ? '#ffe27a' : C[(r + c) % 4], INK, 1.5); }));
+  },
+  screw: g => {
+    g.save(); g.translate(60, 42); g.rotate(-0.25); rrect(g, -50, -14, 100, 28, 6, '#c8783a'); g.restore();
+    g.save(); g.translate(60, 42); g.rotate(0.5); rrect(g, -40, -12, 80, 24, 6, '#8ac0a0'); g.restore();
+    for (const [x, y, c] of [[24, 46, '#e8402a'], [96, 32, '#3a7ae0'], [44, 18, '#f2c03a'], [78, 66, '#4ab040']]) { circ(g, x, y, 8, c); line(g, [[x - 4, y - 4], [x + 4, y + 4]], INK, 2.4); }
+  },
   brain: g => {
     g.font = '900 46px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 5; g.strokeStyle = INK; g.strokeText('π', 44, 44); g.fillStyle = '#f2c03a'; g.fillText('π', 44, 44);

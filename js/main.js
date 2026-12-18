@@ -9,6 +9,9 @@ import { openPicture, closePicture, album, hasPicture, currentPic, pictureProgre
 import { openPour, hasPour, pourInfo } from './pour/game.js';
 import { openShot, hasShot, shotInfo } from './shot/game.js';
 import { openBrain, hasBrain, brainInfo } from './brain/game.js';
+import { openGrind, hasGrind, grindInfo } from './grind/game.js';
+import { openCube, hasCube, cubeInfo } from './cube/game.js';
+import { openScrew, hasScrew, screwInfo } from './screw/game.js';
 
 const app = document.getElementById('app');
 // The home screen is a few shelves. Only games that are ready show up.
@@ -18,14 +21,26 @@ const GAMES = {
   brain: { name: 'Brain Rage', ready: true },
   pour: { name: 'Pour Decisions', ready: true },
   shot: { name: 'Espresso Yourself', ready: true },
+  grind: { name: 'Golden Grind', ready: true },
+  screw: { name: 'Screw Loose', ready: true },
+  cube: { name: 'Sugar Cube Smash', ready: true },
   quack: { name: 'Quackdown' },
+};
+// The coffee games that open the same way: each has open, has (a game going) and info.
+const CAFE = {
+  pour: { open: openPour, has: hasPour, info: pourInfo },
+  shot: { open: openShot, has: hasShot, info: shotInfo },
+  brain: { open: openBrain, has: hasBrain, info: brainInfo },
+  grind: { open: openGrind, has: hasGrind, info: grindInfo },
+  cube: { open: openCube, has: hasCube, info: cubeInfo },
+  screw: { open: openScrew, has: hasScrew, info: screwInfo },
 };
 const SHELVES = [
   { name: 'Brain Brews', games: ['sudoku', 'picture', 'brain'] },
-  { name: 'Sort and Merge', games: ['pour', 'shot'] },
-  { name: 'Quick Rage', games: ['quack'] },
+  { name: 'Sort and Merge', games: ['pour', 'shot', 'grind', 'screw'] },
+  { name: 'Quick Rage', games: ['cube', 'quack'] },
 ];
-const NEXT = 'Golden Grind';
+const NEXT = 'Quackdown';
 
 // Which game the Continue card offers: the last one played if it is still going.
 function contCard() {
@@ -34,13 +49,11 @@ function contCard() {
   const opts = {
     picture: () => pp && card('picture', thumbPic(pp.id, 84), 84, 'Continue', 'Picture Rage', `Mystery picture · ${pictureProgress()}% done`),
     sudoku: () => playing && card('continue', miniBoard(c), 84, 'Continue', 'Rage Doku', `${c.daily ? 'Daily' : levelById(c.level).name} · ${progress(c)}% done`),
-    pour: () => hasPour() && card('pour', tilePic('pour'), 120, 'Continue', 'Pour Decisions', pourInfo()),
-    brain: () => hasBrain() && card('brain', tilePic('brain'), 120, 'Continue', 'Brain Rage', brainInfo()),
-    shot: () => hasShot() && card('shot', tilePic('shot'), 120, 'Continue', 'Espresso Yourself', shotInfo()),
   };
+  for (const k of Object.keys(CAFE)) opts[k] = () => CAFE[k].has() && card(k, tilePic(k), 120, 'Continue', GAMES[k].name, CAFE[k].info());
   const first = opts[S.last] && opts[S.last]();
   if (first) return first;
-  for (const k of ['sudoku', 'picture', 'brain', 'pour', 'shot']) { const h = opts[k](); if (h) return h; }
+  for (const k of ['sudoku', 'picture', ...Object.keys(CAFE)]) { const h = opts[k](); if (h) return h; }
   return S.sudoku.daily[d]
     ? card('new', heroPic('dacius', 'happy'), 64, 'Daily done', 'New puzzle', `Streak: ${S.sudoku.streak.n} day${S.sudoku.streak.n === 1 ? '' : 's'}`)
     : card('daily', heroPic('dacius', 'idle'), 64, 'Today', 'Daily puzzle', 'Rage Doku · +2 bonus ducks');
@@ -73,9 +86,7 @@ app.addEventListener('click', e => {
   else if (go === 'new') pickLevel(true, app, home);
   else if (go === 'settings') settings();
   else if (go === 'picture') openPicture(app, home);
-  else if (go === 'pour' || game === 'pour') openPour(app, home);
-  else if (go === 'shot' || game === 'shot') openShot(app, home);
-  else if (go === 'brain' || game === 'brain') openBrain(app, home);
+  else if (CAFE[go || game]) CAFE[go || game].open(app, home);
   else if (game === 'picture') { if (hasPicture()) openPicture(app, home); else album(app, home); }
   else if (game === 'sudoku') { if (hasGame()) openSudoku(app, home); else pickLevel(true, app, home); }
 });
@@ -106,4 +117,4 @@ export function start() {
   setTimeout(refillQueue, 1500);
 }
 start();
-if (location.search.includes('debug')) window.__dr3 = { S, home, openSudoku: o => openSudoku(app, home, o), openPicture: o => openPicture(app, home, o), openPour: o => openPour(app, home, o), openShot: o => openShot(app, home, o), openBrain: o => openBrain(app, home, o) };
+if (location.search.includes('debug')) window.__dr3 = { S, home, openSudoku: o => openSudoku(app, home, o), openPicture: o => openPicture(app, home, o), openPour: o => openPour(app, home, o), openShot: o => openShot(app, home, o), openBrain: o => openBrain(app, home, o), open: (k, o) => CAFE[k].open(app, home, o) };

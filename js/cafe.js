@@ -1,7 +1,7 @@
 // Shared pieces for the Rage Cafe coffee games: difficulty picker, beans, progress,
 // Dacius walking on, and the win card. Each game keeps S[game] = { diff, lv, best, cur }.
 import { S, save } from './save.js';
-import { heroPic, beanPic, duckPic, img } from './art.js';
+import { heroPic, beanPic, duckPic, iconPic, img } from './art.js';
 import { sfx, buzz } from './audio.js';
 import { sheet, closeSheet } from './ui.js';
 
@@ -83,4 +83,27 @@ export function winCard(root, { title, line, beans, ducks, next, home, again, ne
   const on = (k, f) => { const b = ov.querySelector(`[data-w=${k}]`); if (b && f) b.onclick = () => { sfx.tap(); ov.remove(); f(); }; };
   on('next', next); on('again', again); on('home', home);
   return ov;
+}
+
+// The shared level header and the ... menu for the level-based cafe games.
+export function levelHead(title, d, lv) {
+  return `<header class="top">
+      <button class="ib" data-a="back" aria-label="Back">${img(iconPic('back'), 26, 26)}</button>
+      <h1>${title} <small>${diffById(d).name} · Level ${lv}</small></h1>
+      <button class="ib" data-a="menu" aria-label="Menu">${img(iconPic('dots'), 26, 26)}</button>
+    </header>`;
+}
+export function levelMenu(title, onDiff, onRestart) {
+  sfx.tap();
+  sheet(`<h2>${title}</h2>
+    <button class="big" data-m="diff">Change difficulty</button>
+    <button class="big ghost" data-m="restart">Start this level over</button>`, sh => {
+    sh.querySelector('[data-m=diff]').onclick = () => { closeSheet(true); onDiff(); };
+    sh.querySelector('[data-m=restart]').onclick = () => { closeSheet(); onRestart(); };
+  });
+}
+// Out of moves: a card with Try again and Home, no beans.
+export function loseCard(root, title, line, again, home) {
+  sfx.wrong();
+  return winCard(root, { title, line, beans: 0, ducks: 0, again, home });
 }

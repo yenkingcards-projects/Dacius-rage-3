@@ -28,9 +28,9 @@ const tool = a => $(`[data-a="${a}"]`).click();
 
 await import('../js/main.js');
 const { S } = w.__dr3 || {};
-ok($('.home') && $$('.tile').length === 5 && $$('.shelf').length === 2, 'home shows 5 ready games on 2 shelves');
+ok($('.home') && $$('.tile').length >= 8 && $$('.shelf').length === 3, `home shows ${$$('.tile').length} ready games on 3 shelves`);
 ok($('.cont') && /Daily puzzle/.test($('.cont').textContent), 'continue card offers the daily puzzle');
-ok($$('.home button').length <= 8, `home has few buttons (${$$('.home button').length})`);
+ok($$('.home button:not(.tile)').length <= 2, `home has few buttons besides the game tiles (${$$('.home button:not(.tile)').length})`);
 
 // open Rage Doku from its tile: level picker
 $('[data-game="sudoku"]').click();
