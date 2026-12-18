@@ -11,8 +11,8 @@ const D = ['decaf', 'drip', 'double', 'rage'];
 // ---- Drive-Thru Rage ----
 {
   let good = true, n = 0;
-  for (const d of D) for (let lv = 1; lv <= 30; lv++) { const L = DE.makeLevel(d, lv); n++; if (!DE.check(L) || L.moves < L.cars.length || L.cars.length < 5) good = false; }
-  ok(good, `all ${n} Drive-Thru lots can be cleared within their moves`);
+  for (const d of D) for (let lv = 1; lv <= 60; lv++) { const L = DE.makeLevel(d, lv); n++; if (!DE.check(L) || L.moves < L.cars.length || L.cars.length < 5) good = false; }
+  ok(good, `all ${n} Drive-Thru counters can be cleared within their moves`);
   const L = DE.makeLevel('drip', 3);
   ok(L.cars.some((_, i) => DE.blocker(L, i) >= 0) && L.cars.some((_, i) => DE.free(L, i)), 'every lot has blocked cars and at least one free car');
 }
@@ -69,13 +69,26 @@ $('[data-game="drive"]').click();
 ok($$('#sheet .lv').length === 4, 'Drive-Thru Rage opens the difficulty picker');
 $('#sheet [data-d="decaf"]').click();
 let cur = S.drive.cur;
-ok($('.drive') && $$('.car').length === cur.L.cars.length && +$('.dm').textContent === cur.moves, 'Decaf level 1: a lot full of cars and the moves left');
+ok($('.drive') && $$('.dmug').length === cur.L.cars.length && +$('.dm').textContent === cur.moves, 'Decaf level 1: a counter full of mugs and the moves left');
+ok($$('.dmug').every(b => { const c = cur.L.cars[+b.dataset.i]; return b.classList.contains('d-' + c.dir) && b.querySelector('.hdl') && b.querySelector('.cof .art'); }), 'every mug has a handle and latte art on the side it slides toward');
+ok(!$$('.car').length && !/\bcars?\b/.test($('.drive').textContent), 'no cars left anywhere, only mugs');
 const stuck = cur.L.cars.findIndex((_, i) => DE.blocker(cur.L, i) >= 0), m0 = cur.moves;
 DG.tapCar(stuck);
-ok(cur.moves === m0 - 1 && cur.bumps === 1 && !cur.L.cars[stuck].gone, 'a blocked car bumps, honks and costs a move');
-for (const i of cur.L.order) if (!cur.L.cars[i].gone) DG.tapCar(i);
-ok(cur.won && DE.left(cur.L) === 0, 'driving the cars out in a good order clears the lot');
+ok(cur.moves === m0 - 1 && cur.bumps === 1 && !cur.L.cars[stuck].gone, 'a blocked mug bumps, clinks and costs a move');
+ok(!$$('.dhand').length, 'a blocked mug is not grabbed');
+const fr = cur.L.cars.findIndex((_, i) => DE.free(cur.L, i)), fb = $(`.dmug[data-i="${fr}"]`);
+DG.tapCar(fr);
+const hd = fb.querySelector('.dhand');
+ok(hd && hd.querySelector('.o') && hd.querySelector('.s') && !hd.classList.contains('grip') && cur.L.cars[fr].gone, 'tapping a free mug sends a hand in to grab it');
+await wait(360);
+ok(hd.classList.contains('grip') && fb.classList.contains('lift') && !fb.style.transform, 'the hand grips the handle before pulling');
+await wait(160);
+ok(/translate[XY]\(/.test(fb.style.transform), 'then the hand pulls the mug off the counter');
 await wait(700);
+ok(!fb.isConnected, 'the mug is gone once it is off the counter');
+for (const i of cur.L.order) if (!cur.L.cars[i].gone) DG.tapCar(i);
+ok(cur.won && DE.left(cur.L) === 0, 'grabbing the mugs in a good order clears the counter');
+await wait(1200);
 ok($('.win') && S.drive.lv.decaf === 2, 'win card shows and level 2 unlocks');
 $('[data-w="home"]').click();
 dr3.open('drive', { d: 'rage', lv: 2 });
@@ -85,7 +98,7 @@ DG.tapCar(st2);
 ok(!cur.won && cur.moves === 0, 'out of moves with Rage left does not end the level');
 const before = DE.left(cur.L);
 tool('rage'); await wait(1400);
-ok(cur.used && DE.left(cur.L) === before - 1 && cur.moves === 2, 'Rage tows a car and gives two more moves');
+ok(cur.used && DE.left(cur.L) === before - 1 && cur.moves === 2, 'Rage tosses a mug and gives two more moves');
 tool('back');
 
 // Rage Peaks play

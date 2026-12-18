@@ -26,6 +26,14 @@ need('Mug Shot', mug.slipUnder, mug.wall, 7, 'the order line (dark under-stroke)
 need('Mug Shot', mug.slip, mug.slipUnder, 6, 'the order line (bright dash)');
 need('Mug Shot', mug.clay, mug.wall, 1.5, 'the clay');
 
+const drv = (await import('../js/drive/game.js')).PAL, { COLORS } = await import('../js/drive/engine.js');
+need('Drive-Thru Rage', drv.rim, drv.counter, 7, 'the cream rim of a mug');
+for (const c of COLORS) need('Drive-Thru Rage', c, drv.counter, 3, `a ${c} mug`);
+need('Drive-Thru Rage', drv.art, drv.coffee, 7, 'the latte-art arrow');
+need('Drive-Thru Rage', drv.crema, drv.coffee, 3, 'the crema ring');
+need('Drive-Thru Rage', drv.skin, drv.counter, 7, 'the grabbing hand');
+need('Drive-Thru Rage', drv.sleeve, drv.counter, 3, 'the sleeve');
+
 const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
 ok(/\.st::before[^}]*box-shadow:\s*0 0 0 2px var\(--ring\)/.test(css), '2048 tiles carry a cream ring');
 ok(/\.bolt[^{]*\{[^}]*box-shadow:[^}]*var\(--ring\)/.test(css), 'screws carry a cream ring');

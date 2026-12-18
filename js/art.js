@@ -268,9 +268,15 @@ const TILES = {
     ell(g, 52, 72, 22, 5, '#fff8ec');
   },
   drive: g => {
-    rrect(g, 16, 4, 88, 76, 8, '#5a5f66');
-    const car = (x, y, w, h, c) => { rrect(g, x, y, w, h, 5, c); rrect(g, x + w * 0.25, y + h * 0.25, w * 0.5, h * 0.5, 3, '#dcf0ff', INK, 1.5); };
-    car(22, 10, 36, 18, '#e8402a'); car(64, 10, 18, 36, '#3a7ae0'); car(22, 34, 18, 36, '#f2c03a'); car(44, 52, 54, 20, '#4ab040'); car(86, 10, 14, 36, '#d84a80');
+    rrect(g, 16, 4, 88, 76, 8, '#3a2618');
+    // Mugs from above: handle on the side each one slides toward, cream rim, coffee inside.
+    const mug = (x, y, w, h, c, d) => {
+      const hx = d === 'r' ? x + w - 2 : d === 'l' ? x - 8 : x + w / 2 - 6, hy = d === 'd' ? y + h - 2 : d === 'u' ? y - 8 : y + h / 2 - 6;
+      rrect(g, hx, hy, d === 'r' || d === 'l' ? 10 : 12, d === 'u' || d === 'd' ? 10 : 12, 5, null, INK, 5); rrect(g, hx, hy, d === 'r' || d === 'l' ? 10 : 12, d === 'u' || d === 'd' ? 10 : 12, 5, null, c, 2.5);
+      rrect(g, x, y, w, h, 6, c, '#fff1d6', 4); rrect(g, x, y, w, h, 6, null, INK, 2);
+      rrect(g, x + 4, y + 4, w - 8, h - 8, 4, '#4a2614', INK, 1.5);
+    };
+    mug(22, 10, 30, 16, '#e8402a', 'r'); mug(70, 12, 16, 30, '#3a7ae0', 'd'); mug(26, 38, 16, 32, '#f2c03a', 'u'); mug(54, 56, 38, 16, '#4ab040', 'l'); mug(90, 14, 10, 26, '#d84a80', 'd');
   },
   peaks: g => {
     const card = (x, y, r, up) => { g.save(); g.translate(x, y); g.rotate(r); rrect(g, -11, -15, 22, 30, 4, up ? '#fff8ec' : '#c0392b', INK, 2); if (!up) rrect(g, -7, -11, 14, 22, 2, '#e8604a'); g.restore(); };
