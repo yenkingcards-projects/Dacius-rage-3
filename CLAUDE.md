@@ -23,6 +23,7 @@ like these more than her other phone games.
 - `node test/picture.mjs` every picture solves by line logic, plus a Picture Rage play-through
 - `node test/brain.mjs` 9000 Brain Rage questions checked for clean text and right answers + play-through with Rage and scratch paper
 - `node test/merge.mjs` Golden Grind, Sugar Cube Smash, Screw Loose: level checks + play-through (test/dom.mjs is the shared headless page)
+- `node test/arcade.mjs` Quackdown, Brick Rage, Pin Panic: engine checks (every Pin Panic level solved by its own order, and has a losing order) + play-through
 - `node test/coffee.mjs` Pour Decisions levels all solvable + 2048 slide rules + play-through of both coffee games
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
@@ -45,6 +46,9 @@ like these more than her other phone games.
 - js/grind/: Golden Grind (merge 2 coffee cups up a tier, grinder drops new cups, burnt beans block spots until a merge next to them)
 - js/cube/: Sugar Cube Smash (block out on 8x8, drag or tap-tap pieces, clear N lines)
 - js/screw/: Screw Loose (panels held by coloured screws, mugs of 3, tray; every level is checked by replaying the order it was built from)
+- js/quack/: Quackdown (duck match-3, 7x8 pond, duck orders, latte foam; 4 in a line = Rage Duck, 5 = Golden Duck)
+- js/brick/: Brick Rage (canvas brick breaker in a 360x540 box: saucer, coffee bean ball, sugar cubes, 2-hit cups, tin cans; drops: big saucer, triple bean)
+- js/pin/: Pin Panic (hand-made grid levels: walls, pins, gold, hot coffee, cream, raccoon, King Quackers' tub; cream + coffee = foam; coffee scares the raccoon; every second lap is mirrored; difficulty = share of gold the king wants)
 - js/shot/engine.js, js/shot/game.js: Espresso Yourself (coffee 2048): endless, no levels or difficulty; score, best score, biggest coffee ever; tiers keep going past the Golden Rage Mug
 
 Home screen: games sit on shelves (Brain Brews, Sort and Merge, Quick Rage). Only ready games show; an empty shelf hides.
@@ -73,8 +77,8 @@ Sweeps every Bean off the counter (Grounds if there are no Beans). When the coun
 On a 4-choice question it knocks out 2 wrong answers. On a keypad question it opens the scratch paper and writes the first step in red. Beans: 1, 2 at 7 right, 3 at 9 right; 3 beans = +1 duck.
 
 ## Golden Grind / Sugar Cube Smash / Screw Loose Rage (once per level)
-Golden touch: the biggest cup goes up one tier. Sugar smash: the most crowded 3x3 is cleared. Screw Loose: 2 more tray spots.
+Golden touch: the biggest cup goes up one tier. Sugar smash: the most crowded 3x3 is cleared. Screw Loose: 2 more tray spots. Quackdown: clears every duck of the colour the order needs most. Brick Rage: fireball bean for 6 s (brings one bean back if you ran out). Pin Panic: scares raccoons off and cools all coffee into foam.
 New cafe games plug into main.js CAFE (open, has, info) and use cafe.js levelHead, levelMenu, loseCard.
 
 ## Next games (see design doc)
-Quackdown (duck match-3), Brick Rage, Pin Panic, Drive-Thru Rage, Rage Peaks, Hold Your Rage, Mug Shot, Picture Rage Sparkle mode.
+Drive-Thru Rage, Rage Peaks, Hold Your Rage, Mug Shot, Picture Rage Sparkle mode.

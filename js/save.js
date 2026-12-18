@@ -5,7 +5,7 @@ const fresh = () => ({
   settings: { sound: true, vib: true, mistakes: true, big: false },
   sudoku: { cur: null, queue: {}, stats: {}, daily: {}, streak: { last: null, n: 0 } },
   picture: { at: null, games: {}, done: {} },
-  pour: null, shot: null, brain: null, grind: null, cube: null, screw: null,
+  pour: null, shot: null, brain: null, grind: null, cube: null, screw: null, quack: null, brick: null, pin: null,
 });
 function load() {
   try {

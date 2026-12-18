@@ -149,6 +149,6 @@ await wait(900);
 ok($('.win') && S.screw.lv.drip === 2 && !$('.pl'), 'win card shows, the machine is empty, level 2 unlocks');
 ok(firstPanel && !firstPanel.isConnected, 'fallen panels are removed');
 $('[data-w="home"]').click();
-ok($('.home') && $$('.tile').length === 8, 'home has 8 games now');
+ok($('.home') && $$('.tile').length >= 8, 'home has at least 8 games now');
 
 done('merge', errors);

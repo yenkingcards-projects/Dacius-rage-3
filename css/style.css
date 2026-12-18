@@ -364,3 +364,34 @@ img { display: block; }
 .sw.out { animation: unscrew .26s forwards; }
 @keyframes unscrew { to { transform: translate(-50%, -90%) rotate(-540deg) scale(.6); opacity: 0; } }
 @supports not (height: 100dvh) { .gboard, .cboard { width: min(94vw, 400px); } .sframe { height: min(calc(100vh - 340px), 520px); } }
+
+/* ---- Quackdown ---- */
+.qgoal .qneed { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.qg { position: relative; display: flex; align-items: center; gap: 3px; padding: 2px 8px 2px 3px; border-radius: 12px; background: rgba(255,255,255,.12); border: 2px solid var(--ink); }
+.qg b { font-size: 18px; min-width: 18px; text-align: center; }
+.qg.done { background: #4f9a3a; } .qg.done b::before { content: '\2713'; } .qg.done b { font-size: 0; } .qg.done b::before { font-size: 18px; }
+.foamg i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fffaf0, #e8d4b4 70%); border: 2px solid var(--ink); }
+.pond { width: min(94vw, calc((100dvh - var(--st) - var(--sb) - 300px) * 7 / 8), 440px); aspect-ratio: 7 / 8; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 6px;
+  background: radial-gradient(circle at 50% 40%, #6fc6e8, #2e8ab8 75%); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 rgba(0,0,0,.35); touch-action: none; }
+.qc { position: relative; padding: 0; border: 0; border-radius: 10px; background: rgba(255,255,255,.14); touch-action: none; transition: transform .12s; }
+.qc img { width: 88%; height: 88%; object-fit: contain; pointer-events: none; display: block; margin: 6%; }
+.qc.foam { background: radial-gradient(circle at 35% 30%, #fffaf0, #e8d4b4 75%); box-shadow: inset 0 0 0 2px #b89a72; }
+.qc.foam img { opacity: .55; }
+.qc.up { transform: scale(1.14); background: #ffe27a; z-index: 2; }
+.qc.sp-row::after, .qc.sp-col::after { content: ''; position: absolute; border-radius: 4px; background: #fff8ec; border: 2px solid var(--ink); opacity: .9; pointer-events: none; }
+.qc.sp-row::after { left: 4%; right: 4%; top: 44%; height: 12%; } .qc.sp-col::after { top: 4%; bottom: 4%; left: 44%; width: 12%; }
+.qc.sp-gold { background: radial-gradient(circle, #fff3b0, #e8a830); box-shadow: 0 0 12px 3px rgba(255,210,58,.8); }
+.qc.pop { animation: qpop .17s forwards; } .qc.made { animation: pop .4s; } .qc.nope { animation: shake .3s; }
+@keyframes qpop { to { transform: scale(0); opacity: 0; } }
+
+/* ---- Brick Rage ---- */
+.court { width: min(94vw, calc((100dvh - var(--st) - var(--sb) - 270px) * 2 / 3), 440px); aspect-ratio: 2 / 3; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 rgba(0,0,0,.35); touch-action: none; display: block; }
+.tip.gone { visibility: hidden; }
+
+/* ---- Pin Panic ---- */
+.pinbox { position: relative; width: min(94vw, calc((100dvh - var(--st) - var(--sb) - 270px) * 9 / var(--h)), 440px); }
+.pinc { width: 100%; height: 100%; display: block; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 5px 0 rgba(0,0,0,.35); touch-action: none; background: #f6e8d2; }
+.king { position: absolute; width: 22%; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 3px 0 rgba(0,0,0,.3)); animation: wobble 1.2s ease-in-out infinite; }
+@keyframes wobble { 50% { transform: translate(-50%, -100%) rotate(6deg); } }
+.kbub { position: absolute; max-width: 62%; padding: 6px 10px; border-radius: 14px; background: #fff8ec; color: var(--ink); border: 2.5px solid var(--ink); font-size: 13px; font-weight: 800; line-height: 1.2; transform: translateY(-100%); pointer-events: none; opacity: 0; }
+.kbub.show { opacity: 1; animation: popin .25s; }

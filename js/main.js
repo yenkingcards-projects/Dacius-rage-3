@@ -12,6 +12,9 @@ import { openBrain, hasBrain, brainInfo } from './brain/game.js';
 import { openGrind, hasGrind, grindInfo } from './grind/game.js';
 import { openCube, hasCube, cubeInfo } from './cube/game.js';
 import { openScrew, hasScrew, screwInfo } from './screw/game.js';
+import { openQuack, hasQuack, quackInfo } from './quack/game.js';
+import { openBrick, hasBrick, brickInfo } from './brick/game.js';
+import { openPin, hasPin, pinInfo } from './pin/game.js';
 
 const app = document.getElementById('app');
 // The home screen is a few shelves. Only games that are ready show up.
@@ -24,7 +27,10 @@ const GAMES = {
   grind: { name: 'Golden Grind', ready: true },
   screw: { name: 'Screw Loose', ready: true },
   cube: { name: 'Sugar Cube Smash', ready: true },
-  quack: { name: 'Quackdown' },
+  quack: { name: 'Quackdown', ready: true },
+  brick: { name: 'Brick Rage', ready: true },
+  pin: { name: 'Pin Panic', ready: true },
+  drive: { name: 'Drive-Thru Rage' },
 };
 // The coffee games that open the same way: each has open, has (a game going) and info.
 const CAFE = {
@@ -34,13 +40,16 @@ const CAFE = {
   grind: { open: openGrind, has: hasGrind, info: grindInfo },
   cube: { open: openCube, has: hasCube, info: cubeInfo },
   screw: { open: openScrew, has: hasScrew, info: screwInfo },
+  quack: { open: openQuack, has: hasQuack, info: quackInfo },
+  brick: { open: openBrick, has: hasBrick, info: brickInfo },
+  pin: { open: openPin, has: hasPin, info: pinInfo },
 };
 const SHELVES = [
   { name: 'Brain Brews', games: ['sudoku', 'picture', 'brain'] },
   { name: 'Sort and Merge', games: ['pour', 'shot', 'grind', 'screw'] },
-  { name: 'Quick Rage', games: ['cube', 'quack'] },
+  { name: 'Quick Rage', games: ['cube', 'quack', 'brick', 'pin', 'drive'] },
 ];
-const NEXT = 'Quackdown';
+const NEXT = 'Drive-Thru Rage';
 
 // Which game the Continue card offers: the last one played if it is still going.
 function contCard() {

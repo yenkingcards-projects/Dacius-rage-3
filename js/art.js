@@ -83,7 +83,8 @@ export function heroPic(id = 'dacius', pose = 'idle') {
 export function duckPic(size = 24, gold = true) {
   return snap('duck:' + size + gold, size, size, g => drawDuck(g, size, gold));
 }
-const DUCK_COLS = { true: ['#ffe56a', '#f29a16', '#f2a81e', '#fff4a8', '#ffc82a'], false: ['#9ad0ff', '#3a7ae0', '#2a5ab0', '#dff0ff', '#6aa8f0'], pink: ['#ffb0d0', '#e85a9a', '#d04a88', '#ffe0ee', '#f08ab8'] };
+const DUCK_COLS = { true: ['#ffe56a', '#f29a16', '#f2a81e', '#fff4a8', '#ffc82a'], false: ['#9ad0ff', '#3a7ae0', '#2a5ab0', '#dff0ff', '#6aa8f0'], pink: ['#ffb0d0', '#e85a9a', '#d04a88', '#ffe0ee', '#f08ab8'],
+  green: ['#b4ec8a', '#3aa030', '#2a8020', '#e4ffd0', '#7ad050'], purple: ['#d8b8ff', '#8a4ad8', '#6a2ab8', '#f0e4ff', '#b080f0'], red: ['#ffb090', '#e8402a', '#b82a18', '#ffe0d4', '#f07a5a'] };
 function drawDuck(g, size, gold) {
   {
     const k = size / 96, ink = '#1b0d06', C = DUCK_COLS[gold] || DUCK_COLS.true;
@@ -184,12 +185,35 @@ const TILES = {
     g.save(); g.translate(60, 42); g.rotate(0.5); rrect(g, -40, -12, 80, 24, 6, '#8ac0a0'); g.restore();
     for (const [x, y, c] of [[24, 46, '#e8402a'], [96, 32, '#3a7ae0'], [44, 18, '#f2c03a'], [78, 66, '#4ab040']]) { circ(g, x, y, 8, c); line(g, [[x - 4, y - 4], [x + 4, y + 4]], INK, 2.4); }
   },
+  brick: g => {
+    rrect(g, 14, 4, 92, 76, 8, '#3a2014');
+    const C = ['#fff8ec', '#ffc0d4', '#bfe0ff', '#fff0a0'];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) if ((r + c) % 4 !== 3) rrect(g, 19 + c * 17, 10 + r * 11, 15, 9, 2, C[(r + c) % 4], INK, 1.5);
+    ell(g, 62, 56, 6, 5, '#6a3a1c');
+    ell(g, 52, 72, 22, 5, '#fff8ec');
+  },
+  pin: g => {
+    rrect(g, 20, 4, 80, 76, 8, '#f6e8d2');
+    for (const [x, y] of [[34, 16], [44, 14], [54, 16], [39, 24], [49, 24]]) ell(g, x, y, 5, 4, '#ffd23a', INK, 1.5);
+    rrect(g, 24, 30, 60, 7, 3, '#c8d0d8', INK, 1.5); circ(g, 86, 33, 6, '#d63a2a');
+    rrect(g, 46, 62, 28, 14, 3, '#7ad0ff', INK, 1.5);
+    g.save(); g.translate(46, 40); drawKing(g, 28); g.restore();
+  },
   brain: g => {
     g.font = '900 46px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 5; g.strokeStyle = INK; g.strokeText('π', 44, 44); g.fillStyle = '#f2c03a'; g.fillText('π', 44, 44);
     g.font = 'italic 900 40px Georgia, serif'; g.strokeText('e', 80, 46); g.fillStyle = '#7ad0ff'; g.fillText('e', 80, 46);
   },
 };
+// King Quackers: the gold duck with a little crown.
+function drawKing(g, size) {
+  g.save(); g.translate(0, size * 0.18); drawDuck(g, size * 0.82, true); g.restore();
+  const k = size / 96; g.save(); g.scale(k, k);
+  g.beginPath(); g.moveTo(26, 26); g.lineTo(30, 6); g.lineTo(38, 18); g.lineTo(44, 2); g.lineTo(50, 18); g.lineTo(58, 6); g.lineTo(62, 26); g.closePath();
+  g.fillStyle = '#ffd23a'; g.fill(); g.strokeStyle = INK; g.lineWidth = 4; g.stroke();
+  g.beginPath(); g.arc(44, 17, 4, 0, 7); g.fillStyle = '#d63a2a'; g.fill(); g.restore();
+}
+export function kingPic(size = 96) { return snap('king:' + size, size, size, g => drawKing(g, size)); }
 // A coffee bean, the star of every level. Grey when not earned yet.
 export function beanPic(size = 24, got = true) {
   return snap('bean:' + size + got, size, size, g => {

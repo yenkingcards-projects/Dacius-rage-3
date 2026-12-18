@@ -66,7 +66,7 @@ const tool = a => $(`[data-a="${a}"]`).click();
 await import('../js/main.js');
 const { S } = w.__dr3;
 ok($$('.shelf').map(s => s.textContent).join(',') === 'Brain Brews,Sort and Merge,Quick Rage', 'home shows the Brain Brews, Sort and Merge and Quick Rage shelves');
-ok(!$('[data-game="quack"]') && /Quackdown/.test($('.brewing').textContent), 'unbuilt games are hidden, with one line about what is next');
+ok(!$('[data-game="drive"]') && /Drive-Thru Rage/.test($('.brewing').textContent), 'unbuilt games are hidden, with one line about what is next');
 
 // Pour Decisions
 $('[data-game="pour"]').click();
