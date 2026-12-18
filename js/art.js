@@ -274,9 +274,9 @@ const TILES = {
     g.beginPath(); g.moveTo(56, 22); g.quadraticCurveTo(70, 2, 88, 22); g.strokeStyle = '#3a2014'; g.lineWidth = 4; g.stroke();
   },
   shot: g => {
-    const t = (x, y, c, lab) => { rrect(g, x, y, 34, 34, 7, c); g.fillStyle = INK; g.font = '900 9px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, x + 17, y + 17); };
+    const t = (x, y, c, lab) => { rrect(g, x, y, 34, 34, 7, c); g.fillStyle = INK; g.font = '900 9px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, x + 17, y + 17, 29); }; // maxWidth: the word never spills off its tile
     rrect(g, 20, 4, 80, 76, 10, '#5a4232');
-    t(24, 8, '#d9b384', 'Bean'); t(62, 8, '#d9b384', 'Bean'); t(24, 42, '#c0602e', 'Shot'); t(62, 42, '#ffd84a', 'MOCHA');
+    t(24, 8, '#d9b384', 'Bean'); t(62, 8, '#d9b384', 'Bean'); t(24, 42, '#c0602e', 'Shot'); t(62, 42, '#ffd84a', 'Mocha');
   },
   quack: g => {
     for (const [x, y, s, c] of [[6, 30, 46, false], [70, 30, 46, 'pink'], [34, 8, 56, true]]) { g.save(); g.translate(x, y); drawDuck(g, s, c); g.restore(); }

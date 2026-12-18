@@ -13,12 +13,12 @@ export function hats() {
 // onDone runs when the sheet closes, so the home screen can show the new duck count.
 export function duckShop(onDone = () => {}) {
   const H = hats();
-  const body = () => `<h2>Duck Shop <small class="sub">${img(duckPic(18), 18, 18)} ${S.ducks} duck${S.ducks === 1 ? '' : 's'} to spend</small></h2>
+  const body = () => `<h2>Duck Shop <small class="sub">${S.ducks} duck${S.ducks === 1 ? '' : 's'} to spend</small></h2>
     <div class="shopnow">${img(heroPic('dacius', 'happy'), 64, 84)}<p>${H.on ? `Dacius is wearing his ${HATS.find(h => h.id === H.on).name.toLowerCase()}.` : 'Win levels to earn ducks, then pick a hat for Dacius.'}</p></div>
     <div class="hats">${HATS.map(h => {
       const own = H.own.includes(h.id), on = H.on === h.id;
       return `<button class="hat${on ? ' on' : ''}${own ? ' own' : S.ducks < h.cost ? ' poor' : ''}" data-h="${h.id}">
-        ${img(heroPic('dacius', 'idle', h.id), 48, 63)}<b>${h.name}</b>
+        <span class="face">${img(heroPic('dacius', 'idle', h.id), 96, 126)}</span><b>${h.name}</b>
         <em>${on ? 'Wearing' : own ? 'Wear' : `${img(duckPic(16), 16, 16)}${h.cost}`}</em></button>`;
     }).join('')}</div>
     ${H.on ? '<button class="big ghost" data-h="none">Take the hat off</button>' : ''}`;

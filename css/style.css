@@ -51,7 +51,9 @@ img { display: block; }
 .hat.own em { color: #9ae07a; }
 .hat.on { border-color: #9ae07a; background: rgba(154,224,122,.18); }
 .hat.on em { color: #fff8ec; }
-.hat.poor { opacity: .55; }
+.hat.poor { opacity: .8; } .hat.poor em { color: #e8d4b4; }
+.hat .face { width: 76px; height: 62px; overflow: hidden; display: flex; justify-content: center; }
+.hat .face img { width: 96px; height: 126px; flex: none; margin-top: -2px; image-rendering: pixelated; }
 .hat.sure { border-color: #f6c94a; animation: pop .3s; }
 .cont { width: 100%; max-width: 520px; display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 22px; text-align: left;
   background: radial-gradient(circle at 30% 20%, #ff9a5a, var(--red) 55%, #9a2416); border: 3px solid var(--ink); box-shadow: inset 0 -6px 0 rgba(0,0,0,.25), 0 4px 0 rgba(0,0,0,.4); }
@@ -302,7 +304,7 @@ img { display: block; }
 .aw { position: relative; width: min(98vw, 560px); }
 .aw .answer { width: 100%; }
 .feedback { position: absolute; inset: 0; z-index: 3; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; border-radius: 16px;
-  background: rgba(20,12,6,.95); border: 2px solid #f6c94a; font-size: 16px; line-height: 1.4; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  background: #1e130b; border: 2px solid #f6c94a; font-size: 16px; line-height: 1.4; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
 .feedback.hidden { display: none; }
 .tb.nextb { display: none; background: linear-gradient(#6ad07a, #2a9a4a); }
 .tb.nextb img { transform: scaleX(-1); }
