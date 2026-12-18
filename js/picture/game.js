@@ -7,7 +7,7 @@ import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
 import { charge } from '../rage.js';
-import { flash as flashStage } from '../cafe.js';
+import { flash as flashStage, admire, buyRage } from '../cafe.js';
 
 const RAGE_MAX = 3, EARN_EVERY = 12, HIST_MAX = 200, EMPTY_INK = '#2b2230';
 const SAYS = {
@@ -246,7 +246,7 @@ function lit(list) { for (const i of list) { const c = el.cells[i]; c.classList.
 
 async function rage() {
   if (cur.won || busy) return;
-  if (cur.rage <= 0) { toast(`Rage is recharging. ${EARN_EVERY - cur.earn} more right squares gives one back.`, 2800); return; }
+  if (cur.rage <= 0) { buyRage(() => { cur.rage = 1; save(); paint(); rage(); }); return; }
   const wrong = [];
   cur.cells.forEach((v, i) => { if ((v === 1 && !sol[i]) || (v === 2 && sol[i])) wrong.push(i); });
   busy = true; cur.rage--; cur.used++;
@@ -359,7 +359,10 @@ function win() {
     if (sol[i]) { c.style.transitionDelay = (((i % W) + ((i / W) | 0)) * 22) + 'ms'; c.style.background = COLORS[pic.art[(i / W) | 0][i % W]] || EMPTY_INK; }
   }
   sfx.win(); buzz([40, 60, 40]);
-  setTimeout(() => {
+  // let the colour sweep finish, then let them look at the picture for a few seconds
+  setTimeout(async () => {
+    if (!el.grid.isConnected) return;
+    await admire(root.querySelector('.scr'));
     if (!el.grid.isConnected) return;
     const ov = document.createElement('div');
     ov.className = 'win';
@@ -375,5 +378,5 @@ function win() {
     root.querySelector('.scr').appendChild(ov);
     ov.querySelector('[data-w=next]').onclick = () => openPicture(root, goHome, { id: nextPicture(pic.id).id });
     ov.querySelector('[data-w=album]').onclick = () => { ov.remove(); album(); };
-  }, 1300);
+  }, Math.min(1400, (W + H) * 22 + 500));
 }

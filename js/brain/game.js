@@ -6,7 +6,7 @@ import { iconPic, flamePic, beanPic, tilePic, duckPic, heroPic, img } from '../a
 import { hintFor, hintHtml, HINT_COST } from './hints.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
-import { stormIn, stormOut, walkIn, flash, actorHtml, winCard, pick, wait } from '../cafe.js';
+import { stormIn, stormOut, walkIn, flash, actorHtml, winCard, pick, wait, buyRage } from '../cafe.js';
 
 const CHARGES = 2;
 // The weekly fake-out timer: after this long on a calculus question (tests shorten it).
@@ -71,12 +71,12 @@ function build() {
       <div class="qcard"><small class="topic"></small><div class="qq"></div><div class="fig"></div></div>
       ${actorHtml}
     </div>
-    <div class="answer"></div>
-    <div class="feedback hidden"><p></p><button class="big" data-a="next">Next</button></div>
+    <div class="aw"><div class="answer"></div><div class="feedback hidden"><p></p></div></div>
     <div class="tools ${deckById(cur.deck).makers ? 't3' : 't2'}">
       <button class="tb" data-a="scratch">${img(iconPic('pencil'), 26, 26)}<span>Scratch</span></button>
       ${deckById(cur.deck).makers ? `<button class="tb hint" data-a="hint">${img(iconPic('bulb'), 26, 26)}<span>Hint</span><i class="cost">${img(duckPic(18), 16, 16)}${HINT_COST}</i></button>` : ''}
       <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips">${'<b></b>'.repeat(CHARGES)}</i></button>
+      <button class="tb nextb" data-a="next">${img(iconPic('back'), 26, 26)}<span>Next</span></button>
     </div>
     <div class="scratch">
       <div class="sbar">
@@ -91,7 +91,7 @@ function build() {
   const q = s => root.querySelector(s);
   el = { stage: q('.bstage'), card: q('.qcard'), topic: q('.topic'), qq: q('.qq'), fig: q('.fig'), answer: q('.answer'), fb: q('.feedback'), fbp: q('.feedback p'),
     dots: [...root.querySelectorAll('.qdots i')], actor: q('.actor'), dac: q('.dac'), say: q('.say'), rage: q('[data-a=rage]'), pips: [...root.querySelectorAll('.pips b')],
-    sc: q('.scratch'), cv: q('.scratch canvas'), sp: q('.spaper'), rail: q('.srail'), thumb: q('.srail b'), hint: q('[data-a=hint]'), scr: q('.scr') };
+    sc: q('.scratch'), cv: q('.scratch canvas'), sp: q('.spaper'), rail: q('.srail'), thumb: q('.srail b'), hint: q('[data-a=hint]'), scr: q('.scr'), tools: q('.tools'), next: q('.nextb') };
   root.querySelector('.scr').addEventListener('click', e => {
     const b = e.target.closest('[data-a],[data-c],[data-k],[data-s]'); if (!b) return;
     if (b.dataset.c !== undefined) return choose(+b.dataset.c);
@@ -127,12 +127,20 @@ function drawQ() {
     pad = null;
   }
   if (cur.picked !== null) reveal(false);
-  else el.fb.classList.add('hidden');
+  else { el.fb.classList.add('hidden'); el.tools.classList.remove('answered'); }
   el.rage.classList.toggle('empty', !cur.rage);
   el.pips.forEach((p, k) => p.classList.toggle('on', k < cur.rage));
   hintButton();
   clearPaper();
   armPrank();
+  fitEq();
+}
+// Shrink a long equation until it fits its line, so it never wraps or spills.
+function fitEq() {
+  requestAnimationFrame(() => el.qq.querySelectorAll('.eq').forEach(e => {
+    let f = 1.05; e.style.fontSize = '';
+    while (e.scrollWidth > e.clientWidth + 1 && f > .6) { f -= .05; e.style.fontSize = f + 'em'; }
+  }));
 }
 function key(k) {
   if (cur.picked !== null || busy) return;
@@ -161,8 +169,10 @@ function reveal(fresh) {
   const shown = q.key ? String(q.a).replace('-', '−') : q.choices[q.ans];
   el.fbp.innerHTML = `<b class="${right ? 'yes' : 'no'}">${right ? pick(RIGHT) : `Not quite. It’s ${shown}.`}</b> <span>${q.why}</span>`;
   el.fb.classList.remove('hidden');
-  el.fb.querySelector('[data-a=next]').textContent = cur.i === ROUND - 1 ? 'See my score' : 'Next';
-  if (fresh) { el.fb.classList.remove('pop'); el.fb.offsetWidth; el.fb.classList.add('pop'); }
+  el.tools.classList.add('answered');
+  el.next.querySelector('span').textContent = cur.i === ROUND - 1 ? 'My score' : 'Next';
+  el.fb.scrollTop = 0;
+  if (fresh) { el.fb.classList.remove('pop'); el.fb.offsetWidth; el.fb.classList.add('pop'); el.next.classList.remove('pop'); el.next.offsetWidth; el.next.classList.add('pop'); }
 }
 function next() {
   if (cur.picked === null) return;
@@ -180,7 +190,7 @@ async function rage() {
   if (busy || pranking) return;
   const q = cur.qs[cur.i];
   if (cur.picked !== null) { toast('Save Rage for the next question.'); return; }
-  if (!cur.rage) { toast('Dacius is out of rage this round.'); return; }
+  if (!cur.rage) { buyRage(() => { cur.rage = 1; save(); el.rage.classList.remove('empty'); el.pips.forEach((p, k) => p.classList.toggle('on', k < cur.rage)); rage(); }); return; }
   if (!q.key && cur.out.length) { toast('Dacius already helped here.'); return; }
   busy = true; cur.rage--;
   try {

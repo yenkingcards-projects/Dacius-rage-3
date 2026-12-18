@@ -5,7 +5,7 @@ import { W, H, MUG, COLS, makeLevel, free, drop, startState, loose } from './eng
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
 
 const LINES = { decaf: '3 colours, a roomy tray', drip: '4 colours', double: '5 colours, more panels', rage: '6 colours, a big pile' };
 const ORDERS = ['Unscrewed!', 'Machine stripped!', 'Screw-pendous!', 'Nuts and bolts and beans!', 'Taken apart!'];
@@ -110,7 +110,7 @@ function restart() {
 // Rage: Dacius bolts two more spots onto the tray.
 async function rage() {
   if (busy || cur.won) return;
-  if (cur.used) { toast('Dacius already made the tray bigger this level.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   busy = true; cur.used = true;
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));

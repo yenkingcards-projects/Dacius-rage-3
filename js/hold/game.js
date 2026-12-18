@@ -6,7 +6,7 @@ import { VW, VH, makeLevel, newRun, step, ground, auto } from './engine.js';
 import { iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick } from '../cafe.js';
+import { store, diffSheet, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
 
 const LINES = { decaf: 'Gentle hills, plenty of time', drip: 'Bigger hills, dive to win', double: 'Tall hills, fly over them', rage: 'Mountains of foam, no slacking' };
 const WINS = ['Delivered hot!', 'Duck express!', 'Sliding into the mug!', 'Fresh brew, fast duck!'];
@@ -183,7 +183,7 @@ function cold() {
 // Rage: Dacius straps a rocket to the duck, and reheats the coffee if it went cold.
 async function rage() {
   if (busy || cur.won) return;
-  if (cur.used) { toast('Dacius already lit the rocket this level.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   busy = true; cur.used = true;
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));

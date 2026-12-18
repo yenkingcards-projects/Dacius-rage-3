@@ -4,8 +4,8 @@ import { S, save } from '../save.js';
 import { W, H, BURNT, ITEMS, MAX, makeLevel, act, hasPair, best, empties, drop } from './engine.js';
 import { iconPic, flamePic, cupPic, tilePic, img } from '../art.js';
 import { sfx } from '../audio.js';
-import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick } from '../cafe.js';
+import { toast, fit } from '../ui.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
 
 const LINES = { decaf: 'Brew an Iced Latte, lots of grinds', drip: 'Brew a Mocha', double: 'Mocha, burnt beans in the way', rage: 'Coffee Pot, few spare grinds' };
 const ORDERS = ['Pure gold!', 'Grind time!', 'Midas would be jealous!', 'Brewtiful!', 'Golden!'];
@@ -42,7 +42,7 @@ function build() {
   root.innerHTML = `
   <div class="scr grind">
     ${levelHead('Golden Grind', cur.d, cur.lv)}
-    <div class="goal ggoal"><img class="gpic" src="${pic(cur.target)}" width="36" height="36" alt=""><span><small>Brew</small><b>${name(cur.target)}</b></span><em><b class="gl">0</b><small>grinds</small></em></div>
+    <div class="goal ggoal"><img class="gpic" src="${pic(cur.target)}" width="36" height="36" alt=""><span><small>Brew</small>${fit(name(cur.target))}</span><em><b class="gl">0</b><small>grinds</small></em></div>
     <div class="pstage gstage"><div class="gboard">${'<button class="gc"><i></i></button>'.repeat(W * H)}</div>${actorHtml}</div>
     <p class="tip">Drag a cup onto its twin to merge it.</p>
     <div class="tools t3">
@@ -102,7 +102,7 @@ function paint() {
       c.className = 'gc' + (t === BURNT ? ' burnt' : '');
       it.className = t > 0 ? `t${t}` : '';
       it.style.setProperty('--c', t > 0 ? ITEMS[t].c : 'transparent');
-      it.innerHTML = t > 0 ? `${img(pic(t), 34, 34)}<b>${name(t)}</b>` : '';
+      it.innerHTML = t > 0 ? `${img(pic(t), 34, 34)}${fit(name(t))}` : '';
     }
     c.classList.toggle('up', i === sel);
   });
@@ -157,7 +157,7 @@ function restart() {
 // Rage: Dacius's golden touch turns the biggest thing on the counter one step up.
 async function rage() {
   if (busy || cur.won) return;
-  if (cur.used) { toast('Dacius already used his golden touch this level.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   const top = best(cur.grid);
   if (top <= 0) { toast('Grind some beans first.'); return; }
   busy = true; cur.used = true; sel = -1;

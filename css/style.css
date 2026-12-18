@@ -40,6 +40,19 @@ img { display: block; }
 .home { overflow-y: auto; justify-content: flex-start; }
 .hhead { width: 100%; max-width: 520px; display: flex; justify-content: space-between; align-items: center; }
 .ducks { display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border-radius: 20px; background: rgba(20,12,6,.6); border: 2px solid var(--ink); font-size: 17px; font-weight: 900; }
+.ducks small { margin-left: 2px; padding: 2px 8px; border-radius: 10px; background: #f6c94a; color: var(--ink); font-size: 12px; font-weight: 900; }
+/* Duck Shop: hats for Dacius */
+.shopnow, .buyrage { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
+.shopnow p, .buyrage p { margin: 0; font-size: 15px; line-height: 1.35; }
+.hats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.hat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 16px; background: rgba(255,248,236,.1); border: 2px solid rgba(255,248,236,.25); min-width: 0; }
+.hat b { font-size: 13px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.hat em { display: flex; align-items: center; gap: 2px; font-style: normal; font-weight: 900; font-size: 13px; color: #f6c94a; text-align: center; }
+.hat.own em { color: #9ae07a; }
+.hat.on { border-color: #9ae07a; background: rgba(154,224,122,.18); }
+.hat.on em { color: #fff8ec; }
+.hat.poor { opacity: .55; }
+.hat.sure { border-color: #f6c94a; animation: pop .3s; }
 .cont { width: 100%; max-width: 520px; display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 22px; text-align: left;
   background: radial-gradient(circle at 30% 20%, #ff9a5a, var(--red) 55%, #9a2416); border: 3px solid var(--ink); box-shadow: inset 0 -6px 0 rgba(0,0,0,.25), 0 4px 0 rgba(0,0,0,.4); }
 .cont img { border-radius: 10px; border: 2.5px solid var(--ink); background: var(--paper); flex: none; }
@@ -285,7 +298,19 @@ img { display: block; }
 .brain .keys { width: 100%; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .brain .k { height: 50px; font-size: 22px; }
 .brain .k.go { grid-column: 1 / -1; background: radial-gradient(circle at 40% 30%, #8ae070, #3aa030 70%); }
-.feedback { width: min(98vw, 560px); padding: 10px 14px; border-radius: 16px; background: rgba(20,12,6,.75); border: 2px solid var(--ink); font-size: 16px; line-height: 1.35; }
+/* The answer area keeps its size; the explanation lies over it so nothing moves (Ben asked). */
+.aw { position: relative; width: min(98vw, 560px); }
+.aw .answer { width: 100%; }
+.feedback { position: absolute; inset: 0; z-index: 3; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; border-radius: 16px;
+  background: rgba(20,12,6,.95); border: 2px solid #f6c94a; font-size: 16px; line-height: 1.4; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.feedback.hidden { display: none; }
+.tb.nextb { display: none; background: linear-gradient(#6ad07a, #2a9a4a); }
+.tb.nextb img { transform: scaleX(-1); }
+.tools.answered .tb.rage { display: none; }
+.tools.answered .tb.nextb { display: flex; }
+.tb.nextb.pop { animation: pop .4s; }
+/* An equation always gets its own line, centred, never broken across the words. */
+.qq .eq { display: block; text-align: center; margin: 6px 0; white-space: nowrap; max-width: 100%; overflow-x: auto; overflow-y: hidden; font-size: 1.05em; }
 .feedback.pop { animation: pop .4s; }
 .feedback p { margin: 0; }
 .feedback b.yes { color: #9ae07a; } .feedback b.no { color: #ffb4a4; }
@@ -312,7 +337,7 @@ img { display: block; }
 .scr.brain.scratching .qcard { padding: 8px 12px 8px; }
 .scr.brain.scratching .qq { font-size: 18px; margin-top: 2px; }
 .scr.brain.scratching .figsvg { max-height: 15dvh; }
-.scr.brain.scratching .answer, .scr.brain.scratching .feedback { visibility: hidden; }
+.scr.brain.scratching .aw { visibility: hidden; }
 /* Formula hint */
 .tb .cost { position: absolute; top: 5px; right: 7px; display: flex; align-items: center; gap: 1px; padding: 1px 5px 1px 2px; border-radius: 9px;
   background: var(--paper); color: var(--ink); border: 2px solid var(--ink); font: 900 12px system-ui, sans-serif; font-style: normal; }
@@ -616,3 +641,23 @@ img { display: block; }
 }
 .qc img.drop { animation: qdrop .32s var(--soft); }
 @keyframes qdrop { 0% { transform: translateY(-70%); opacity: .2; } 65% { transform: translateY(7%); opacity: 1; } 85% { transform: translateY(-2%); } 100% { transform: none; } }
+
+/* The finished picture sits on screen for a few seconds; a quiet pill says a tap goes on. */
+.admire { position: absolute; left: 50%; bottom: calc(var(--sb) + 18px); z-index: 9; translate: -50% 0; padding: 9px 18px; border-radius: 20px;
+  background: rgba(20,12,6,.82); color: var(--paper); border: 2px solid var(--ink); font-size: 15px; font-weight: 800; pointer-events: none; animation: fade .4s; }
+
+/* ---- Labels that never spill out of their boxes (Ben: "Cappuccino" in the 2048 tiles) ----
+   The box is a size container; the font shrinks with the box and the longest word (--w),
+   so every word fits on its line, and words only ever wrap at spaces. */
+.st, .gc i, .ladder span { container-type: inline-size; }
+.st b.fit, .gc i b.fit, .ladder small.fit { max-width: 94%; overflow-wrap: normal; word-break: normal; hyphens: none; white-space: normal; }
+.st b.fit { font-size: min(13px, calc(100cqw * var(--fitk, 1.2) / var(--w))); }
+.gc i b.fit { font-size: min(11px, calc(100cqw * var(--fitk, 1.2) / var(--w))); }
+.ladder small.fit { font-size: min(11px, calc(100cqw * var(--fitk, 1.2) / var(--w))); }
+/* goal bar names stay on one line and shrink to fit beside the counters */
+.goal { container-type: inline-size; }
+.goal span { min-width: 0; }
+.goal span b.fit { display: block; white-space: nowrap; font-size: min(18px, calc(100cqw * var(--goalk, .78) / var(--n))); }
+.goal span small.fit { white-space: nowrap; font-size: min(11px, calc(100cqw * .62 / var(--n))); letter-spacing: 1px; }
+.tb span { max-width: 94%; text-align: center; line-height: 1.05; }
+.top h1 { min-width: 0; }

@@ -6,7 +6,7 @@ import { COLORS, makeLevel, cellsOf, blocker, free, left, bestTow, DIRS } from '
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
 
 const LINES = { decaf: 'A small counter, lots of spare moves', drip: 'A few big mugs join in', double: 'A packed counter', rage: 'Rush hour, barely any spare moves' };
 const ORDERS = ['Large mocha to go!', 'One oat latte, extra rage!', 'Double espresso, step on it!', 'Iced caramel, extra whip!', 'Hot cocoa for the kids!', 'Pumpkin rage latte!'];
@@ -144,7 +144,7 @@ function restart() { if (busy) return; sfx.tap(); start(cur.d, cur.lv); }
 // also gets you two more.
 async function rage() {
   if (busy || cur.won) return;
-  if (cur.used) { toast('Dacius already tossed a mug this level.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   busy = true; cur.used = true;
   try {
     const i = bestTow(cur.L);

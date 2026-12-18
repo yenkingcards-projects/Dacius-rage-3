@@ -3,7 +3,7 @@
 import { S, save } from './save.js';
 import { heroPic, beanPic, duckPic, iconPic, img } from './art.js';
 import { sfx, buzz } from './audio.js';
-import { sheet, closeSheet } from './ui.js';
+import { sheet, closeSheet, toast } from './ui.js';
 import { charge } from './rage.js';
 
 export const DIFFS = [
@@ -70,6 +70,37 @@ export async function stormOut(el, delay = 1600) {
   await wait(450); el.actor.classList.add('hidden');
 }
 export const actorHtml = '<div class="actor hidden"><div class="say"></div><img class="dac" alt="" draggable="false"></div>';
+
+// Let the finished picture sit on screen before the win card (Ben asked: a few seconds to look).
+// Resolves after ADMIRE.ms, or sooner if they tap. A small "Tap to go on" pill shows after a beat.
+// Spend ducks: one more Rage when this level's Rage is used up.
+export const RAGE_COST = 2;
+export function buyRage(onBuy) {
+  sfx.tap();
+  if (S.ducks < RAGE_COST) { toast(`Rage is used up. Another one costs ${RAGE_COST} ducks, and you have ${S.ducks}.`, 2800); return; }
+  sheet(`<h2>Rage again? <small class="sub">You have ${S.ducks} duck${S.ducks === 1 ? '' : 's'}</small></h2>
+    <div class="buyrage">${img(heroPic('dacius', 'rage'), 64, 84)}<p>Dacius is tired, but ducks wake him right up.</p></div>
+    <button class="big" data-m="buy">${img(duckPic(22), 22, 22)} Rage again for ${RAGE_COST} ducks</button>
+    <button class="big ghost" data-m="no">Not now</button>`, sh => {
+    sh.querySelector('[data-m=buy]').onclick = () => {
+      if (S.ducks < RAGE_COST) return closeSheet(true);
+      S.ducks -= RAGE_COST; save(); closeSheet(true); sfx.good && sfx.good(); onBuy();
+    };
+    sh.querySelector('[data-m=no]').onclick = () => closeSheet(true);
+  });
+}
+
+export const ADMIRE = { ms: 3200, pill: 700 };
+export function admire(scr) {
+  return new Promise(res => {
+    let done = false;
+    const pill = document.createElement('div'); pill.className = 'admire'; pill.textContent = 'Tap to go on';
+    const end = () => { if (done) return; done = true; clearTimeout(t1); clearTimeout(t2); pill.remove(); scr.removeEventListener('pointerdown', end, true); res(); };
+    const t1 = setTimeout(() => scr.isConnected && scr.appendChild(pill), ADMIRE.pill);
+    const t2 = setTimeout(end, ADMIRE.ms);
+    setTimeout(() => scr.addEventListener('pointerdown', end, true), 400);
+  });
+}
 
 // Finish a level: save beans and ducks, move to the next level, show the card.
 export function finishLevel(game, d, lv, beans) {

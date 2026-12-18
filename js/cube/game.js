@@ -5,7 +5,7 @@ import { N, SHAPES, makeLevel, cellsOf, fits, fitsAnywhere, place, deal, smash }
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
 
 const LINES = { decaf: 'Small pieces, an empty tray', drip: 'Some stale cubes in the way', double: 'Bigger pieces, more lines', rage: 'Big pieces, a crowded tray' };
 const ORDERS = ['Sweet!', 'Sugar rush!', 'Dissolved!', 'One lump or two?', 'Cube-tastic!'];
@@ -163,7 +163,7 @@ function restart() {
 // Rage: Dacius stomps the most crowded 3x3 corner of the tray flat.
 async function rage() {
   if (busy || cur.won) return;
-  if (cur.used) { toast('Dacius already smashed the sugar this level.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   busy = true; cur.used = true; sel = -1;
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));

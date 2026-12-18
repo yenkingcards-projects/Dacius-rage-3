@@ -6,7 +6,7 @@ import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
 import { charge } from '../rage.js';
-import { flash as flashStage } from '../cafe.js';
+import { flash as flashStage, buyRage } from '../cafe.js';
 
 const RAGE_MAX = 3, EARN_EVERY = 9, HIST_MAX = 400;
 const LEVEL_LINE = { chill: 'Relaxing. Just the basics.', warm: 'A little more thinking.', spicy: 'Needs a few tricks.', rage: 'Bring snacks.' };
@@ -282,7 +282,7 @@ function hideGuess() { el.guess && el.guess.classList.add('hidden'); }
 
 async function rage() {
   if (cur.won || busy) return;
-  if (cur.rage <= 0) { toast(`Rage is recharging. ${EARN_EVERY - cur.earn} more right numbers gives one back.`, 2800); return; }
+  if (cur.rage <= 0) { buyRage(() => { cur.rage = 1; save(); paint(); rage(); }); return; }
   hideGuess();
   const wrong = [];
   for (let i = 0; i < 81; i++) if (cur.board[i] && cur.board[i] !== cur.sol[i]) wrong.push(i);

@@ -11,6 +11,27 @@ const ok = (c, msg) => { if (!c) { fail++; console.log('FAIL', msg); } else cons
 const text = s => String(s).replace(/<[^>]+>/g, '');
 
 // ---- engine ----
+// equations always sit on their own line, never mixed into the words (Ben asked)
+{
+  const mathy = ['=', '∫<sub', 'lim<sub', '<sup', '<sub', 'class="fr"', '√', '∛', '×', '²', '³', '′', ' + ', ' − ', 'f(x)', 'dy/dx'];
+  const mixed = new Set(); let eqs = 0;
+  for (const d of DECKS) for (const L of LEVELS) for (let s = 1; s <= 40; s++) {
+    for (const q of makeRound(d.id, L.id, rng(s * 131 + d.id.length * 7 + L.id.charCodeAt(0)))) {
+      // pull out each equation block by walking span depth
+      let out = '', i = 0, h = q.q;
+      while (i < h.length) {
+        if (h.startsWith('<span class="eq">', i)) {
+          eqs++; let depth = 0;
+          do { if (h.startsWith('<span', i)) depth++; else if (h.startsWith('</span>', i)) depth--; i++; } while (depth > 0 && i < h.length);
+          i = h.indexOf('>', i - 1) + 1; out += ' ¶ ';
+        } else out += h[i++];
+      }
+      const hit = mathy.find(m => out.includes(m));
+      if (hit) mixed.add(`${d.id}/${q.topic}: "${hit}" in ${out.slice(0, 90)}`);
+    }
+  }
+  ok(!mixed.size && eqs > 500, `every equation is on its own line (${eqs} equations checked)` + (mixed.size ? '\n  ' + [...mixed].slice(0, 12).join('\n  ') : ''));
+}
 let bad = [], n = 0, t0 = Date.now();
 const isPrime = k => { for (let d = 2; d * d <= k; d++) if (k % d === 0) return false; return k > 1; };
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
@@ -140,7 +161,14 @@ for (let k = 0; k < 10; k++) {
   }
   await answer(k !== 3);
   ok($('.feedback') && !$('.feedback').classList.contains('hidden'), `question ${k + 1} shows ${k !== 3 ? 'right' : 'wrong'} feedback`);
+  if (k === 0) {
+    ok($('.feedback').parentNode === $('.aw') && $('.aw .answer'), 'the explanation lies over the answer area, so nothing moves');
+    ok($('.tools').classList.contains('answered') && !!$('.tools .nextb') && $('.tools .nextb').nextElementSibling === null && $('.tools .rage').nextElementSibling === $('.tools .nextb'), 'Next takes the Rage button’s spot once answered');
+    ok(!$('.feedback [data-a="next"]'), 'no Next button inside the explanation');
+  }
+  if (k === 9) ok(/score/.test($('.nextb span').textContent), 'the last Next says My score');
   $('[data-a="next"]').click(); await wait(20);
+  if (k === 0) ok(!$('.tools').classList.contains('answered'), 'the next question brings Rage back');
 }
 await wait(700);
 ok(!!$('.win') && /9 of 10/.test($('.win').textContent), 'the round ends with a score card: 9 of 10');

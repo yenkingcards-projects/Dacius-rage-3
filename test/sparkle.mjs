@@ -49,6 +49,10 @@ for (let k = 0; k < L.pal.length; k++) {
   if (k === 0) ok(S.sparkle.cur.sel === 1 && $$('.gem')[0].classList.contains('done'), 'finishing a colour moves on to the next number');
 }
 await wait(1500);
+ok(!$('.win') && $('.admire'), 'the finished picture stays on screen for a few seconds first');
+$('.scr').dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true }));
+await wait(50);
+ok($('.win') && !$('.admire'), 'a tap goes straight on to the win card');
 ok($('.win') && S.sparkle.lv.drip === 2 && S.sparkle.best.drip[1] === 3, 'finishing the picture: win card, three beans (1 slip) and level 2 unlocks');
 $('[data-w="home"]').click();
 

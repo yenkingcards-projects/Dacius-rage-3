@@ -5,8 +5,8 @@ import { S, save } from '../save.js';
 import { N, P2, GOLD, tierAt, slide, canMove, spawn, topTier } from './engine.js';
 import { iconPic, flamePic, beanPic, cupPic, tilePic, img } from '../art.js';
 import { sfx } from '../audio.js';
-import { toast, sheet, closeSheet, sheetOpen } from '../ui.js';
-import { stormIn, stormOut, actorHtml, winCard, pick, wait } from '../cafe.js';
+import { toast, sheet, closeSheet, sheetOpen, fit, setFit } from '../ui.js';
+import { stormIn, stormOut, actorHtml, winCard, pick, wait, buyRage } from '../cafe.js';
 
 const SAYS = ['GRR! Who left beans everywhere?!', 'RAAAGE! Counter cleared. Brew faster!', 'Hmph! Those beans are in the trash now.'];
 const ENDS = ['Out of counter space!', 'The counter is full!', 'No room for one more bean!'];
@@ -100,7 +100,7 @@ function face(t, tier) {
   if (t.dataset.t == tier) return;
   t.dataset.t = tier;
   t.className = 'st t' + Math.min(tier, 15);
-  t.innerHTML = `${img(tierPic(tier, 40), 40, 40)}<b>${tierAt(tier).name}</b>`;
+  t.innerHTML = `${img(tierPic(tier, 40), 40, 40)}${fit(tierAt(tier).name)}`;
   t.style.setProperty('--c', tierAt(tier).c);
 }
 function makeTile(cell, i, fresh) {
@@ -115,7 +115,7 @@ function draw(all) {
   const g = G(), top = topTier(cur.grid);
   el.sc.textContent = cur.score;
   el.bs.textContent = Math.max(g.best, cur.score);
-  if (el.shown !== top) { el.shown = top; el.bigc.innerHTML = img(tierPic(top, 36), 36, 36); el.bign.textContent = tierAt(top).name; }
+  if (el.shown !== top) { el.shown = top; el.bigc.innerHTML = img(tierPic(top, 36), 36, 36); setFit(el.bign, tierAt(top).name); }
   el.rage.classList.toggle('empty', cur.used);
   el.pip.classList.toggle('on', !cur.used);
 }
@@ -154,7 +154,7 @@ export function move(dir) {
 // Rage (once per game): Dacius sweeps every Bean off the counter (Grounds too, if there are no Beans).
 async function rage() {
   if (busy || cur.over) return;
-  if (cur.used) { toast('Dacius already cleaned up once this game.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   const low = cur.grid.some(c => c && c.t === 1) ? 1 : 2;
   const hit = []; cur.grid.forEach((c, i) => { if (c && c.t <= low) hit.push(i); });
   if (!hit.length || hit.length === cur.grid.filter(Boolean).length) { toast('Nothing to sweep yet. Save Rage for a full counter.'); return; }
@@ -174,7 +174,7 @@ function ladder() {
   sheet(`<h2>Menu board <small class="sub">Two of the same make the next one</small></h2>
     <div class="ladder">${Array.from({ length: Math.max(14, best + 1) }, (_, k) => k + 1).map(t => {
       const known = t <= Math.max(best, top) + 1;
-      return `<span class="${t === top + 1 ? 'want' : ''}${known ? '' : ' locked'}">${known ? img(tierPic(t, 34), 34, 34) : '<i>?</i>'}<small>${known ? tierAt(t).name : 'Brew to find out'}</small></span>`;
+      return `<span class="${t === top + 1 ? 'want' : ''}${known ? '' : ' locked'}">${known ? img(tierPic(t, 34), 34, 34) : '<i>?</i>'}${fit(known ? tierAt(t).name : 'Brew to find out', 'small')}</span>`;
     }).join('')}</div>`);
 }
 function menu() {

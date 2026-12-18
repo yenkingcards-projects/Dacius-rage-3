@@ -5,7 +5,7 @@ import { BW, BH, PY, R, makeLevel, newGame, launch, step, left, paddleW, autopil
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
 
 const LINES = { decaf: '5 beans, slow and wide', drip: '4 beans, a few double cups', double: '3 beans, faster, tin cans', rage: '3 beans, fast, lots of tins' };
 const LIVES = { decaf: 5, drip: 4, double: 3, rage: 3 };
@@ -174,7 +174,7 @@ function over() {
 // Out of beans, it brings one back first.
 async function rage() {
   if (busy || cur.won) return;
-  if (cur.used) { toast('Dacius already lit the bean this level.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   busy = true; cur.used = true;
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));

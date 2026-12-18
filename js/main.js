@@ -2,7 +2,8 @@
 import { S, save, resetAll, today } from './save.js';
 import { unlock, sfx } from './audio.js';
 import { sheet, closeSheet, toast } from './ui.js';
-import { heroPic, duckPic, iconPic, tilePic, img } from './art.js';
+import { heroPic, duckPic, iconPic, tilePic, img, setHat } from './art.js';
+import { duckShop, hats } from './shop.js';
 import { openSudoku, closeSudoku, hasGame, progress, miniBoard, pickLevel, refillQueue } from './sudoku/game.js';
 import { levelById } from './sudoku/engine.js';
 import { openPicture, closePicture, album, hasPicture, currentPic, pictureProgress, thumbPic } from './picture/game.js';
@@ -87,7 +88,7 @@ function home() {
   app.innerHTML = `
   <div class="scr home">
     <header class="hhead">
-      <span class="ducks">${img(duckPic(26), 26, 26)}<b>${S.ducks}</b></span>
+      <button class="ducks" data-go="shop" aria-label="Duck Shop">${img(duckPic(26), 26, 26)}<b>${S.ducks}</b><small>Shop</small></button>
       <button class="ib" data-go="settings" aria-label="Settings">${img(iconPic('gear'), 26, 26)}</button>
     </header>
     <div class="logo"><b>DACIUS RAGE <em>3</em></b><span>Fast &amp; Rageous: Tokyo Brain Drift</span></div>
@@ -106,6 +107,7 @@ app.addEventListener('click', e => {
   else if (go === 'daily') openSudoku(app, home, { daily: today() });
   else if (go === 'new') pickLevel(true, app, home);
   else if (go === 'settings') settings();
+  else if (go === 'shop') duckShop(home);
   else if (go === 'picture') openPicture(app, home);
   else if (CAFE[go || game]) CAFE[go || game].open(app, home);
   else if (game === 'picture') { if (hasPicture()) openPicture(app, home); else album(app, home); }
@@ -120,11 +122,14 @@ function settings() {
     sh.querySelectorAll('.row').forEach(r => r.onclick = () => { const k = r.dataset.s; S.settings[k] = !S.settings[k]; r.querySelector('.sw').classList.toggle('on', S.settings[k]); save(); });
     const rb = sh.querySelector('[data-s=reset]');
     rb.onclick = () => {
-      if (rb.dataset.sure) { resetAll(); closeSheet(); home(); toast('Everything is reset.'); return; }
+      if (rb.dataset.sure) { resetAll(); setHat(null); closeSheet(); home(); toast('Everything is reset.'); return; }
       rb.dataset.sure = 1; rb.textContent = 'Tap again to reset everything';
     };
   });
 }
+
+// Dacius wears the hat she picked in the Duck Shop.
+setHat(hats().on);
 
 // first touch unlocks sound on iPhone
 window.addEventListener('pointerdown', unlock, { once: false, passive: true });

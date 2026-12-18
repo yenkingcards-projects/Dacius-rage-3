@@ -28,6 +28,7 @@ like these more than her other phone games.
 - `node test/sparkle.mjs` Picture Rage Sparkle: every picture and level checked + play-through
 - `node test/coffee.mjs` Pour Decisions levels all solvable + 2048 slide rules + play-through of both coffee games
 - `node test/contrast.mjs` game pieces stand out (Brick Rage, Pin Panic, Mug Shot palettes; cream rings on tiles and screws) + the Rage meter charges to FULL
+- `node test/labels.mjs` every tile, menu board and goal-bar name fits its box at every phone size (measured with a wide bold font)
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
 
@@ -84,6 +85,8 @@ Sweeps every Bean off the counter (Grounds if there are no Beans). When the coun
 
 ## Brain Rage Rage (2 per round)
 On a 4-choice question it knocks out 2 wrong answers. On a keypad question it opens the scratch paper and writes the first step in red. Beans: 1, 2 at 7 right, 3 at 9 right; 3 beans = +1 duck.
+- Layout: once answered, the Next button takes the Rage button's spot (.tools.answered) and the explanation lies over the answer area (.aw > .feedback, absolute), so nothing moves.
+- Equations: every equation in a question is wrapped in E() (engine.js), which puts it on its own centred line; it shrinks to fit (fitEq). test/brain.mjs fails if math shows up in the words outside an E().
 - Hint (math decks only, not Math History): costs 1 duck (HINT_COST) and shows that topic's formula card (hints.js: unit circle, SOHCAHTOA triangle, derivative and integral rules, quadratic formula...). Once bought it is free for the rest of the round (cur.hints). Every engine topic must map to a hint (test checks).
 - Scratch paper: a tall page (PAPER, about 3 screens) in a scrolling window. One finger or pencil writes; two fingers or the rail on the right scroll. Opening it adds .scratching: the question card moves to the top, smaller, and the paper fills the rest.
 - Variety: makeRound never repeats a question or an answer in a round and avoids the same kind of question twice in 3. Trig deck has SOHCAHTOA, special triangles, Pythagoras, trig values/unit circle, sine graphs, triangle angles, triangle area, identities, distance, radians.
@@ -102,3 +105,14 @@ Motion uses springs (--spring, --soft in style.css): new things spring in, remov
 
 ## Next games
 Every game on Ben's list is built (Dec 18, 2026).
+
+## Spending ducks
+- Rage again: when a level's Rage is used up (or Rage Doku / Picture Rage / Brain Rage are out of charges), tapping Rage offers one more for RAGE_COST (2) ducks (cafe.js buyRage). It never brings back the no-Rage bean.
+- Duck Shop: tap the duck count on home. Hats for Dacius (art.js HATS: shades 8, beanie 10, cap 12, party 15, mug 20, crown 30), drawn on his pixel head. Bought hats are free to swap; S.hats = { own, on }. setHat() tells art.js; only Dacius wears one.
+- Brain Rage formula hint: 1 duck.
+
+## Labels never spill
+Names in tiles and boxes go through fit() / setFit() (ui.js): the box is a size container and the font shrinks with the box width and the longest word, so words only wrap at spaces. Goal-bar names stay on one line. New name lists must pass test/labels.mjs.
+
+## Picture games
+Picture Rage and Sparkle hold the finished picture for ADMIRE.ms (3.2 s, cafe.js admire) before the win card; a tap skips ahead.

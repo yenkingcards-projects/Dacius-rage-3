@@ -31,7 +31,7 @@ await import('../js/main.js');
 const { S } = w.__dr3 || {};
 ok($('.home') && $$('.tile').length >= 8 && $$('.shelf').length === 3, `home shows ${$$('.tile').length} ready games on 3 shelves`);
 ok($('.cont') && /Daily puzzle/.test($('.cont').textContent), 'continue card offers the daily puzzle');
-ok($$('.home button:not(.tile)').length <= 2, `home has few buttons besides the game tiles (${$$('.home button:not(.tile)').length})`);
+ok($$('.home button:not(.tile)').length <= 3, `home has few buttons besides the game tiles: Continue, Duck Shop, Settings (${$$('.home button:not(.tile)').length})`);
 
 // open Rage Doku from its tile: level picker
 $('[data-game="sudoku"]').click();
@@ -132,6 +132,29 @@ tool('menu'); $('[data-m="new"]').click(); $('#sheet [data-l="daily"]').click();
 const d = S.sudoku.cur.daily;
 ok(d && JSON.stringify(S.sudoku.cur.givens) === JSON.stringify(generate('warm', hash('dr3-daily-' + d)).givens), 'daily puzzle comes from the date');
 tool('back');
+
+// the Duck Shop: hats for Dacius
+{
+  const { HATS, wornHat, heroPic } = await import('../js/art.js');
+  S.ducks = 9;
+  $('[data-go="shop"]').click();
+  ok(!$('#sheet').classList.contains('hidden') && $$('#sheet .hat').length === HATS.length && /9 ducks/.test($('#sheet').textContent), 'tapping the ducks opens the Duck Shop with every hat');
+  $('#sheet [data-h="crown"]').click();
+  ok(S.ducks === 9 && !S.hats.own.includes('crown'), 'a hat she cannot afford is not bought');
+  $('#sheet [data-h="shades"]').click();
+  ok(S.ducks === 9 && /Tap again/.test($('#sheet [data-h="shades"]').textContent), 'the first tap asks to tap again');
+  $('#sheet [data-h="shades"]').click();
+  ok(S.ducks === 1 && S.hats.own.includes('shades') && S.hats.on === 'shades' && wornHat() === 'shades', 'buying the shades spends 8 ducks and Dacius wears them');
+  ok(heroPic('dacius', 'idle') !== heroPic('dacius', 'idle', null) && heroPic('bbear', 'idle') === heroPic('bbear', 'idle', 'shades'), 'the hat changes how Dacius looks, and only Dacius');
+  $('#sheet [data-h="shades"]').click();
+  ok(S.hats.on === null && S.ducks === 1, 'tapping a worn hat takes it off for free');
+  $('#sheet [data-h="shades"]').click();
+  ok(S.hats.on === 'shades' && S.ducks === 1, 'wearing an owned hat again is free');
+  $('#shade').click(); await wait(20);
+  ok($('.home') && $('.hhead .ducks b').textContent === String(S.ducks) && S.ducks < 9, 'closing the shop shows the new duck count');
+  const saved = JSON.parse(localStorage.getItem('dr3-save-v1'));
+  ok(saved.hats.on === 'shades' && saved.hats.own.includes('shades'), 'the hat is saved');
+}
 
 // settings
 $('[data-go="settings"]').click();

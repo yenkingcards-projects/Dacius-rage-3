@@ -5,7 +5,7 @@ import { CAP, FLAVOURS, canPour, pour, topRun, mugDone, solved, moves, makeLevel
 import { iconPic, flamePic, tilePic, img } from '../art.js';
 import { sfx } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, pick } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, pick, buyRage } from '../cafe.js';
 
 const LINES = { decaf: '3 to 5 drinks, lots of room', drip: '5 to 7 drinks', double: '7 to 9 drinks', rage: 'Hidden layers until you pour' };
 const ORDERS = ['Order up!', 'Fresh brew!', 'Barista of the year!', 'Latte la la!', 'Sip sip hooray!'];
@@ -147,7 +147,7 @@ function restart() {
 // Rage: Dacius slams down his to-go cup (an extra empty mug). In Full Rage he also shows every hidden layer.
 async function rage() {
   if (busy || cur.won) return;
-  if (cur.used) { toast('Dacius already gave you his to-go cup this level.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   busy = true; cur.used = true; sel = -1;
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));

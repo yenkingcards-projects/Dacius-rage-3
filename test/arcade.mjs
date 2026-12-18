@@ -131,6 +131,13 @@ BG.brickSim(0.2, false);
 ok(!cur.won && /Rage/.test($('#toast') ? $('#toast').textContent : 'Rage'), 'losing the last bean offers Rage first');
 tool('rage'); await wait(1000);
 ok(cur.used && bg.fire > 0 && bg.balls.length === 1 && +$('.bv').textContent === 1, 'Rage brings back one fireball bean');
+// spend ducks: Rage again
+S.ducks = 1; tool('rage'); await wait(20);
+ok($('#sheet').classList.contains('hidden') && /costs 2 ducks/.test($$('.toast').pop().textContent), 'with too few ducks, Rage again says what it costs');
+S.ducks = 5; tool('rage'); await wait(20);
+ok(!$('#sheet').classList.contains('hidden') && /Rage again for 2 ducks/.test($('#sheet').textContent), 'used-up Rage offers Rage again for 2 ducks');
+$('#sheet [data-m="buy"]').click(); await wait(1000);
+ok(S.ducks === 3 && cur.used && $('#sheet').classList.contains('hidden'), 'buying spends 2 ducks and Dacius rages again');
 tool('back');
 
 // Pin Panic play

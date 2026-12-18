@@ -19,6 +19,8 @@ const M = n => n < 0 ? '−' + -n : String(n); // real minus sign
 export const fr = (a, b) => `<span class="fr"><b>${a}</b><b>${b}</b></span>`;
 const sup = (s, p) => `${s}<sup>${p}</sup>`;
 const rt = s => `√<span class="ov">${s}</span>`;
+// An equation on its own line, never mixed into the words of the question (Ben asked).
+export const E = s => `<span class="eq">${s}</span>`;
 // "3x + 5", "x − 2", "−x"
 function lin(a, b, v = 'x') {
   const t = a === 1 ? v : a === -1 ? '−' + v : M(a) + v;
@@ -47,7 +49,7 @@ const smallFactor = n => PRIMES.find(p => n % p === 0);
 function mult(lv, r) {
   const [a, b] = lv === 'w' ? [ri(r, 2, 9), ri(r, 2, 9)] : lv === 'c' ? [ri(r, 6, 12), ri(r, 6, 12)] : [ri(r, 12, 25), ri(r, 3, 9)];
   const p = a * b, tens = a - a % 10;
-  return { topic: 'Times tables', q: `${a} × ${b} = ?`, key: true, a: p, meta: { a, b },
+  return { topic: 'Times tables', q: E(`${a} × ${b} = ?`), key: true, a: p, meta: { a, b },
     why: `${a} × ${b} = ${p}`,
     step: lv === 'b' && tens ? `${a} × ${b} = ${tens} × ${b} + ${a - tens} × ${b} = ${tens * b} + ${(a - tens) * b}` : `${b} groups of ${a}. Start from ${a} × ${b - 1} = ${a * (b - 1)}, then add ${a}.` };
 }
@@ -62,15 +64,15 @@ function prime(lv, r) {
     why: `${p} has no factors but 1 and itself. ${c0} = ${f} × ${c0 / f}.`, step: 'Try dividing each one by 3, 7, 11 and 13.' };
 }
 function sqroot(lv, r) {
-  if (lv === 'w') { const n = ri(r, 3, 15); return { topic: 'Square roots', q: `${rt(n * n)} = ?`, ...mc(r, n, [n + 1, n - 1, n * 2, Math.round(n * n / 2)]), why: `${n} × ${n} = ${n * n}`, step: `Which number times itself makes ${n * n}?` }; }
+  if (lv === 'w') { const n = ri(r, 3, 15); return { topic: 'Square roots', q: E(`${rt(n * n)} = ?`), ...mc(r, n, [n + 1, n - 1, n * 2, Math.round(n * n / 2)]), why: `${n} × ${n} = ${n * n}`, step: `Which number times itself makes ${n * n}?` }; }
   if (lv === 'c') {
     const a = ri(r, 2, 6), b = pk(r, [2, 3, 5, 6, 7]);
     const f = (x, y) => `${x}${rt(y)}`;
-    return { topic: 'Square roots', q: `Simplify ${rt(a * a * b)}`, ...mc(r, f(a, b), [f(b, a), f(a * a, b), f(a + 1, b), f(a, b + 1)]),
+    return { topic: 'Square roots', q: `Simplify:${E(rt(a * a * b))}`, ...mc(r, f(a, b), [f(b, a), f(a * a, b), f(a + 1, b), f(a, b + 1)]),
       why: `${a * a * b} = ${a * a} × ${b}, and ${rt(a * a)} = ${a}`, step: `Find the biggest square that divides ${a * a * b}.` };
   }
   const n = ri(r, 2, 10);
-  return { topic: 'Cube roots', q: `∛${n * n * n} = ?`, ...mc(r, n, [n + 1, n - 1, n * n, 3 * n]), why: `${n} × ${n} × ${n} = ${n ** 3}`, step: `Which number times itself 3 times makes ${n ** 3}?` };
+  return { topic: 'Cube roots', q: E(`∛${n * n * n} = ?`), ...mc(r, n, [n + 1, n - 1, n * n, 3 * n]), why: `${n} × ${n} × ${n} = ${n ** 3}`, step: `Which number times itself 3 times makes ${n ** 3}?` };
 }
 function pairCoprime(r, lo, hi) { let m, n; do { m = ri(r, lo, hi); n = ri(r, lo, hi); } while (m === n || gcd(m, n) !== 1); return [m, n]; }
 function gcf(lv, r) {
@@ -83,7 +85,7 @@ function lcd(lv, r) {
   const k = lv === 'w' ? ri(r, 1, 3) : lv === 'c' ? ri(r, 2, 6) : ri(r, 3, 8);
   const [p, q] = pairCoprime(r, 2, lv === 'b' ? 7 : 5), a = k * p, b = k * q, l = k * p * q;
   const num = d => { let n; do n = ri(r, 1, d - 1); while (gcd(n, d) !== 1); return n; };
-  return { topic: 'Least common denominator', q: `LCD of ${fr(num(a), a)} and ${fr(num(b), b)}?`, ...mc(r, l, [a * b, l * 2, a + b, Math.max(a, b)], near(r, l, 6)), meta: { a, b, l },
+  return { topic: 'Least common denominator', q: `What is the least common denominator of these fractions?${E(`${fr(num(a), a)} &nbsp;and&nbsp; ${fr(num(b), b)}`)}`, ...mc(r, l, [a * b, l * 2, a + b, Math.max(a, b)], near(r, l, 6)), meta: { a, b, l },
     why: k > 1 ? `${a} = ${k} × ${p} and ${b} = ${k} × ${q}, so the LCD is ${k} × ${p} × ${q} = ${l}` : `${a} and ${b} share no factors, so the LCD is ${a} × ${b} = ${l}`,
     step: `List multiples of ${Math.max(a, b)} until one divides by ${Math.min(a, b)}.` };
 }
@@ -100,30 +102,30 @@ function factor(lv, r) {
 
 // ---- Algebra ----
 function solveX(lv, r) {
-  if (lv === 'w') { const a = ri(r, 2, 5), x = ri(r, 2, 9); return { topic: 'Solve for x', q: `${a * x} = ${a}x`, key: true, a: x, meta: { L: [0, a * x], R: [a, 0] }, why: `Divide both sides by ${a}: x = ${x}`, step: `Divide both sides by ${a}.` }; }
+  if (lv === 'w') { const a = ri(r, 2, 5), x = ri(r, 2, 9); return { topic: 'Solve for x', q: E(`${a * x} = ${a}x`), key: true, a: x, meta: { L: [0, a * x], R: [a, 0] }, why: `Divide both sides by ${a}: x = ${x}`, step: `Divide both sides by ${a}.` }; }
   if (lv === 'c') {
     const a = ri(r, 2, 7), x = nz(r, -5, 10), b = nz(r, -9, 12), c = a * x + b;
-    return { topic: 'Solve for x', q: `${lin(a, b)} = ${M(c)}`, key: true, a: x, meta: { L: [a, b], R: [0, c] },
+    return { topic: 'Solve for x', q: E(`${lin(a, b)} = ${M(c)}`), key: true, a: x, meta: { L: [a, b], R: [0, c] },
       why: `${a}x = ${M(c - b)}, so x = ${M(x)}`, step: `${b > 0 ? 'Subtract' : 'Add'} ${Math.abs(b)} on both sides.` };
   }
   const x = nz(r, -6, 9); let a, c; do { a = ri(r, 2, 9); c = ri(r, 1, 8); } while (a === c);
   const b = nz(r, -12, 12), d = a * x + b - c * x;
-  return { topic: 'Solve for x', q: `${lin(a, b)} = ${lin(c, d)}`, key: true, a: x, meta: { L: [a, b], R: [c, d] },
+  return { topic: 'Solve for x', q: E(`${lin(a, b)} = ${lin(c, d)}`), key: true, a: x, meta: { L: [a, b], R: [c, d] },
     why: `${a - c}x = ${M(d - b)}, so x = ${M(x)}`, step: `Subtract ${c === 1 ? '' : c}x from both sides, then get the numbers on one side.` };
 }
 function slope(lv, r) {
   if (lv === 'w') {
     const m = nz(r, -5, 5), b = nz(r, -9, 9), askM = r() < .5, ans = askM ? m : b;
-    return { topic: 'Slope and intercept', q: `y = ${lin(m, b)}. What is the ${askM ? 'slope' : 'y-intercept'}?`, ...mc(r, M(ans), [M(askM ? b : m), M(-ans), M(ans + 1), M(ans - 1)]),
+    return { topic: 'Slope and intercept', q: `What is the ${askM ? 'slope' : 'y-intercept'} of this line?${E(`y = ${lin(m, b)}`)}`, ...mc(r, M(ans), [M(askM ? b : m), M(-ans), M(ans + 1), M(ans - 1)]),
       why: `In y = mx + b, m is the slope and b is the y-intercept.`, step: 'Match it to y = mx + b.' };
   }
   if (lv === 'c') {
     const m = nz(r, -4, 4), x1 = ri(r, -3, 3), dx = ri(r, 1, 4), y1 = ri(r, -5, 5), x2 = x1 + dx, y2 = y1 + m * dx;
-    return { topic: 'Slope', q: `Slope of the line through (${M(x1)}, ${M(y1)}) and (${M(x2)}, ${M(y2)})?`, ...mc(r, M(m), [M(-m), M(m + 1), M(m - 1), M(m * 2)]),
+    return { topic: 'Slope', q: `What is the slope of the line through these two points?${E(`(${M(x1)}, ${M(y1)}) &nbsp;and&nbsp; (${M(x2)}, ${M(y2)})`)}`, ...mc(r, M(m), [M(-m), M(m + 1), M(m - 1), M(m * 2)]),
       why: `(${M(y2)} − ${M(y1)}) ÷ (${M(x2)} − ${M(x1)}) = ${M(m * dx)} ÷ ${dx} = ${M(m)}`, step: 'Slope = change in y ÷ change in x.' };
   }
   const m = nz(r, -5, 5), x0 = nz(r, -4, 4), y0 = ri(r, -8, 8), b = y0 - m * x0;
-  return { topic: 'Line through a point', q: `A line has slope ${M(m)} and goes through (${M(x0)}, ${M(y0)}). Find b in y = mx + b.`, ...mc(r, M(b), [M(y0 + m * x0), M(-b), M(b + m), M(b - m)], () => M(b + nz(r, -4, 4))),
+  return { topic: 'Line through a point', q: `A line has slope ${M(m)} and goes through the point below. Find b.${E(`(${M(x0)}, ${M(y0)})`)}${E('y = mx + b')}`, ...mc(r, M(b), [M(y0 + m * x0), M(-b), M(b + m), M(b - m)], () => M(b + nz(r, -4, 4))),
     why: `${M(y0)} = ${M(m)} × ${M(x0)} + b, so b = ${M(b)}`, step: `Put x = ${M(x0)} and y = ${M(y0)} into y = ${M(m)}x + b.` };
 }
 function quad(lv, r) {
@@ -136,7 +138,7 @@ function quad(lv, r) {
   const s = p + q, prod = p * q;
   const eq = `x² ${s ? (s > 0 ? '− ' : '+ ') + (Math.abs(s) === 1 ? '' : Math.abs(s)) + 'x ' : ''}${prod > 0 ? '+ ' : '− '}${Math.abs(prod)} = 0`;
   const pair = (u, v) => { const [lo, hi] = u < v ? [u, v] : [v, u]; return `x = ${M(lo)} or ${M(hi)}`; };
-  return { topic: 'Roots of a quadratic', q: eq, ...mc(r, pair(p, q), [pair(-p, -q), pair(-p, q), pair(p, -q)], () => pair(p + nz(r, -2, 2), q)), meta: { p, q },
+  return { topic: 'Roots of a quadratic', q: E(eq), ...mc(r, pair(p, q), [pair(-p, -q), pair(-p, q), pair(p, -q)], () => pair(p + nz(r, -2, 2), q)), meta: { p, q },
     why: `It factors as (x ${p > 0 ? '−' : '+'} ${Math.abs(p)})(x ${q > 0 ? '−' : '+'} ${Math.abs(q)})`, step: `Find two numbers that multiply to ${M(prod)} and add to ${M(s)}.` };
 }
 function vertex(lv, r) {
@@ -144,7 +146,7 @@ function vertex(lv, r) {
   const b = up ? -2 * h : 2 * h, c = up ? h * h + k : k - h * h;
   const f = `y = ${up ? '' : '−'}x² ${b > 0 ? '+' : '−'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}x${c ? signed(c) : ''}`;
   const pt = (x, y) => `(${M(x)}, ${M(y)})`;
-  return { topic: up ? 'Minimum point' : 'Maximum point', q: `Where is the ${up ? 'lowest' : 'highest'} point of ${f}?`, fig: { kind: 'parab', s: up ? 1 : -1, h, k },
+  return { topic: up ? 'Minimum point' : 'Maximum point', q: `Where is the ${up ? 'lowest' : 'highest'} point of this curve?${E(f)}`, fig: { kind: 'parab', s: up ? 1 : -1, h, k },
     ...mc(r, pt(h, k), [pt(-h, k), pt(h, -k || k + 2), pt(h, c), pt(k, h)], () => pt(h + nz(r, -2, 2), k)),
     why: `x = −b ÷ 2a = ${M(h)}, then y = ${M(k)}`, step: `The turning point is at x = −b ÷ (2a) = ${M(-b)} ÷ ${up ? 2 : -2}.` };
 }
@@ -163,7 +165,7 @@ function soh(lv, r) {
     // fractions are shown in lowest terms, so the triple itself (not scaled) keeps the sides readable
     const [o, a, h] = rightTri(r, TRIPLES.slice(0, 5), 1), fn = pk(r, ['sin', 'cos', 'tan']);
     const R = { sin: fr(o, h), cos: fr(a, h), tan: fr(o, a) };
-    return { topic: 'SOHCAHTOA', q: `${fn} A = ?`, fig: { kind: 'tri', v: o, h: a, hyp: h, ang: 'A' }, ...mc(r, R[fn], [R.sin, R.cos, R.tan, fr(h, o), fr(h, a), fr(a, o)]),
+    return { topic: 'SOHCAHTOA', q: E(`${fn} A = ?`), fig: { kind: 'tri', v: o, h: a, hyp: h, ang: 'A' }, ...mc(r, R[fn], [R.sin, R.cos, R.tan, fr(h, o), fr(h, a), fr(a, o)]),
       why: `SOH CAH TOA: ${fn} = ${RATIO[fn]} = ${R[fn]}`, step: 'Opposite is across from A. Hypotenuse is the long side.' };
   }
   if (lv === 'c') {
@@ -172,7 +174,7 @@ function soh(lv, r) {
       const [o, a, h] = rightTri(r, TRIPLES.slice(0, 4), 1), k = ri(r, 2, 6), fn = pk(r, ['sin', 'cos', 'tan']);
       const know = fn === 'tan' ? ['adjacent', a * k] : ['hypotenuse', h * k], want = fn === 'cos' ? ['adjacent', a * k] : ['opposite', o * k];
       const R = { sin: fr(o, h), cos: fr(a, h), tan: fr(o, a) }[fn];
-      return { topic: 'SOHCAHTOA', q: `${fn} A = ${R} and the ${know[0]} is ${know[1]}. How long is the ${want[0]}?`, key: true, a: want[1],
+      return { topic: 'SOHCAHTOA', q: `${E(`${fn} A = ${R}`)}The ${know[0]} is ${know[1]}. How long is the ${want[0]}?`, key: true, a: want[1],
         fig: { kind: 'tri', ...sideLabels(know, want), ang: 'A' },
         why: `${fn} = ${RATIO[fn]}, so the ${want[0]} is ${know[1]} × ${R} = ${want[1]}`, step: `${want[0]} = ${know[0]} × ${R}` };
     }
@@ -234,21 +236,21 @@ function ident(lv, r) {
   const [o, a, h] = rightTri(r, lv === 'w' ? TRIPLES.slice(0, 2) : TRIPLES.slice(0, 6), 1);
   const give = pk(r, ['sin', 'cos']), want = give === 'sin' ? pk(r, ['cos', 'tan']) : pk(r, ['sin', 'tan']);
   const R = { sin: fr(o, h), cos: fr(a, h), tan: fr(o, a) };
-  return { topic: 'Trig identities', q: `Angle A is acute and ${give} A = ${R[give]}. What is ${want} A?`, ...mc(r, R[want], [R.sin, R.cos, R.tan, fr(h, a), fr(a, o), fr(h, o)].filter(s => s !== R[give])),
+  return { topic: 'Trig identities', q: `Angle A is acute.${E(`${give} A = ${R[give]}`)}What is ${want} A?`, ...mc(r, R[want], [R.sin, R.cos, R.tan, fr(h, a), fr(a, o), fr(h, o)].filter(s => s !== R[give])),
     why: `Draw it: the sides are ${o}, ${a} and ${h}. So ${want} A = ${RATIO[want]} = ${R[want]}.`, step: `sin² + cos² = 1. Or draw a right triangle with ${give === 'sin' ? 'opposite' : 'adjacent'} ${give === 'sin' ? o : a} and hypotenuse ${h}.` };
 }
 // distance between two points is a hidden right triangle
 function dist(lv, r) {
   const [dx, dy, d] = rightTri(r, lv === 'b' ? TRIPLES.slice(0, 5) : TRIPLES.slice(0, 3), lv === 'w' ? 2 : 3);
   const x1 = ri(r, -6, 6), y1 = ri(r, -6, 6), sx = r() < .5 ? 1 : -1, sy = r() < .5 ? 1 : -1, x2 = x1 + sx * dx, y2 = y1 + sy * dy;
-  return { topic: 'Distance between points', q: `How far apart are (${M(x1)}, ${M(y1)}) and (${M(x2)}, ${M(y2)})?`, key: true, a: d,
+  return { topic: 'Distance between points', q: `How far apart are these two points?${E(`(${M(x1)}, ${M(y1)}) &nbsp;and&nbsp; (${M(x2)}, ${M(y2)})`)}`, key: true, a: d,
     why: `Across ${dx}, up or down ${dy}: √(${dx}² + ${dy}²) = √${d * d} = ${d}`, step: `Find how far across (${dx}) and how far up or down (${dy}), then use Pythagoras.` };
 }
 // degrees and radians
 function radians(lv, r) {
   const [n, dd] = pk(r, lv === 'w' ? [[1, 6], [1, 4], [1, 3], [1, 2], [1, 1], [2, 1]] : [[1, 6], [1, 4], [1, 3], [1, 2], [2, 3], [3, 4], [5, 6], [7, 6], [5, 4], [4, 3], [3, 2], [5, 3], [7, 4], [11, 6]]);
   const deg = n * 180 / dd, ang = `${n === 1 ? '' : n}π${dd === 1 ? '' : '/' + dd}`;
-  return { topic: 'Degrees and radians', q: `${ang} radians is how many degrees?`, key: true, a: deg,
+  return { topic: 'Degrees and radians', q: `How many degrees is this angle?${E(`${ang} radians`)}`, key: true, a: deg,
     why: `π radians is 180°, so ${ang} = ${n} × 180° ÷ ${dd} = ${deg}°`, step: 'Swap π for 180°.' };
 }
 const TRIGV = { 0: '0', 1: fr(1, 2), 2: fr(rt(2), 2), 3: fr(rt(3), 2), 4: '1' };
@@ -257,101 +259,101 @@ function sines(lv, r) {
   if (lv === 'w') {
     const d = pk(r, [0, 30, 45, 60, 90]), fn = pk(r, ['sin', 'cos']), v = Math[fn](d * Math.PI / 180);
     const ans = trigName(v);
-    return { topic: 'Trig values', q: `${fn} ${d}° = ?`, ...mc(r, ans, Object.values(TRIGV).filter(s => s !== ans).sort(() => r() - .5)),
+    return { topic: 'Trig values', q: E(`${fn} ${d}° = ?`), ...mc(r, ans, Object.values(TRIGV).filter(s => s !== ans).sort(() => r() - .5)),
       why: `${fn} ${d}° = ${ans}`, step: 'Picture the 30-60-90 and 45-45-90 triangles with hypotenuse 1.' };
   }
   if (lv === 'c') {
     const [n, dd] = pk(r, [[1, 6], [1, 4], [1, 3], [1, 2], [2, 3], [3, 4], [5, 6], [1, 1], [7, 6], [5, 4], [4, 3], [3, 2]]), fn = pk(r, ['sin', 'cos']);
     const v = Math[fn](n * Math.PI / dd), ans = trigName(v), ang = `${n === 1 ? '' : n}π${dd === 1 ? '' : '/' + dd}`;
     const pool = []; for (const s of ['0', '1', fr(1, 2), fr(rt(2), 2), fr(rt(3), 2)]) { pool.push(s); if (s !== '0') pool.push('−' + s); }
-    return { topic: 'Trig values', q: `${fn}(${ang}) = ?`, ...mc(r, ans, [ans.startsWith('−') ? ans.slice(1) : '−' + ans, ...pool.filter(s => s !== ans).sort(() => r() - .5)]),
+    return { topic: 'Trig values', q: E(`${fn}(${ang}) = ?`), ...mc(r, ans, [ans.startsWith('−') ? ans.slice(1) : '−' + ans, ...pool.filter(s => s !== ans).sort(() => r() - .5)]),
       why: `${fn}(${ang}) = ${ans}`, step: `${ang} is ${Math.round(n * 180 / dd)}°. Find it on the unit circle.` };
   }
   if (r() < .5) {
     const k = pk(r, [2, 3, 4, 6]), g = gcd(2, k), num = 2 / g, den = k / g;
     const per = (nn, dn) => `${nn === 1 ? '' : nn}π${dn === 1 ? '' : '/' + dn}`;
-    return { topic: 'Sine graphs', q: `What is the period of y = sin(${k}x)?`, ...mc(r, per(num, den), [`${k}π`, '2π', per(1, k), per(4, k), 'π']),
+    return { topic: 'Sine graphs', q: `What is the period of this graph?${E(`y = sin(${k}x)`)}`, ...mc(r, per(num, den), [`${k}π`, '2π', per(1, k), per(4, k), 'π']),
       why: `Period = 2π ÷ ${k} = ${per(num, den)}`, step: 'The period of sin(kx) is 2π ÷ k.' };
   }
   const A = ri(r, 2, 9), k = ri(r, 2, 5);
-  return { topic: 'Sine graphs', q: `How high does y = ${A} sin(${k}x) reach?`, ...mc(r, A, [k, A * k, 1, A + k]), why: `sin never goes above 1, so the top is ${A} × 1 = ${A}`, step: 'sin(anything) is at most 1.' };
+  return { topic: 'Sine graphs', q: `How high does this graph reach?${E(`y = ${A} sin(${k}x)`)}`, ...mc(r, A, [k, A * k, 1, A + k]), why: `sin never goes above 1, so the top is ${A} × 1 = ${A}`, step: 'sin(anything) is at most 1.' };
 }
 
 // ---- Calculus ----
 function limits(lv, r) {
-  if (lv === 'w') { const a = ri(r, 1, 4), b = ri(r, 1, 6), v = a * a + a * b; return { topic: 'Limits', q: `lim<sub>x→${a}</sub> (x² + ${b}x) = ?`, ...mc(r, v, [v + 1, a * a + b, a + b, v - a]), why: `Plug in ${a}: ${a * a} + ${a * b} = ${v}`, step: `Nothing breaks at x = ${a}, so plug it in.` }; }
-  if (lv === 'c') { const a = ri(r, 2, 9); return { topic: 'Limits', q: `lim<sub>x→${a}</sub> ${fr(`x² − ${a * a}`, `x − ${a}`)} = ?`, ...mc(r, 2 * a, [0, a, a * a, 'Does not exist']), why: `x² − ${a * a} = (x − ${a})(x + ${a}). Cancel, then plug in: ${a} + ${a} = ${2 * a}`, step: `Factor the top: (x − ${a})(x + ${a}).` }; }
+  if (lv === 'w') { const a = ri(r, 1, 4), b = ri(r, 1, 6), v = a * a + a * b; return { topic: 'Limits', q: E(`lim<sub>x→${a}</sub> (x² + ${b}x) = ?`), ...mc(r, v, [v + 1, a * a + b, a + b, v - a]), why: `Plug in ${a}: ${a * a} + ${a * b} = ${v}`, step: `Nothing breaks at x = ${a}, so plug it in.` }; }
+  if (lv === 'c') { const a = ri(r, 2, 9); return { topic: 'Limits', q: E(`lim<sub>x→${a}</sub> ${fr(`x² − ${a * a}`, `x − ${a}`)} = ?`), ...mc(r, 2 * a, [0, a, a * a, 'Does not exist']), why: `x² − ${a * a} = (x − ${a})(x + ${a}). Cancel, then plug in: ${a} + ${a} = ${2 * a}`, step: `Factor the top: (x − ${a})(x + ${a}).` }; }
   return limitsB(r);
 }
 function deriv(lv, r) {
   if (lv === 'w') {
     const a = ri(r, 1, 5), n = ri(r, 2, 4), k = ri(r, 1, 3), v = a * n * k ** (n - 1);
-    return { topic: 'Derivatives', q: `f(x) = ${a === 1 ? '' : a}${sup('x', n)}. What is f′(${k})?`, ...mc(r, v, [a * k ** n, a * n * k ** n, a * (n - 1) * k ** (n - 1), v + a], near(r, v, 5)),
+    return { topic: 'Derivatives', q: `${E(`f(x) = ${a === 1 ? '' : a}${sup('x', n)}`)}Find this value:${E(`f′(${k}) = ?`)}`, ...mc(r, v, [a * k ** n, a * n * k ** n, a * (n - 1) * k ** (n - 1), v + a], near(r, v, 5)),
       why: `f′(x) = ${a * n}${n - 1 === 1 ? 'x' : sup('x', n - 1)}, so f′(${k}) = ${v}`, step: 'Power rule: bring the power down, then lower it by 1.' };
   }
   const a = ri(r, 1, 4), f = `f(x) = x³ − ${3 * a * a === 1 ? '' : 3 * a * a}x`;
   if (lv === 'c') {
-    if (r() < .5) return { topic: 'Max and min', q: `Where does ${f} have a local maximum?`, ...mc(r, `x = −${a}`, [`x = ${a}`, 'x = 0', `x = ${3 * a}`]),
+    if (r() < .5) return { topic: 'Max and min', q: `Where does this have a local maximum?${E(f)}`, ...mc(r, `x = −${a}`, [`x = ${a}`, 'x = 0', `x = ${3 * a}`]),
       why: `f′(x) = 3x² − ${3 * a * a} = 0 at x = ±${a}. f″(−${a}) is negative, so x = −${a} is the top.`, step: 'Set f′(x) = 3x² − ' + 3 * a * a + ' equal to 0.' };
-    return { topic: 'Max and min', q: `Where does ${f} have a local minimum?`, ...mc(r, `x = ${a}`, [`x = −${a}`, 'x = 0', `x = ${3 * a}`]),
+    return { topic: 'Max and min', q: `Where does this have a local minimum?${E(f)}`, ...mc(r, `x = ${a}`, [`x = −${a}`, 'x = 0', `x = ${3 * a}`]),
       why: `f′(x) = 3x² − ${3 * a * a} = 0 at x = ±${a}. f″(${a}) is positive, so x = ${a} is the bottom.`, step: 'Set f′(x) = 3x² − ' + 3 * a * a + ' equal to 0.' };
   }
   const kind = pk(r, ['max', 'chain', 'product']);
   if (kind === 'max') {
     const c = nz(r, -12, 12), top = 2 * a ** 3 + c, g = `f(x) = x³ − ${3 * a * a === 1 ? '' : 3 * a * a}x${signed(c)}`;
-    return { topic: 'Max and min', q: `What is the largest value of ${g} on [−${2 * a}, ${a}]?`, key: true, a: top,
+    return { topic: 'Max and min', q: `What is the largest value on this interval?${E(g)}${E(`−${2 * a} ≤ x ≤ ${a}`)}`, key: true, a: top,
       why: `Check x = −${2 * a}, −${a}, ${a}: f = ${M(c - 2 * a ** 3)}, ${M(top)}, ${M(c - 2 * a ** 3)}. The largest is ${M(top)}.`, step: 'Check the ends of the interval and where f′(x) = 0.' };
   }
   if (kind === 'chain') {
     const p = ri(r, 1, 3), b = nz(r, -4, 4), n = ri(r, 2, 3), k = ri(r, 0, 2), v = n * p * (p * k + b) ** (n - 1);
-    return { topic: 'Chain rule', q: `f(x) = (${lin(p, b)})${sup('', n)}. What is f′(${k})?`, key: true, a: v,
+    return { topic: 'Chain rule', q: `${E(`f(x) = (${lin(p, b)})${sup('', n)}`)}Find this value:${E(`f′(${k}) = ?`)}`, key: true, a: v,
       why: `f′(x) = ${n} × ${p} × (${lin(p, b)})${n - 1 === 1 ? '' : sup('', n - 1)}. At x = ${k}: ${n} × ${p} × ${M(p * k + b)}${n - 1 === 1 ? '' : sup('', 2)} = ${M(v)}`, step: 'Chain rule: power down, lower the power by 1, then times the inside’s derivative.' };
   }
   const p = nz(r, -5, 5), q = nz(r, -4, 4), k = ri(r, 1, 3), v = 2 * k * (k + q) + (k * k + p);
-  return { topic: 'Product rule', q: `f(x) = (x²${signed(p)})(x${signed(q)}). What is f′(${k})?`, key: true, a: v,
+  return { topic: 'Product rule', q: `${E(`f(x) = (x²${signed(p)})(x${signed(q)})`)}Find this value:${E(`f′(${k}) = ?`)}`, key: true, a: v,
     why: `f′(x) = 2x(x${signed(q)}) + (x²${signed(p)}). At x = ${k}: ${M(2 * k * (k + q))} + ${M(k * k + p)} = ${M(v)}`, step: 'Product rule: (first)′ × second + first × (second)′.' };
 }
 function limitsB(r) {
   const k = ri(r, 2, 7), e = ri(r, 2, 4), h = pk(r, [2, 4, 6]);
   const L = pk(r, [
-    { q: `lim<sub>x→0</sub> ${fr(`sin(${k}x)`, 'x')}`, a: String(k), w: ['0', '1', fr(1, k)], why: `sin(${k}x)/x = ${k} × sin(${k}x)/(${k}x), and sin(u)/u → 1`, step: `Multiply top and bottom by ${k}.` },
-    { q: `lim<sub>n→∞</sub> (1 + ${fr(e, 'n')})<sup>n</sup>`, a: sup('e', e), w: ['e', '1', '∞', String(e)], why: `(1 + k/n)ⁿ heads to eᵏ, so this is ${sup('e', e)}`, step: '(1 + 1/n)ⁿ heads to e. Now the top is bigger.' },
-    { q: `lim<sub>x→0</sub> ${fr(sup('e', k + 'x') + ' − 1', 'x')}`, a: String(k), w: ['0', '1', 'e'], why: `It is the slope of ${sup('e', k + 'x')} at 0, which is ${k}`, step: `This is the derivative of ${sup('e', k + 'x')} at x = 0.` },
-    { q: `lim<sub>x→0</sub> ${fr(`1 − cos(${h}x)`, 'x²')}`, a: String(h * h / 2), w: ['0', String(h * h), String(h)], why: `1 − cos u is about u²/2, so this is (${h}x)²/2 ÷ x² = ${h * h / 2}`, step: 'Near 0, 1 − cos u is about u²/2.' },
+    { q: E(`lim<sub>x→0</sub> ${fr(`sin(${k}x)`, 'x')}`), a: String(k), w: ['0', '1', fr(1, k)], why: `sin(${k}x)/x = ${k} × sin(${k}x)/(${k}x), and sin(u)/u → 1`, step: `Multiply top and bottom by ${k}.` },
+    { q: E(`lim<sub>n→∞</sub> (1 + ${fr(e, 'n')})<sup>n</sup>`), a: sup('e', e), w: ['e', '1', '∞', String(e)], why: `(1 + k/n)ⁿ heads to eᵏ, so this is ${sup('e', e)}`, step: '(1 + 1/n)ⁿ heads to e. Now the top is bigger.' },
+    { q: E(`lim<sub>x→0</sub> ${fr(sup('e', k + 'x') + ' − 1', 'x')}`), a: String(k), w: ['0', '1', 'e'], why: `It is the slope of ${sup('e', k + 'x')} at 0, which is ${k}`, step: `This is the derivative of ${sup('e', k + 'x')} at x = 0.` },
+    { q: E(`lim<sub>x→0</sub> ${fr(`1 − cos(${h}x)`, 'x²')}`), a: String(h * h / 2), w: ['0', String(h * h), String(h)], why: `1 − cos u is about u²/2, so this is (${h}x)²/2 ÷ x² = ${h * h / 2}`, step: 'Near 0, 1 − cos u is about u²/2.' },
   ]);
-  return { topic: 'Famous limits', q: L.q + ' = ?', ...mc(r, L.a, L.w), why: L.why, step: L.step };
+  return { topic: 'Famous limits', q: L.q.replace(/<\/span>$/, ' = ?</span>'), ...mc(r, L.a, L.w), why: L.why, step: L.step };
 }
 function integB(r) {
   const k = ri(r, 2, 6), a = ri(r, 2, 9), n = ri(r, 1, 3), s = ri(r, 2, 6);
   const I = pk(r, [
-    { q: `∫<sub>1</sub><sup>${n === 1 ? 'e' : sup('e', n)}</sup> ${fr(1, 'x')} dx`, fig: { kind: 'area', fn: 'inv', lo: 1, hi: Math.E ** n }, a: String(n), w: ['e', String(n + 1), '0', sup('e', n)], why: `ln x from 1 to ${n === 1 ? 'e' : 'e' + sup('', n)}: ${n} − 0 = ${n}`, step: 'The antiderivative of 1/x is ln x.' },
-    { q: `∫<sub>0</sub><sup>π</sup> ${s} sin x dx`, fig: { kind: 'area', fn: 'sin', lo: 0, hi: Math.PI }, a: String(2 * s), w: ['0', String(s), `${s}π`], why: `−${s} cos x from 0 to π: ${s} − (−${s}) = ${2 * s}`, step: 'The antiderivative of sin x is −cos x.' },
-    { q: `∫<sub>0</sub><sup>${k}</sup> (2x + 1) dx`, fig: { kind: 'area', fn: 'lin', lo: 0, hi: k }, a: String(k * k + k), w: [String(k * k), String(2 * k + 1), String(k * k + 1)], why: `x² + x from 0 to ${k} = ${k * k} + ${k} = ${k * k + k}`, step: 'The antiderivative of 2x + 1 is x² + x.' },
-    { q: `∫<sub>0</sub><sup>ln ${a}</sup> ${sup('e', 'x')} dx`, fig: { kind: 'area', fn: 'exp', lo: 0, hi: Math.log(a) }, a: String(a - 1), w: [String(a), String(a + 1), 'ln ' + a], why: `eˣ from 0 to ln ${a}: ${a} − 1 = ${a - 1}`, step: 'eˣ is its own antiderivative.' },
+    { q: E(`∫<sub>1</sub><sup>${n === 1 ? 'e' : sup('e', n)}</sup> ${fr(1, 'x')} dx`), fig: { kind: 'area', fn: 'inv', lo: 1, hi: Math.E ** n }, a: String(n), w: ['e', String(n + 1), '0', sup('e', n)], why: `ln x from 1 to ${n === 1 ? 'e' : 'e' + sup('', n)}: ${n} − 0 = ${n}`, step: 'The antiderivative of 1/x is ln x.' },
+    { q: E(`∫<sub>0</sub><sup>π</sup> ${s} sin x dx`), fig: { kind: 'area', fn: 'sin', lo: 0, hi: Math.PI }, a: String(2 * s), w: ['0', String(s), `${s}π`], why: `−${s} cos x from 0 to π: ${s} − (−${s}) = ${2 * s}`, step: 'The antiderivative of sin x is −cos x.' },
+    { q: E(`∫<sub>0</sub><sup>${k}</sup> (2x + 1) dx`), fig: { kind: 'area', fn: 'lin', lo: 0, hi: k }, a: String(k * k + k), w: [String(k * k), String(2 * k + 1), String(k * k + 1)], why: `x² + x from 0 to ${k} = ${k * k} + ${k} = ${k * k + k}`, step: 'The antiderivative of 2x + 1 is x² + x.' },
+    { q: E(`∫<sub>0</sub><sup>ln ${a}</sup> ${sup('e', 'x')} dx`), fig: { kind: 'area', fn: 'exp', lo: 0, hi: Math.log(a) }, a: String(a - 1), w: [String(a), String(a + 1), 'ln ' + a], why: `eˣ from 0 to ln ${a}: ${a} − 1 = ${a - 1}`, step: 'eˣ is its own antiderivative.' },
   ]);
-  return { topic: 'Integrals', q: I.q + ' = ?', fig: I.fig, ...mc(r, I.a, I.w), why: I.why, step: I.step };
+  return { topic: 'Integrals', q: I.q.replace(/<\/span>$/, ' = ?</span>'), fig: I.fig, ...mc(r, I.a, I.w), why: I.why, step: I.step };
 }
 function integ(lv, r) {
   if (lv === 'w') {
-    if (r() < .5) { const c = ri(r, 2, 9), k = ri(r, 2, 6); return { topic: 'Area under a curve', q: `∫<sub>0</sub><sup>${k}</sup> ${c} dx = ?`, fig: { kind: 'area', fn: 'c', p: c, lo: 0, hi: k }, ...mc(r, c * k, [c + k, c * k + c, k], near(r, c * k, 4)), why: `A rectangle ${k} wide and ${c} tall: ${c * k}`, step: 'The area is a rectangle: width × height.' }; }
-    const k = 2 * ri(r, 1, 5); return { topic: 'Area under a curve', q: `∫<sub>0</sub><sup>${k}</sup> x dx = ?`, fig: { kind: 'area', fn: 'x', lo: 0, hi: k }, ...mc(r, k * k / 2, [k * k, k, k * k / 4 || 3], near(r, k * k / 2, 4)), why: `A triangle: ½ × ${k} × ${k} = ${k * k / 2}`, step: 'The area is a triangle: ½ × base × height.' };
+    if (r() < .5) { const c = ri(r, 2, 9), k = ri(r, 2, 6); return { topic: 'Area under a curve', q: E(`∫<sub>0</sub><sup>${k}</sup> ${c} dx = ?`), fig: { kind: 'area', fn: 'c', p: c, lo: 0, hi: k }, ...mc(r, c * k, [c + k, c * k + c, k], near(r, c * k, 4)), why: `A rectangle ${k} wide and ${c} tall: ${c * k}`, step: 'The area is a rectangle: width × height.' }; }
+    const k = 2 * ri(r, 1, 5); return { topic: 'Area under a curve', q: E(`∫<sub>0</sub><sup>${k}</sup> x dx = ?`), fig: { kind: 'area', fn: 'x', lo: 0, hi: k }, ...mc(r, k * k / 2, [k * k, k, k * k / 4 || 3], near(r, k * k / 2, 4)), why: `A triangle: ½ × ${k} × ${k} = ${k * k / 2}`, step: 'The area is a triangle: ½ × base × height.' };
   }
   if (lv === 'c') {
-    if (r() < .5) { const k = pk(r, [3, 6]), v = k ** 3 / 3; return { topic: 'Area under a curve', q: `∫<sub>0</sub><sup>${k}</sup> x² dx = ?`, fig: { kind: 'area', fn: 'x2', lo: 0, hi: k }, ...mc(r, v, [k ** 3, k * k, 2 * k], near(r, v, 6)), why: `x³/3 from 0 to ${k} = ${k ** 3}/3 = ${v}`, step: 'The antiderivative of x² is x³/3.' }; }
-    const k = ri(r, 1, 5); return { topic: 'Area under a curve', q: `∫<sub>0</sub><sup>${k}</sup> 3x² dx = ?`, fig: { kind: 'area', fn: 'x3', lo: 0, hi: k }, ...mc(r, k ** 3, [3 * k * k, k ** 3 / 3 % 1 ? k * k : k ** 3 / 3, 6 * k], near(r, k ** 3, 5)), why: `x³ from 0 to ${k} = ${k ** 3}`, step: 'The antiderivative of 3x² is x³.' };
+    if (r() < .5) { const k = pk(r, [3, 6]), v = k ** 3 / 3; return { topic: 'Area under a curve', q: E(`∫<sub>0</sub><sup>${k}</sup> x² dx = ?`), fig: { kind: 'area', fn: 'x2', lo: 0, hi: k }, ...mc(r, v, [k ** 3, k * k, 2 * k], near(r, v, 6)), why: `x³/3 from 0 to ${k} = ${k ** 3}/3 = ${v}`, step: 'The antiderivative of x² is x³/3.' }; }
+    const k = ri(r, 1, 5); return { topic: 'Area under a curve', q: E(`∫<sub>0</sub><sup>${k}</sup> 3x² dx = ?`), fig: { kind: 'area', fn: 'x3', lo: 0, hi: k }, ...mc(r, k ** 3, [3 * k * k, k ** 3 / 3 % 1 ? k * k : k ** 3 / 3, 6 * k], near(r, k ** 3, 5)), why: `x³ from 0 to ${k} = ${k ** 3}`, step: 'The antiderivative of 3x² is x³.' };
   }
   return integB(r);
 }
 function diffeq(lv, r) {
-  if (lv === 'w') { const c = ri(r, 1, 9); return { topic: 'Differential equations', q: `dy/dx = 2x and y(0) = ${c}. What is y?`, ...mc(r, `y = x² + ${c}`, [`y = 2x² + ${c}`, `y = 2x + ${c}`, `y = x² + ${c + 1}`]), why: `Integrate 2x to get x² + C. y(0) = ${c} makes C = ${c}.`, step: 'Integrate both sides, then use y(0) to find C.' }; }
+  if (lv === 'w') { const c = ri(r, 1, 9); return { topic: 'Differential equations', q: `Find y.${E(`dy/dx = 2x`)}${E(`y(0) = ${c}`)}`, ...mc(r, `y = x² + ${c}`, [`y = 2x² + ${c}`, `y = 2x + ${c}`, `y = x² + ${c + 1}`]), why: `Integrate 2x to get x² + C. y(0) = ${c} makes C = ${c}.`, step: 'Integrate both sides, then use y(0) to find C.' }; }
   if (lv === 'c') {
     let c, k; do { c = ri(r, 2, 9); k = ri(r, 2, 5); } while (c === k);
     const ex = (base, p) => `y = ${base}${sup('e', p)}`;
-    return { topic: 'Differential equations', q: `dy/dx = ${k}y and y(0) = ${c}. What is y?`, ...mc(r, ex(c, k + 'x'), [ex(k, c + 'x'), ex(c, 'x'), `y = ${c}${sup('x', k)}`]),
+    return { topic: 'Differential equations', q: `Find y.${E(`dy/dx = ${k}y`)}${E(`y(0) = ${c}`)}`, ...mc(r, ex(c, k + 'x'), [ex(k, c + 'x'), ex(c, 'x'), `y = ${c}${sup('x', k)}`]),
       why: `Growth at rate ${k} means y = C${sup('e', k + 'x')}, and y(0) = ${c} gives C = ${c}.`, step: `Try y = C${sup('e', k + 'x')}.` };
   }
   const a = ri(r, 1, 8);
-  return { topic: 'Differential equations', q: `dy/dx = −y and y(0) = ${2 * a}. What is y(ln 2)?`, ...mc(r, a, [2 * a, 4 * a, 0]), why: `y = ${2 * a}${sup('e', '−x')}, and ${sup('e', '−ln 2')} = 1/2, so y = ${a}`, step: `y = ${2 * a}${sup('e', '−x')}. Put in x = ln 2.` };
+  return { topic: 'Differential equations', q: `${E('dy/dx = −y')}${E(`y(0) = ${2 * a}`)}Find this value:${E('y(ln 2) = ?')}`, ...mc(r, a, [2 * a, 4 * a, 0]), why: `y = ${2 * a}${sup('e', '−x')}, and ${sup('e', '−ln 2')} = 1/2, so y = ${a}`, step: `y = ${2 * a}${sup('e', '−x')}. Put in x = ln 2.` };
 }
 
 // ---- Math history (hand-checked facts) ----
@@ -360,9 +362,9 @@ export const FACTS = [
   { lv: 'w', q: 'Pi Day is on which date?', a: 'March 14', w: ['March 3', 'April 14', 'January 31'], why: '3/14, like 3.14.' },
   { lv: 'w', q: 'Which scientist was born on Pi Day, March 14, 1879?', a: 'Albert Einstein', w: ['Isaac Newton', 'Marie Curie', 'Galileo Galilei'], why: 'Einstein was born in Ulm, Germany, on March 14, 1879.' },
   { lv: 'w', q: 'Who wrote the Elements, the most famous geometry book ever?', a: 'Euclid', w: ['Archimedes', 'Pythagoras', 'Aristotle'], why: 'Euclid wrote it in Alexandria around 300 BC.' },
-  { lv: 'w', q: `Euler’s identity: ${sup('e', 'iπ')} + 1 = ?`, a: '0', w: ['1', '−1', 'π'], why: 'It links e, i, π, 1 and 0 in one line.' },
+  { lv: 'w', q: `Euler’s identity says:${E(`${sup('e', 'iπ')} + 1 = ?`)}`, a: '0', w: ['1', '−1', 'π'], why: 'It links e, i, π, 1 and 0 in one line.' },
   { lv: 'w', q: 'The golden ratio is about…', a: '1.618', w: ['3.142', '2.718', '1.414'], why: 'The golden ratio is (1 + √5) ÷ 2 ≈ 1.618.' },
-  { lv: 'w', q: 'The famous story says young Gauss added 1 + 2 + … + 100 in seconds. What is the sum?', a: '5050', w: ['5000', '10100', '5100'], why: '50 pairs that each make 101: 50 × 101 = 5050.' },
+  { lv: 'w', q: `The famous story says young Gauss added these up in seconds. What is the sum?${E('1 + 2 + 3 + … + 100')}`, a: '5050', w: ['5000', '10100', '5100'], why: '50 pairs that each make 101: 50 × 101 = 5050.' },
   { lv: 'w', q: 'Coordinates (x, y) are called Cartesian after which mathematician?', a: 'René Descartes', w: ['Blaise Pascal', 'Pierre de Fermat', 'Isaac Newton'], why: 'Descartes published the idea in 1637.' },
   { lv: 'c', q: 'Who first wrote the letter e for 2.718…?', a: 'Leonhard Euler', w: ['John Napier', 'Isaac Newton', 'Jacob Bernoulli'], why: 'Euler started using e for it around 1730.' },
   { lv: 'c', q: 'Who first used the symbol π for the circle number, in 1706?', a: 'William Jones', w: ['Leonhard Euler', 'Archimedes', 'Isaac Newton'], why: 'William Jones used it in 1706, and Euler made it popular.' },
@@ -371,7 +373,7 @@ export const FACTS = [
   { lv: 'c', q: 'The word “algebra” comes from a book by which Baghdad scholar?', a: 'al-Khwarizmi', w: ['Omar Khayyam', 'Ibn Sina', 'al-Kindi'], why: 'His book title used “al-jabr”. “Algorithm” comes from his name too.' },
   { lv: 'c', q: 'Who proved there are infinitely many primes, over 2,000 years ago?', a: 'Euclid', w: ['Pythagoras', 'Eratosthenes', 'Archimedes'], why: 'The proof is in Euclid’s Elements, Book IX.' },
   { lv: 'c', q: 'Eratosthenes made a prime number sieve and also measured…', a: 'The size of the Earth', w: ['The distance to the Moon', 'The speed of light', 'The height of the pyramids'], why: 'He compared shadows in two Egyptian cities.' },
-  { lv: 'b', q: `Archimedes trapped π between 3 ${fr(10, 71)} and which fraction?`, a: fr(22, 7), w: [fr(355, 113), fr(25, 8), fr(19, 6)], why: 'He used polygons with 96 sides. 22/7 = 3 1/7.' },
+  { lv: 'b', q: `Archimedes trapped π between this number and which fraction?${E(`3 ${fr(10, 71)}`)}`, a: fr(22, 7), w: [fr(355, 113), fr(25, 8), fr(19, 6)], why: 'He used polygons with 96 sides. 22/7 = 3 1/7.' },
   { lv: 'b', q: 'Who wrote rules for calculating with zero in the year 628?', a: 'Brahmagupta', w: ['Aryabhata', 'Bhaskara', 'Fibonacci'], why: 'Brahmagupta treated zero as a number with its own rules.' },
   { lv: 'b', q: 'Who wrote notes on Babbage’s Analytical Engine and is called the first computer programmer?', a: 'Ada Lovelace', w: ['Grace Hopper', 'Emmy Noether', 'Hypatia'], why: 'Her 1843 notes include a method to compute Bernoulli numbers.' },
   { lv: 'b', q: 'Who proved Fermat’s Last Theorem in the 1990s?', a: 'Andrew Wiles', w: ['Pierre de Fermat', 'Terence Tao', 'Grigori Perelman'], why: 'Wiles finished the proof in 1994, about 350 years after Fermat.' },

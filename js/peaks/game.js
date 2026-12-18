@@ -6,7 +6,7 @@ import { RANKS, SPOTS, COVERS, makeLevel, near, open as isOpen } from './engine.
 import { iconPic, flamePic, beanPic, cupPic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
 
 const LINES = { decaf: 'King and Ace connect, extra stock', drip: 'King and Ace connect', double: 'No wrapping from King to Ace', rage: 'No wrapping, a thin stock' };
 const WINS = ['Peaks cleared!', 'Summit of rage!', 'Mountain of beans, gone!', 'Top of the mug!'];
@@ -132,7 +132,7 @@ function restart() { if (busy) return; sfx.tap(); start(cur.d, cur.lv); }
 // Rage: Dacius makes the pile wild, so the next open card you tap fits no matter what.
 async function rage() {
   if (busy || cur.won) return;
-  if (cur.used) { toast('Dacius already played his wild card this level.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   busy = true; cur.used = true;
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));

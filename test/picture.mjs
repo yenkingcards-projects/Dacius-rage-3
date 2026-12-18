@@ -96,6 +96,8 @@ sol.forEach((v, i) => { if (v && g.cells[i] !== 1) stroke([i]); });
 await wait(800);
 ok(g.won && $('.pgrid.reveal'), 'solving colours the picture in');
 await wait(1500);
+ok(!$('.win') && $('.admire'), 'the finished picture stays on screen for a few seconds first');
+await wait(2800);
 ok($('.win') && /Plus!/.test($('.win').textContent), 'win card names the picture');
 ok(S.ducks === ducks0 + 1 && S.picture.done.plus, `ducks added (${S.ducks - ducks0}) and picture marked done`);
 const saved = JSON.parse(localStorage.getItem('dr3-save-v1'));

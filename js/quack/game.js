@@ -5,7 +5,7 @@ import { W, H, COLS, NAMES, makeLevel, adjacent, play, anyMove, shuffleBoard, ra
 import { iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, wait } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, wait, buyRage } from '../cafe.js';
 
 const LINES = { decaf: '4 colours, one order', drip: '5 colours, two orders', double: 'Two orders and latte foam', rage: '6 colours, three orders, foam' };
 const ORDERS = ['Quacktastic!', 'Order up, ducks!', 'Waddle of fame!', 'Duck yeah!', 'Bill-iant!'];
@@ -154,7 +154,7 @@ function restart() {
 // Rage: Dacius quacks every duck of the colour the order still needs most off the pond.
 async function rage() {
   if (busy || cur.won) return;
-  if (cur.used) { toast('Dacius already did his quack attack this level.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   busy = true; cur.used = true; sel = -1;
   try {
     const want = cur.goals.filter(g => g.left > 0).sort((a, b) => b.left - a.left)[0];

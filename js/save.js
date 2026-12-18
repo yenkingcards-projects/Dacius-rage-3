@@ -1,7 +1,7 @@
 // Everything she has done, kept in localStorage after every move.
 const KEY = 'dr3-save-v1';
 const fresh = () => ({
-  v: 1, ducks: 0, last: null,
+  v: 1, ducks: 0, last: null, hats: { own: [], on: null },
   settings: { sound: true, vib: true, mistakes: true, big: false },
   sudoku: { cur: null, queue: {}, stats: {}, daily: {}, streak: { last: null, n: 0 } },
   picture: { at: null, games: {}, done: {} },

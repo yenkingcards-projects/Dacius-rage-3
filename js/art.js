@@ -125,8 +125,45 @@ function crispOutline(c, col = [20, 4, 4]) {
 }
 // A champion, 64 wide x 84 tall, feet at the bottom.
 // pose: 'idle' | 'walk1' | 'walk2' | 'rage' | 'happy'
-export function heroPic(id = 'dacius', pose = 'idle') {
-  const key = `hero:${id}:${pose}`;
+// Dacius's hats from the Duck Shop. main.js says which one he wears; only Dacius wears one.
+export const HATS = [
+  { id: 'shades', name: 'Cool shades', cost: 8 },
+  { id: 'beanie', name: 'Cozy beanie', cost: 10 },
+  { id: 'cap', name: 'Barista cap', cost: 12 },
+  { id: 'party', name: 'Party hat', cost: 15 },
+  { id: 'mug', name: 'Mug hat', cost: 20 },
+  { id: 'crown', name: 'Gold crown', cost: 30 },
+];
+let HAT = null;
+export function setHat(h) { HAT = HATS.some(x => x.id === h) ? h : null; }
+export const wornHat = () => HAT;
+function drawHat(g, h) { // head centred x=16, hair top at y 0; keep the top at y -2 or lower
+  if (h === 'shades') {
+    PX(g, 10, 8.4, 5, 2.6, '#111'); PX(g, 17, 8.4, 5, 2.6, '#111'); PX(g, 15, 8.8, 2, 1, '#111'); PX(g, 9, 8.6, 1, 1, '#111'); PX(g, 22, 8.6, 1, 1, '#111');
+    PX(g, 11, 8.8, 1.5, 1, '#7ad0ff'); PX(g, 18, 8.8, 1.5, 1, '#7ad0ff');
+  } else if (h === 'beanie') {
+    PX(g, 8, 1, 16, 4, '#d8402a'); EL(g, 16, 1.5, 7.6, 3.4, '#d8402a'); PX(g, 12, -1, 2, 2, '#f06a4a');
+    PX(g, 7.5, 4, 17, 2.2, '#f6e6c8'); for (let x = 9; x < 24; x += 3) PX(g, x, 4, 1, 2.2, '#d8c49a');
+    EL(g, 16, -1.2, 2, 1.4, '#fff7e8');
+  } else if (h === 'cap') {
+    PX(g, 8, 2.5, 16, 3, '#2a6ad0'); EL(g, 16, 2.6, 7.8, 3.6, '#2a6ad0'); PX(g, 18, 4.6, 9, 1.6, '#16449a');
+    EL(g, 13, 2.6, 1.5, 1.1, '#f6c94a'); PX(g, 12.5, 2.5, 1, .4, '#8a5418'); PX(g, 15.5, -1.2, 1, 1, '#ffe08a');
+  } else if (h === 'party') {
+    PG(g, [10, 4, 16, -1.5, 22, 4], '#ff6ab0'); PG(g, [12.6, 1.6, 14, .2, 18, .2, 19.4, 1.6], '#ffe23a');
+    PX(g, 10.5, 3, 11, 1, '#fff'); PX(g, 13, 2.4, 1, 1, '#7ad0ff'); PX(g, 18, 2.4, 1, 1, '#7ad0ff'); EL(g, 16, -1.6, 1.4, 1.1, '#7ad0ff');
+  } else if (h === 'mug') {
+    PX(g, 11, -1, 9, 5, '#fff1d6'); PX(g, 11.6, -1, 7.8, 1.2, '#4a2614'); PX(g, 13, -1, 3, .6, '#c98c52');
+    PX(g, 20, 0, 2.5, 1, '#fff1d6'); PX(g, 21.5, 0, 1, 3, '#fff1d6'); PX(g, 20, 2.4, 2.5, 1, '#fff1d6'); PX(g, 11, 3.2, 9, .8, '#d8c09a');
+    PX(g, 13, 1, 1, 1.4, '#e8603a'); PX(g, 15, .6, 1, 1.8, '#e8603a');
+  } else if (h === 'crown') {
+    PG(g, [10, 3, 10, -1, 12.5, 1, 16, -2, 19.5, 1, 22, -1, 22, 3], '#f2c03a'); PX(g, 15, 0, 2, 1.4, '#3ad0f0'); PX(g, 10.5, 2, 11, .9, '#ffe08a');
+    PX(g, 11, .4, 1, 1, '#e8402a'); PX(g, 20, .4, 1, 1, '#3aa030');
+  }
+}
+
+export function heroPic(id = 'dacius', pose = 'idle', hatArg) {
+  const hat = id === 'dacius' ? (hatArg === undefined ? HAT : hatArg) : null;
+  const key = `hero:${id}:${pose}${hat ? ':' + hat : ''}`;
   if (cache.has(key)) return cache.get(key);
   const K = HEROES[id] || HEROES.dacius, P = mk(34, 40), g = P.getContext('2d', { willReadFrequently: true });
   const rage = pose === 'rage', happy = pose === 'happy', f = pose === 'walk1' ? 1 : pose === 'walk2' ? 2 : 0;
@@ -135,6 +172,7 @@ export function heroPic(id = 'dacius', pose = 'idle') {
   champLegs(g, K, f);
   champBody(g, K, rage || happy ? 'up' : 'down');
   champHead(g, K, rage ? 'angry' : happy ? 'smile' : 'calm');
+  if (hat) drawHat(g, hat);
   crispOutline(P);
   // scale up 4x, crisp, feet on the bottom edge of the 64x84 picture (drawn at 2x like the rest)
   const c = mk(128, 168), o = c.getContext('2d');

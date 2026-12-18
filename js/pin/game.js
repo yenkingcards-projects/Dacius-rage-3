@@ -5,8 +5,8 @@ import { S, save } from '../save.js';
 import { LEVELS, NEED, load, pull, tick, result, raccoons, rageCool, isPin, settled } from './engine.js';
 import { iconPic, flamePic, kingPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
-import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick } from '../cafe.js';
+import { toast, fit } from '../ui.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
 
 const LINES = { decaf: 'The king wants half the gold', drip: 'The king wants most of the gold', double: 'Three quarters of the gold', rage: 'Nearly every gold bean' };
 const IDLE = ['Help! My royal tub has NO gold in it!', 'Is it hot in here? It feels hot. Save me!', 'A king should not have to wait like this!', 'Somebody pull something! Anything! Wait, not that!'];
@@ -42,7 +42,7 @@ function build() {
   root.innerHTML = `
   <div class="scr pin">
     ${levelHead('Pin Panic', cur.d, cur.lv)}
-    <div class="goal"><span><small>${st.name}</small><b class="pg">0 / ${st.need} gold</b></span><em><b class="pp">0</b><small>pins</small></em></div>
+    <div class="goal"><span>${fit(st.name, 'small')}<b class="pg">0 / ${st.need} gold</b></span><em><b class="pp">0</b><small>pins</small></em></div>
     <div class="pstage pinstage"><div class="pinbox" style="aspect-ratio:${st.w} / ${st.h};--h:${st.h}"><canvas class="pinc" width="${st.w * 32}" height="${st.h * 32}"></canvas><img class="king" alt="" draggable="false"><div class="kbub"></div></div>${actorHtml}</div>
     <p class="tip">Tap a pin to pull it. Order matters!</p>
     <div class="tools t2">
@@ -177,7 +177,7 @@ function lose(title, line) {
 // Rage: Dacius scares off every raccoon and blows all the hot coffee into cool foam.
 async function rage() {
   if (busy || ended) return;
-  if (cur.used) { toast('Dacius already calmed everyone down this level.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   busy = true; cur.used = true;
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));

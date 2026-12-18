@@ -4,8 +4,8 @@ import { S, save } from '../save.js';
 import { makeLevel, cfg, leftOf, rageColour } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
-import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, levelHead, levelMenu, pick, wait } from '../cafe.js';
+import { toast, fit as fitLabel } from '../ui.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, levelHead, levelMenu, pick, wait, admire, buyRage } from '../cafe.js';
 
 const LINES = { decaf: 'The squares you need glow, and a hint of colour', drip: 'The squares you need glow', double: 'Numbers only, 2 slips for the bonus bean', rage: 'Numbers only, no slips for the bonus bean' };
 const WINS = ['Dazzling!', 'Sparkle rage!', 'Shiny and done!', 'Bedazzled!'];
@@ -35,7 +35,7 @@ function build() {
   root.innerHTML = `
   <div class="scr sparkle${C.tint ? ' tint' : ''}">
     ${levelHead('Picture Rage Sparkle', cur.d, cur.lv)}
-    <div class="goal"><span><small>Picture</small><b>${L.name}</b></span><em><b class="sl">0</b><small>gems left</small></em></div>
+    <div class="goal"><span><small>Picture</small>${fitLabel(L.name)}</span><em><b class="sl">0</b><small>gems left</small></em></div>
     <div class="pstage gstage"><div class="sgrid" style="--w:${L.W}"></div>${actorHtml}</div>
     <div class="tray">${L.pal.map((p, k) => `<button class="gem" data-k="${k}" style="--c:${p.color}"><i></i><b>${k + 1}</b><small>0</small></button>`).join('')}</div>
     <p class="tip">Pick a gem, then tap or drag over its number.</p>
@@ -130,7 +130,7 @@ function restart() { if (busy) return; sfx.tap(); start(cur.d, cur.lv); }
 // Rage: Dacius places every gem of the colour with the most squares left.
 async function rage() {
   if (busy || cur.won) return;
-  if (cur.used) { toast('Dacius already threw his sparkle storm this level.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   busy = true; cur.used = true;
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
@@ -149,7 +149,8 @@ async function win() {
   const { d, lv, slips } = cur;
   const ducks = finishLevel('sparkle', d, lv, beans);
   el.grid.classList.add('shine'); sfx.win();
-  await wait(1200);
+  await wait(300);
+  await admire(root.querySelector('.scr'));
   if (!el.grid.isConnected) return;
   winCard(root, { title: pick(WINS), line: slips ? `${slips} slip${slips === 1 ? '' : 's'}` : 'Not a single slip', beans, ducks, next: () => start(d, lv + 1), home: () => goHome() });
 }

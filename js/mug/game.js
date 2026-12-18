@@ -5,8 +5,8 @@ import { S, save } from '../save.js';
 import { N, makeLevel, fresh, score, carve, rageTrim, beansFor } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
-import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick } from '../cafe.js';
+import { toast, fit } from '../ui.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
 
 const VW = 360, VH = 420, CX = 180, TOP = 70, BOT = 340, RP = 130, ROW = (BOT - TOP) / N;
 const LINES = { decaf: 'Simple shapes, a wide rib', drip: 'A curve or two', double: 'Waists and bellies', rage: 'Fancy shapes, a thin rib' };
@@ -43,7 +43,7 @@ function build() {
   root.innerHTML = `
   <div class="scr mug">
     ${levelHead('Mug Shot', cur.d, cur.lv)}
-    <div class="goal"><span><small>Order slip</small><b>${L.name}</b></span><em><b class="mm">0%</b><small>match</small></em></div>
+    <div class="goal"><span><small>Order slip</small>${fit(L.name)}</span><em><b class="mm">0%</b><small>match</small></em></div>
     <div class="pstage mstage"><canvas class="wheel" width="${VW * 2}" height="${VH * 2}"></canvas>${actorHtml}</div>
     <p class="tip">Drag along the clay to carve it to the dotted line.</p>
     <div class="tools t3">
@@ -173,7 +173,7 @@ function restart() { if (busy) return; sfx.tap(); start(cur.d, cur.lv); }
 // Rage: Dacius grabs the rib and trims the extra clay most of the way to the slip.
 async function rage() {
   if (busy || cur.won || fired) return;
-  if (cur.used) { toast('Dacius already helped with this one.'); return; }
+  if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   busy = true; cur.used = true;
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
