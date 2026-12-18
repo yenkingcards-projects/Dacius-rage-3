@@ -193,6 +193,7 @@ const ICONS = {
   cross: g => { line(g, [[7, 7], [21, 21]], IC, 4); line(g, [[21, 7], [7, 21]], IC, 4); },
   restart: g => { g.beginPath(); g.arc(14, 15, 8, Math.PI * .1, Math.PI * 1.75); g.strokeStyle = IC; g.lineWidth = 3.4; g.stroke(); g.beginPath(); g.moveTo(24, 4); g.lineTo(24, 13); g.lineTo(15, 11); g.closePath(); g.fillStyle = IC; g.fill(); },
   cup: g => { g.beginPath(); g.arc(20, 15, 4.5, -Math.PI / 2, Math.PI / 2); g.strokeStyle = IC; g.lineWidth = 3; g.stroke(); rrect(g, 5, 8, 15, 15, [2, 2, 6, 6], IC, null); line(g, [[9, 6], [10, 3]], IC, 2); line(g, [[14, 6], [15, 3]], IC, 2); },
+  bulb: g => { circ(g, 14, 11, 8, '#ffd84a', null); g.fillStyle = '#ffd84a'; g.fillRect(10, 14, 8, 5); rrect(g, 9.5, 19, 9, 3, 1, IC, null); rrect(g, 11, 23, 6, 2.6, 1, IC, null); circ(g, 11, 9, 2.4, '#fff6c8', null); },
   grid: g => { for (const x of [4, 15]) for (const y of [4, 15]) rrect(g, x, y, 9, 9, 2, IC, null); },
 };
 export function iconPic(name, size = 28) {

@@ -3,7 +3,7 @@
 import { buzz, tone } from './audio.js';
 
 // Tests shorten the window; players get about two and a half seconds.
-export const RAGE = { ms: 2400, need: 9 };
+export const RAGE = { ms: 2600, need: 5 };
 
 const WORDS = ['Grumpy...', 'Grumpy...', 'Cranky!', 'Fuming!', 'BOILING!', 'FULL RAGE!'];
 

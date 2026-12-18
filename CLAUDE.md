@@ -21,7 +21,7 @@ like these more than her other phone games.
 - `node test/sudoku.mjs 150` puzzle maker: unique solution, levels, hints
 - `node test/ui.mjs` full play-through in jsdom
 - `node test/picture.mjs` every picture solves by line logic, plus a Picture Rage play-through
-- `node test/brain.mjs` 9000 Brain Rage questions checked for clean text and right answers + play-through with Rage and scratch paper
+- `node test/brain.mjs` 9000 Brain Rage questions checked for clean text and right answers, answer spread (no answer over 9%) and no repeats in a round, a hint for every topic + play-through with Rage, hints, scratch paper scrolling and the weekly fake-out timer
 - `node test/merge.mjs` Golden Grind, Sugar Cube Smash, Screw Loose: level checks + play-through (test/dom.mjs is the shared headless page)
 - `node test/arcade.mjs` Quackdown, Brick Rage, Pin Panic: engine checks (every Pin Panic level solved by its own order, and has a losing order) + play-through
 - `node test/road.mjs` Drive-Thru Rage, Rage Peaks, Hold Your Rage, Mug Shot: every lot, deal, hill run and order checked + play-through
@@ -46,7 +46,7 @@ like these more than her other phone games.
 - js/picture/game.js: Picture Rage screen, drag fill/cross, Rage, album, colour reveal
 - js/cafe.js: shared coffee-game kit: difficulties (Decaf, Drip, Double Shot, Full Rage), beans, ducks, win card
 - js/pour/engine.js, js/pour/game.js: Pour Decisions (coffee sort): seeded levels, solver, mugs screen
-- js/brain/engine.js, js/brain/game.js: Brain Rage (math): 5 decks (Numbers, Algebra, Trig, Calculus, Math History) x 3 levels, 10-question rounds (first 2 one level easier), keypad or 4 choices, SVG figures, scratch paper
+- js/brain/engine.js, js/brain/game.js, js/brain/hints.js: Brain Rage (math): 5 decks (Numbers, Algebra, Trig, Calculus, Math History) x 3 levels, 10-question rounds (first 2 one level easier), keypad or 4 choices, SVG figures, scratch paper
 - js/grind/: Golden Grind (merge 2 coffee cups up a tier, grinder drops new cups, burnt beans block spots until a merge next to them)
 - js/cube/: Sugar Cube Smash (block out on 8x8, drag or tap-tap pieces, clear N lines)
 - js/screw/: Screw Loose (panels held by coloured screws, mugs of 3, tray; every level is checked by replaying the order it was built from). Gravity: a panel on its last screw swings like a pendulum and stops covering what's under it; with no screws left it falls off. Screw buttons use class `.bolt` (`.sw` is the settings switch).
@@ -84,13 +84,17 @@ Sweeps every Bean off the counter (Grounds if there are no Beans). When the coun
 
 ## Brain Rage Rage (2 per round)
 On a 4-choice question it knocks out 2 wrong answers. On a keypad question it opens the scratch paper and writes the first step in red. Beans: 1, 2 at 7 right, 3 at 9 right; 3 beans = +1 duck.
+- Hint (math decks only, not Math History): costs 1 duck (HINT_COST) and shows that topic's formula card (hints.js: unit circle, SOHCAHTOA triangle, derivative and integral rules, quadratic formula...). Once bought it is free for the rest of the round (cur.hints). Every engine topic must map to a hint (test checks).
+- Scratch paper: a tall page (PAPER, about 3 screens) in a scrolling window. One finger or pencil writes; two fingers or the rail on the right scroll. Opening it adds .scratching: the question card moves to the top, smaller, and the paper fills the rest.
+- Variety: makeRound never repeats a question or an answer in a round and avoids the same kind of question twice in 3. Trig deck has SOHCAHTOA, special triangles, Pythagoras, trig values/unit circle, sine graphs, triangle angles, triangle area, identities, distance, radians.
+- Fake-out timer: once a week (weekKey, Monday start; S.brain.prank), the first time she sits on a Calculus question for BRAIN.prankMs (2 min) a shaking timer pops up, Dacius runs in ("Quick, hurry, do the maths!"), blows it up, then says "JK, there is no timer." Answering still works during it; Rage waits.
 
 ## Golden Grind / Sugar Cube Smash / Screw Loose Rage (once per level)
 Golden touch: the biggest cup goes up one tier. Sugar smash: the most crowded 3x3 is cleared. Screw Loose: 2 more tray spots. Quackdown: clears every duck of the colour the order needs most. Brick Rage: fireball bean for 6 s (brings one bean back if you ran out). Pin Panic: scares raccoons off and cools all coffee into foam. Drive-Thru: tows the car that frees the most others (+2 moves if out). Rage Peaks: the pile goes wild, the next open card fits. Hold Your Rage: rocket boost, and +8 s if the coffee went cold. Mug Shot: trims extra clay 60% of the way to the slip (no third bean). Picture Rage Sparkle: fills every gem of the colour with the most squares left.
 New cafe games plug into main.js CAFE (open, has, info) and use cafe.js levelHead, levelMenu, loseCard.
 
 ## Rage charge (every Rage in every game)
-When Dacius storms in, a meter pops up: tap fast to fill it before time runs out (RAGE.ms, RAGE.need taps). No taps still gives the normal Rage. FULL RAGE adds a bonus on top: Rage Doku and Picture Rage refund the charge (Rage Doku also stomps every wrong number, or shows only the right guess); Pour 2 to-go cups; 2048 also sweeps the next tier; Golden Grind 2 cups up; Sugar Cube 2 patches; Screw Loose 3 spots; Quackdown 2 colours; Brick Rage 10 s fire + 2 extra beans; Pin Panic gives Rage back; Drive-Thru tows 2 cars; Rage Peaks 2 wild cards; Hold Your Rage bigger boost + 12 s; Mug Shot trims twice; Sparkle 2 colours; Brain Rage refunds the charge.
+When Dacius storms in, a meter pops up: tap fast to fill it before time runs out (RAGE.ms, RAGE.need taps; Ben asked for fewer taps, so it is 5). No taps still gives the normal Rage. FULL RAGE adds a bonus on top: Rage Doku and Picture Rage refund the charge (Rage Doku also stomps every wrong number, or shows only the right guess); Pour 2 to-go cups; 2048 also sweeps the next tier; Golden Grind 2 cups up; Sugar Cube 2 patches; Screw Loose 3 spots; Quackdown 2 colours; Brick Rage 10 s fire + 2 extra beans; Pin Panic gives Rage back; Drive-Thru tows 2 cars; Rage Peaks 2 wild cards; Hold Your Rage bigger boost + 12 s; Mug Shot trims twice; Sparkle 2 colours; Brain Rage refunds the charge.
 
 ## Look and motion
 Every playable piece must stand out on a phone in daylight: light pieces on dark, dark on light, or a cream ring (--ring) around them. test/contrast.mjs checks it; add new palettes as an exported PAL and a check there.

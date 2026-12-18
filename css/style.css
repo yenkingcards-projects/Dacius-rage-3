@@ -253,13 +253,13 @@ img { display: block; }
 .qdots i { width: 12px; height: 12px; border-radius: 50%; background: rgba(0,0,0,.35); border: 2px solid var(--ink); }
 .qdots i.ok { background: #6ad050; } .qdots i.no { background: var(--red); } .qdots i.now { background: #ffe27a; transform: scale(1.25); }
 .bstage { align-content: center; }
-.qcard { width: min(96vw, 520px); padding: 14px 16px 12px; border-radius: 18px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink);
+.qcard { position: relative; width: min(96vw, 520px); padding: 14px 16px 12px; border-radius: 18px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink);
   box-shadow: 0 5px 0 rgba(0,0,0,.35); text-align: center; background-image: repeating-linear-gradient(transparent 0 27px, #e6d4b4 27px 28px); }
 .qcard .topic { display: block; font-size: 12px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: var(--red); }
 .qq { margin-top: 6px; font-size: 22px; font-weight: 800; line-height: 1.35; }
 .qq sup, .ch sup { font-size: .65em; } .qq sub, .ch sub { font-size: .65em; }
 .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .85em; line-height: 1.1; margin: 0 2px; }
-.fr > span:first-child { border-bottom: 2px solid currentColor; padding: 0 3px; }
+.fr > :first-child { border-bottom: 2px solid currentColor; padding: 0 3px; }
 .ov { text-decoration: overline; }
 .fig:empty { display: none; }
 .fig { margin-top: 6px; }
@@ -299,8 +299,49 @@ img { display: block; }
   background: var(--paper2); border: 2.5px solid var(--ink); display: grid; place-items: center; }
 .sb.on { background: #ffe27a; }
 .sbar .sb:nth-child(3) { margin-left: auto; }
-.scratch canvas { flex: 1; width: 100%; min-height: 0; touch-action: none; display: block;
+.swrap { position: relative; flex: 1; min-height: 0; }
+.spaper { position: absolute; inset: 0 32px 0 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.spaper::-webkit-scrollbar { display: none; }
+.spaper canvas { display: block; width: 100%; height: 1500px; touch-action: none;
   background-image: repeating-linear-gradient(transparent 0 27px, #e6d4b4 27px 28px); }
+.srail { position: absolute; top: 6px; bottom: 6px; right: 5px; width: 22px; border-radius: 11px; background: #e8d6b4; border: 2px solid var(--ink); touch-action: none; }
+.srail b { position: absolute; left: 2px; right: 2px; top: 0; height: 30%; min-height: 26px; border-radius: 8px; background: #4a2e1a;
+  background-image: repeating-linear-gradient(transparent 0 5px, rgba(255,248,236,.55) 5px 7px); background-size: 60% 22px; background-position: center; background-repeat: no-repeat; }
+/* Scratch paper open: the question slides to the top, smaller, and the paper takes the rest. */
+.scr.brain.scratching .bstage { flex: 0 0 auto; margin: 4px 0 0; }
+.scr.brain.scratching .qcard { padding: 8px 12px 8px; }
+.scr.brain.scratching .qq { font-size: 18px; margin-top: 2px; }
+.scr.brain.scratching .figsvg { max-height: 15dvh; }
+/* Formula hint */
+.tb .cost { position: absolute; top: 5px; right: 7px; display: flex; align-items: center; gap: 1px; padding: 1px 5px 1px 2px; border-radius: 9px;
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); font: 900 12px system-ui, sans-serif; font-style: normal; }
+.tb.hint { background: linear-gradient(#f6c94a, #d8941a); color: var(--ink); text-shadow: none; }
+.tb.hint.got .cost { display: none; }
+.tb.hint.none { filter: grayscale(.8) brightness(.8); }
+.hintask { margin: 4px 2px 10px; color: #f3e6cc; font-size: 15px; } .hintask.small { margin-top: 8px; font-size: 13px; text-align: center; }
+.hint { margin: 2px 0 10px; padding: 12px 14px; border-radius: 16px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); }
+.hint h3 { margin: 0 0 6px; font-size: 19px; color: var(--red); }
+.hfig { display: block; width: 100%; max-width: 300px; margin: 0 auto 6px; height: auto; }
+.hfig.uc { max-width: 330px; }
+.hfig .tri { fill: #ffe9b8; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; } .hfig .thin { fill: none; stroke: var(--ink); stroke-width: 2; }
+.hfig text { fill: var(--ink); font: 800 13px system-ui, sans-serif; } .hfig text.ang { fill: var(--blue); font-size: 15px; }
+.hfig .ring { fill: #fff2d4; stroke: var(--ink); stroke-width: 3; } .hfig .axis { stroke: #8a7660; stroke-width: 1.6; }
+.hfig .spoke { stroke: #d8c4a0; stroke-width: 1.2; } .hfig .dot { fill: var(--red); stroke: var(--ink); stroke-width: 1.5; }
+.hfig text.deg { font-size: 11px; } .hfig text.rad { font-size: 10px; fill: var(--blue); } .hfig text.xy { font-size: 9.5px; fill: #7a2a14; } .hfig text.quad { font-size: 14px; fill: #b8a080; }
+.hbody { display: grid; gap: 6px; }
+.hrow { padding: 6px 8px; border-radius: 10px; background: var(--paper2); line-height: 1.35; }
+.hrow b { display: block; font-size: 17px; } .hrow span { display: block; font-size: 13px; font-weight: 700; color: #5a4232; }
+.hrow sup { font-size: .65em; }
+/* The weekly fake-out timer */
+.ftimer { position: absolute; top: -16px; left: 10px; z-index: 3; padding: 3px 10px; border-radius: 12px; background: var(--red); color: var(--paper);
+  border: 3px solid var(--ink); box-shadow: 0 3px 0 rgba(0,0,0,.35); font: 900 22px system-ui, sans-serif; animation: tshake .3s infinite; }
+.ftimer.panic { animation-duration: .13s; background: #c0201a; }
+.ftimer.boom { animation: tboom .55s forwards; }
+.ftimer .shard { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 2px; background: var(--gold);
+  border: 2px solid var(--ink); animation: shard .6s ease-out forwards; }
+@keyframes tshake { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: -3px 1px; rotate: -5deg; } 75% { translate: 3px -1px; rotate: 5deg; } }
+@keyframes tboom { 0% { scale: 1; } 30% { scale: 1.7; } 100% { scale: 2.3; opacity: 0; } }
+@keyframes shard { from { rotate: var(--a); translate: 0 0; } to { rotate: var(--a); translate: 0 -80px; opacity: 0; } }
 @media (max-height: 700px) { .qq { font-size: 19px; } .ch { min-height: 50px; font-size: 17px; } .brain .k { height: 44px; } }
 
 /* ---- Golden Grind ---- */

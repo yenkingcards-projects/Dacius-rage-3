@@ -36,14 +36,20 @@ export function diffSheet(title, game, lines, onPick) {
 }
 
 // Dacius storms on at (tx, ty) inside the stage and says his line, then leaves.
-export async function stormIn(el, tx, ty, line) {
+// Dacius runs in from the right edge and stops at (tx, ty).
+export async function walkIn(el, tx, ty) {
   const a = el.actor, sw = el.stage.getBoundingClientRect().width || 360;
   a.classList.remove('hidden', 'leave');
   a.style.transition = 'none'; a.style.transform = `translate(${sw + 10}px, ${ty}px)`; a.offsetWidth;
   a.style.transition = 'transform .6s cubic-bezier(.3,.7,.4,1)'; a.style.transform = `translate(${tx}px, ${ty}px)`;
   let f = 0; const step = setInterval(() => { el.dac.src = heroPic('dacius', f++ % 2 ? 'walk1' : 'walk2'); }, 110);
-  el.say.classList.remove('show'); sfx.grr();
+  el.say.classList.remove('show');
   await wait(620); clearInterval(step);
+}
+export async function stormIn(el, tx, ty, line) {
+  const sw = el.stage.getBoundingClientRect().width || 360;
+  sfx.grr();
+  await walkIn(el, tx, ty);
   el.dac.src = heroPic('dacius', 'rage');
   // tap tap tap: wind him up for a FULL RAGE
   const r = await charge(el.stage, el.dac);

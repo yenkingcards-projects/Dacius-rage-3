@@ -158,6 +158,10 @@ let m0 = cur.moves, n0 = cur.grid.filter(Boolean).length;
 swipe(-120, 4); await wait(250);
 ok(cur.moves === m0 + 1 && cur.grid[0] && cur.grid[4] && cur.grid[12] && cur.grid.filter(Boolean).length === n0 + 1, 'a left swipe slides every coffee to the left wall and adds one new coffee');
 ok(spots() === want() && $$('.st:not(.gone)').length === cur.grid.filter(Boolean).length, 'every tile sits where the board says after the swipe');
+// every coffee against the left wall (the new coffee can land anywhere), so a left swipe moves nothing
+cur.grid = new Array(16).fill(null);
+cur.grid[0] = { id: 7101, t: 2 }; cur.grid[4] = { id: 7102, t: 3 }; cur.grid[8] = { id: 7103, t: 2 }; cur.grid[12] = { id: 7104, t: 4 };
+w.__dr3.openShot(); await wait(50);
 m0 = cur.moves; n0 = cur.grid.filter(Boolean).length;
 const g0 = JSON.stringify(cur.grid);
 swipe(-120, 0); await wait(200);

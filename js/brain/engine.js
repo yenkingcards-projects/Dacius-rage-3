@@ -58,7 +58,7 @@ function prime(lv, r) {
   const p = pk(r, ps), wrong = [];
   while (wrong.length < 3) { const c = pk(r, cs); if (!wrong.includes(c)) wrong.push(c); }
   const c0 = wrong[0], f = smallFactor(c0);
-  return { topic: 'Primes', q: 'Which one is prime?', ...mc(r, p, wrong), meta: { p },
+  return { topic: 'Primes', q: pk(r, ['Which one is prime?', 'Only one of these is prime. Which one?', 'Spot the prime number.']), ...mc(r, p, wrong), meta: { p },
     why: `${p} has no factors but 1 and itself. ${c0} = ${f} × ${c0 / f}.`, step: 'Try dividing each one by 3, 7, 11 and 13.' };
 }
 function sqroot(lv, r) {
@@ -150,35 +150,106 @@ function vertex(lv, r) {
 }
 
 // ---- Triangles and trig ----
-const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 40, 41], [12, 35, 37]];
+const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 40, 41], [12, 35, 37], [11, 60, 61]];
+// a right triangle from a Pythagorean triple, scaled; legs come in either order
+function rightTri(r, pool, kMax) {
+  const [p, q, h] = pk(r, pool), k = ri(r, 1, kMax), swap = r() < .5;
+  return swap ? [q * k, p * k, h * k] : [p * k, q * k, h * k];
+}
+function sideLabels(know, want) { const L = { opposite: '', adjacent: '', hypotenuse: '' }; L[know[0]] = know[1]; L[want[0]] = 'x'; return { v: L.opposite, h: L.adjacent, hyp: L.hypotenuse }; }
+const RATIO = { sin: 'opposite ÷ hypotenuse', cos: 'adjacent ÷ hypotenuse', tan: 'opposite ÷ adjacent' };
 function soh(lv, r) {
   if (lv === 'w') {
-    const [o, a, h] = pk(r, [[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13], [8, 15, 17]]), fn = pk(r, ['sin', 'cos', 'tan']);
+    // fractions are shown in lowest terms, so the triple itself (not scaled) keeps the sides readable
+    const [o, a, h] = rightTri(r, TRIPLES.slice(0, 5), 1), fn = pk(r, ['sin', 'cos', 'tan']);
     const R = { sin: fr(o, h), cos: fr(a, h), tan: fr(o, a) };
-    return { topic: 'SOHCAHTOA', q: `${fn} A = ?`, fig: { kind: 'tri', v: o, h: a, hyp: h, ang: 'A' }, ...mc(r, R[fn], [R.sin, R.cos, R.tan, fr(h, o), fr(h, a)]),
-      why: `SOH CAH TOA: ${fn} = ${{ sin: 'opposite ÷ hypotenuse', cos: 'adjacent ÷ hypotenuse', tan: 'opposite ÷ adjacent' }[fn]}`, step: 'Opposite is across from A. Hypotenuse is the long side.' };
+    return { topic: 'SOHCAHTOA', q: `${fn} A = ?`, fig: { kind: 'tri', v: o, h: a, hyp: h, ang: 'A' }, ...mc(r, R[fn], [R.sin, R.cos, R.tan, fr(h, o), fr(h, a), fr(a, o)]),
+      why: `SOH CAH TOA: ${fn} = ${RATIO[fn]} = ${R[fn]}`, step: 'Opposite is across from A. Hypotenuse is the long side.' };
   }
   if (lv === 'c') {
-    const H = 2 * ri(r, 2, 10), half = H / 2, askOpp = r() < .5;
+    if (r() < .5) {
+      // use a ratio to find a side: sin A = 3/5 and the hypotenuse is 20, so the opposite side is 12
+      const [o, a, h] = rightTri(r, TRIPLES.slice(0, 4), 1), k = ri(r, 2, 6), fn = pk(r, ['sin', 'cos', 'tan']);
+      const know = fn === 'tan' ? ['adjacent', a * k] : ['hypotenuse', h * k], want = fn === 'cos' ? ['adjacent', a * k] : ['opposite', o * k];
+      const R = { sin: fr(o, h), cos: fr(a, h), tan: fr(o, a) }[fn];
+      return { topic: 'SOHCAHTOA', q: `${fn} A = ${R} and the ${know[0]} is ${know[1]}. How long is the ${want[0]}?`, key: true, a: want[1],
+        fig: { kind: 'tri', ...sideLabels(know, want), ang: 'A' },
+        why: `${fn} = ${RATIO[fn]}, so the ${want[0]} is ${know[1]} × ${R} = ${want[1]}`, step: `${want[0]} = ${know[0]} × ${R}` };
+    }
+    const kind = pk(r, ['30', '30', '45']);
+    if (kind === '45') {
+      const leg = ri(r, 2, 12);
+      return { topic: 'Special triangles', q: `Angle A is 45° and one leg is ${leg}. How long is the hypotenuse?`, fig: { kind: 'tri', v: leg, h: '', hyp: 'x', ang: '45°' },
+        ...mc(r, `${leg}${rt(2)}`, [`${leg * 2}`, `${leg}${rt(3)}`, `${2 * leg}${rt(2)}`, String(leg)]), why: `A 45-45-90 triangle has sides 1, 1, √2. So x = ${leg}√2.`, step: 'In a 45-45-90 triangle the hypotenuse is a leg × √2.' };
+    }
+    const H = 2 * ri(r, 2, 12), half = H / 2, askOpp = r() < .5;
     const ans = askOpp ? String(half) : `${half}${rt(3)}`;
     return { topic: 'Special triangles', q: `The hypotenuse is ${H} and angle A is 30°. Find the side marked x.`, fig: { kind: 'tri', v: askOpp ? 'x' : '', h: askOpp ? '' : 'x', hyp: H, ang: '30°' },
       ...mc(r, ans, askOpp ? [`${half}${rt(3)}`, H, `${half}${rt(2)}`] : [half, `${H}${rt(3)}`, `${half}${rt(2)}`]),
       why: askOpp ? `sin 30° = 1/2, so x = ${H} × 1/2 = ${half}` : `cos 30° = √3/2, so x = ${H} × √3/2 = ${half}√3`, step: askOpp ? 'Opposite = hypotenuse × sin 30°.' : 'Adjacent = hypotenuse × cos 30°.' };
   }
-  const k = ri(r, 1, 6), kind = pk(r, ['30', '60', '45']);
+  const k = ri(r, 2, 9), kind = pk(r, ['30', '60', '45']);
   const fig = kind === '45' ? { kind: 'tri', v: k, h: k, hyp: '', ang: 'A' } : kind === '30' ? { kind: 'tri', v: k, h: `${k}${rt(3)}`, hyp: '', ang: 'A' } : { kind: 'tri', v: `${k}${rt(3)}`, h: k, hyp: '', ang: 'A' };
   return { topic: 'Find the angle', q: 'How big is angle A?', fig, ...mc(r, kind + '°', ['30°', '45°', '60°', '90°']),
     why: kind === '45' ? 'Equal legs means tan A = 1, so A = 45°' : `tan A = ${kind === '30' ? '1/√3, so A = 30°' : '√3, so A = 60°'}`, step: 'Work out tan A = opposite ÷ adjacent.' };
 }
 function pyth(lv, r) {
-  const base = lv === 'w' ? [3, 4, 5] : lv === 'c' ? pk(r, TRIPLES.slice(0, 3)) : pk(r, TRIPLES.slice(3));
-  const k = lv === 'w' ? ri(r, 1, 4) : lv === 'c' ? ri(r, 1, 2) : 1;
-  const [a, b, c] = base.map(x => x * k), askHyp = lv === 'w' || r() < .5;
+  const [a, b, c] = lv === 'w' ? rightTri(r, TRIPLES.slice(0, 3), 4) : lv === 'c' ? rightTri(r, TRIPLES.slice(0, 5), 3) : rightTri(r, TRIPLES.slice(2), 2);
+  const askHyp = lv === 'w' ? r() < .7 : r() < .45;
   return askHyp
     ? { topic: 'Pythagorean theorem', q: `The legs are ${a} and ${b}. Find the hypotenuse.`, fig: { kind: 'tri', v: a, h: b, hyp: '?' }, key: true, a: c, meta: { a, b, c },
       why: `${a}² + ${b}² = ${a * a + b * b} = ${c}²`, step: `${a}² + ${b}² = ${a * a} + ${b * b} = ${a * a + b * b}. Now take the square root.` }
     : { topic: 'Pythagorean theorem', q: `The hypotenuse is ${c} and one leg is ${a}. Find the other leg.`, fig: { kind: 'tri', v: a, h: '?', hyp: c }, key: true, a: b, meta: { a, b, c },
       why: `${c}² − ${a}² = ${c * c - a * a} = ${b}²`, step: `${c}² − ${a}² = ${c * c} − ${a * a} = ${c * c - a * a}. Now take the square root.` };
+}
+// the angles of a triangle add up to 180°
+function angles(lv, r) {
+  if (lv === 'w') {
+    const A = ri(r, 12, 78);
+    return { topic: 'Triangle angles', q: `A right triangle has an angle of ${A}°. What is the third angle?`, fig: { kind: 'tri', v: '', h: '', hyp: '', ang: `${A}°` }, key: true, a: 90 - A,
+      why: `180° − 90° − ${A}° = ${90 - A}°`, step: 'The three angles add up to 180°, and one of them is 90°.' };
+  }
+  if (lv === 'c') {
+    let A, B; do { A = ri(r, 20, 110); B = ri(r, 15, 100); } while (A + B > 165 || A === B);
+    return { topic: 'Triangle angles', q: `A triangle has angles of ${A}° and ${B}°. What is the third angle?`, key: true, a: 180 - A - B,
+      why: `180° − ${A}° − ${B}° = ${180 - A - B}°`, step: 'The three angles add up to 180°.' };
+  }
+  const top = 2 * ri(r, 10, 70);
+  return { topic: 'Triangle angles', q: `An isosceles triangle has a top angle of ${top}°. How big is each base angle?`, key: true, a: (180 - top) / 2,
+    why: `(180° − ${top}°) ÷ 2 = ${(180 - top) / 2}°`, step: 'The two base angles are equal, and all three add up to 180°.' };
+}
+// area of a right triangle: half of base times height
+function triArea(lv, r) {
+  if (lv !== 'b') {
+    let a, b; do { a = ri(r, 2, lv === 'w' ? 12 : 20); b = ri(r, 2, lv === 'w' ? 12 : 20); } while ((a * b) % 2);
+    return { topic: 'Triangle area', q: `A right triangle has legs ${a} and ${b}. What is its area?`, fig: { kind: 'tri', v: a, h: b, hyp: '' }, key: true, a: a * b / 2,
+      why: `½ × ${a} × ${b} = ${a * b / 2}`, step: 'Area = ½ × base × height. The legs are the base and the height.' };
+  }
+  const [a, b, c] = rightTri(r, TRIPLES.slice(0, 5), 3);
+  return { topic: 'Triangle area', q: `A right triangle has a hypotenuse of ${c} and one leg of ${a}. What is its area?`, fig: { kind: 'tri', v: a, h: '?', hyp: c }, key: true, a: a * b / 2,
+    why: `The other leg is ${b} (${c}² − ${a}² = ${b}²), so the area is ½ × ${a} × ${b} = ${a * b / 2}`, step: 'Find the other leg with Pythagoras first.' };
+}
+// sin² + cos² = 1: from one ratio, find another
+function ident(lv, r) {
+  const [o, a, h] = rightTri(r, lv === 'w' ? TRIPLES.slice(0, 2) : TRIPLES.slice(0, 6), 1);
+  const give = pk(r, ['sin', 'cos']), want = give === 'sin' ? pk(r, ['cos', 'tan']) : pk(r, ['sin', 'tan']);
+  const R = { sin: fr(o, h), cos: fr(a, h), tan: fr(o, a) };
+  return { topic: 'Trig identities', q: `Angle A is acute and ${give} A = ${R[give]}. What is ${want} A?`, ...mc(r, R[want], [R.sin, R.cos, R.tan, fr(h, a), fr(a, o), fr(h, o)].filter(s => s !== R[give])),
+    why: `Draw it: the sides are ${o}, ${a} and ${h}. So ${want} A = ${RATIO[want]} = ${R[want]}.`, step: `sin² + cos² = 1. Or draw a right triangle with ${give === 'sin' ? 'opposite' : 'adjacent'} ${give === 'sin' ? o : a} and hypotenuse ${h}.` };
+}
+// distance between two points is a hidden right triangle
+function dist(lv, r) {
+  const [dx, dy, d] = rightTri(r, lv === 'b' ? TRIPLES.slice(0, 5) : TRIPLES.slice(0, 3), lv === 'w' ? 2 : 3);
+  const x1 = ri(r, -6, 6), y1 = ri(r, -6, 6), sx = r() < .5 ? 1 : -1, sy = r() < .5 ? 1 : -1, x2 = x1 + sx * dx, y2 = y1 + sy * dy;
+  return { topic: 'Distance between points', q: `How far apart are (${M(x1)}, ${M(y1)}) and (${M(x2)}, ${M(y2)})?`, key: true, a: d,
+    why: `Across ${dx}, up or down ${dy}: √(${dx}² + ${dy}²) = √${d * d} = ${d}`, step: `Find how far across (${dx}) and how far up or down (${dy}), then use Pythagoras.` };
+}
+// degrees and radians
+function radians(lv, r) {
+  const [n, dd] = pk(r, lv === 'w' ? [[1, 6], [1, 4], [1, 3], [1, 2], [1, 1], [2, 1]] : [[1, 6], [1, 4], [1, 3], [1, 2], [2, 3], [3, 4], [5, 6], [7, 6], [5, 4], [4, 3], [3, 2], [5, 3], [7, 4], [11, 6]]);
+  const deg = n * 180 / dd, ang = `${n === 1 ? '' : n}π${dd === 1 ? '' : '/' + dd}`;
+  return { topic: 'Degrees and radians', q: `${ang} radians is how many degrees?`, key: true, a: deg,
+    why: `π radians is 180°, so ${ang} = ${n} × 180° ÷ ${dd} = ${deg}°`, step: 'Swap π for 180°.' };
 }
 const TRIGV = { 0: '0', 1: fr(1, 2), 2: fr(rt(2), 2), 3: fr(rt(3), 2), 4: '1' };
 function trigName(v) { const k = [0, .5, Math.SQRT1_2, Math.sqrt(3) / 2, 1].findIndex(x => Math.abs(Math.abs(v) - x) < 1e-9); return (v < -1e-9 ? '−' : '') + TRIGV[k]; }
@@ -210,14 +281,7 @@ function sines(lv, r) {
 function limits(lv, r) {
   if (lv === 'w') { const a = ri(r, 1, 4), b = ri(r, 1, 6), v = a * a + a * b; return { topic: 'Limits', q: `lim<sub>x→${a}</sub> (x² + ${b}x) = ?`, ...mc(r, v, [v + 1, a * a + b, a + b, v - a]), why: `Plug in ${a}: ${a * a} + ${a * b} = ${v}`, step: `Nothing breaks at x = ${a}, so plug it in.` }; }
   if (lv === 'c') { const a = ri(r, 2, 9); return { topic: 'Limits', q: `lim<sub>x→${a}</sub> ${fr(`x² − ${a * a}`, `x − ${a}`)} = ?`, ...mc(r, 2 * a, [0, a, a * a, 'Does not exist']), why: `x² − ${a * a} = (x − ${a})(x + ${a}). Cancel, then plug in: ${a} + ${a} = ${2 * a}`, step: `Factor the top: (x − ${a})(x + ${a}).` }; }
-  const k = ri(r, 2, 7);
-  const L = pk(r, [
-    { q: `lim<sub>x→0</sub> ${fr(`sin(${k}x)`, 'x')}`, a: String(k), w: ['0', '1', fr(1, k)], why: `sin(${k}x)/x = ${k} × sin(${k}x)/(${k}x), and sin(u)/u → 1`, step: `Multiply top and bottom by ${k}.` },
-    { q: 'lim<sub>n→∞</sub> (1 + 1/n)<sup>n</sup>', a: 'e', w: ['1', '∞', '2'], why: 'That is how e is defined, about 2.718', step: 'This limit has a famous name.' },
-    { q: `lim<sub>x→0</sub> ${fr(sup('e', 'x') + ' − 1', 'x')}`, a: '1', w: ['0', 'e', '∞'], why: 'It is the slope of eˣ at 0, which is e⁰ = 1', step: 'This is the derivative of eˣ at x = 0.' },
-    { q: `lim<sub>x→0</sub> ${fr('1 − cos x', 'x')}`, a: '0', w: ['1', fr(1, 2), '∞'], why: '1 − cos x shrinks like x²/2, faster than x', step: 'Near 0, 1 − cos x is about x²/2.' },
-  ]);
-  return { topic: 'Famous limits', q: L.q + ' = ?', ...mc(r, L.a, L.w), why: L.why, step: L.step };
+  return limitsB(r);
 }
 function deriv(lv, r) {
   if (lv === 'w') {
@@ -226,11 +290,46 @@ function deriv(lv, r) {
       why: `f′(x) = ${a * n}${n - 1 === 1 ? 'x' : sup('x', n - 1)}, so f′(${k}) = ${v}`, step: 'Power rule: bring the power down, then lower it by 1.' };
   }
   const a = ri(r, 1, 4), f = `f(x) = x³ − ${3 * a * a === 1 ? '' : 3 * a * a}x`;
-  if (lv === 'c') return { topic: 'Max and min', q: `Where does ${f} have a local maximum?`, ...mc(r, `x = −${a}`, [`x = ${a}`, 'x = 0', `x = ${3 * a}`]),
-    why: `f′(x) = 3x² − ${3 * a * a} = 0 at x = ±${a}. f″(−${a}) is negative, so x = −${a} is the top.`, step: 'Set f′(x) = 3x² − ' + 3 * a * a + ' equal to 0.' };
-  const top = 2 * a ** 3;
-  return { topic: 'Max and min', q: `What is the largest value of ${f} on [−${2 * a}, ${a}]?`, ...mc(r, top, [-top, 0, a ** 3, 4 * a ** 3]),
-    why: `Check x = −${2 * a}, −${a}, ${a}: f = ${M(-top)}, ${top}, ${M(-top)}. The largest is ${top}.`, step: 'Check the ends of the interval and where f′(x) = 0.' };
+  if (lv === 'c') {
+    if (r() < .5) return { topic: 'Max and min', q: `Where does ${f} have a local maximum?`, ...mc(r, `x = −${a}`, [`x = ${a}`, 'x = 0', `x = ${3 * a}`]),
+      why: `f′(x) = 3x² − ${3 * a * a} = 0 at x = ±${a}. f″(−${a}) is negative, so x = −${a} is the top.`, step: 'Set f′(x) = 3x² − ' + 3 * a * a + ' equal to 0.' };
+    return { topic: 'Max and min', q: `Where does ${f} have a local minimum?`, ...mc(r, `x = ${a}`, [`x = −${a}`, 'x = 0', `x = ${3 * a}`]),
+      why: `f′(x) = 3x² − ${3 * a * a} = 0 at x = ±${a}. f″(${a}) is positive, so x = ${a} is the bottom.`, step: 'Set f′(x) = 3x² − ' + 3 * a * a + ' equal to 0.' };
+  }
+  const kind = pk(r, ['max', 'chain', 'product']);
+  if (kind === 'max') {
+    const c = nz(r, -12, 12), top = 2 * a ** 3 + c, g = `f(x) = x³ − ${3 * a * a === 1 ? '' : 3 * a * a}x${signed(c)}`;
+    return { topic: 'Max and min', q: `What is the largest value of ${g} on [−${2 * a}, ${a}]?`, key: true, a: top,
+      why: `Check x = −${2 * a}, −${a}, ${a}: f = ${M(c - 2 * a ** 3)}, ${M(top)}, ${M(c - 2 * a ** 3)}. The largest is ${M(top)}.`, step: 'Check the ends of the interval and where f′(x) = 0.' };
+  }
+  if (kind === 'chain') {
+    const p = ri(r, 1, 3), b = nz(r, -4, 4), n = ri(r, 2, 3), k = ri(r, 0, 2), v = n * p * (p * k + b) ** (n - 1);
+    return { topic: 'Chain rule', q: `f(x) = (${lin(p, b)})${sup('', n)}. What is f′(${k})?`, key: true, a: v,
+      why: `f′(x) = ${n} × ${p} × (${lin(p, b)})${n - 1 === 1 ? '' : sup('', n - 1)}. At x = ${k}: ${n} × ${p} × ${M(p * k + b)}${n - 1 === 1 ? '' : sup('', 2)} = ${M(v)}`, step: 'Chain rule: power down, lower the power by 1, then times the inside’s derivative.' };
+  }
+  const p = nz(r, -5, 5), q = nz(r, -4, 4), k = ri(r, 1, 3), v = 2 * k * (k + q) + (k * k + p);
+  return { topic: 'Product rule', q: `f(x) = (x²${signed(p)})(x${signed(q)}). What is f′(${k})?`, key: true, a: v,
+    why: `f′(x) = 2x(x${signed(q)}) + (x²${signed(p)}). At x = ${k}: ${M(2 * k * (k + q))} + ${M(k * k + p)} = ${M(v)}`, step: 'Product rule: (first)′ × second + first × (second)′.' };
+}
+function limitsB(r) {
+  const k = ri(r, 2, 7), e = ri(r, 2, 4), h = pk(r, [2, 4, 6]);
+  const L = pk(r, [
+    { q: `lim<sub>x→0</sub> ${fr(`sin(${k}x)`, 'x')}`, a: String(k), w: ['0', '1', fr(1, k)], why: `sin(${k}x)/x = ${k} × sin(${k}x)/(${k}x), and sin(u)/u → 1`, step: `Multiply top and bottom by ${k}.` },
+    { q: `lim<sub>n→∞</sub> (1 + ${fr(e, 'n')})<sup>n</sup>`, a: sup('e', e), w: ['e', '1', '∞', String(e)], why: `(1 + k/n)ⁿ heads to eᵏ, so this is ${sup('e', e)}`, step: '(1 + 1/n)ⁿ heads to e. Now the top is bigger.' },
+    { q: `lim<sub>x→0</sub> ${fr(sup('e', k + 'x') + ' − 1', 'x')}`, a: String(k), w: ['0', '1', 'e'], why: `It is the slope of ${sup('e', k + 'x')} at 0, which is ${k}`, step: `This is the derivative of ${sup('e', k + 'x')} at x = 0.` },
+    { q: `lim<sub>x→0</sub> ${fr(`1 − cos(${h}x)`, 'x²')}`, a: String(h * h / 2), w: ['0', String(h * h), String(h)], why: `1 − cos u is about u²/2, so this is (${h}x)²/2 ÷ x² = ${h * h / 2}`, step: 'Near 0, 1 − cos u is about u²/2.' },
+  ]);
+  return { topic: 'Famous limits', q: L.q + ' = ?', ...mc(r, L.a, L.w), why: L.why, step: L.step };
+}
+function integB(r) {
+  const k = ri(r, 2, 6), a = ri(r, 2, 9), n = ri(r, 1, 3), s = ri(r, 2, 6);
+  const I = pk(r, [
+    { q: `∫<sub>1</sub><sup>${n === 1 ? 'e' : sup('e', n)}</sup> ${fr(1, 'x')} dx`, fig: { kind: 'area', fn: 'inv', lo: 1, hi: Math.E ** n }, a: String(n), w: ['e', String(n + 1), '0', sup('e', n)], why: `ln x from 1 to ${n === 1 ? 'e' : 'e' + sup('', n)}: ${n} − 0 = ${n}`, step: 'The antiderivative of 1/x is ln x.' },
+    { q: `∫<sub>0</sub><sup>π</sup> ${s} sin x dx`, fig: { kind: 'area', fn: 'sin', lo: 0, hi: Math.PI }, a: String(2 * s), w: ['0', String(s), `${s}π`], why: `−${s} cos x from 0 to π: ${s} − (−${s}) = ${2 * s}`, step: 'The antiderivative of sin x is −cos x.' },
+    { q: `∫<sub>0</sub><sup>${k}</sup> (2x + 1) dx`, fig: { kind: 'area', fn: 'lin', lo: 0, hi: k }, a: String(k * k + k), w: [String(k * k), String(2 * k + 1), String(k * k + 1)], why: `x² + x from 0 to ${k} = ${k * k} + ${k} = ${k * k + k}`, step: 'The antiderivative of 2x + 1 is x² + x.' },
+    { q: `∫<sub>0</sub><sup>ln ${a}</sup> ${sup('e', 'x')} dx`, fig: { kind: 'area', fn: 'exp', lo: 0, hi: Math.log(a) }, a: String(a - 1), w: [String(a), String(a + 1), 'ln ' + a], why: `eˣ from 0 to ln ${a}: ${a} − 1 = ${a - 1}`, step: 'eˣ is its own antiderivative.' },
+  ]);
+  return { topic: 'Integrals', q: I.q + ' = ?', fig: I.fig, ...mc(r, I.a, I.w), why: I.why, step: I.step };
 }
 function integ(lv, r) {
   if (lv === 'w') {
@@ -241,14 +340,7 @@ function integ(lv, r) {
     if (r() < .5) { const k = pk(r, [3, 6]), v = k ** 3 / 3; return { topic: 'Area under a curve', q: `∫<sub>0</sub><sup>${k}</sup> x² dx = ?`, fig: { kind: 'area', fn: 'x2', lo: 0, hi: k }, ...mc(r, v, [k ** 3, k * k, 2 * k], near(r, v, 6)), why: `x³/3 from 0 to ${k} = ${k ** 3}/3 = ${v}`, step: 'The antiderivative of x² is x³/3.' }; }
     const k = ri(r, 1, 5); return { topic: 'Area under a curve', q: `∫<sub>0</sub><sup>${k}</sup> 3x² dx = ?`, fig: { kind: 'area', fn: 'x3', lo: 0, hi: k }, ...mc(r, k ** 3, [3 * k * k, k ** 3 / 3 % 1 ? k * k : k ** 3 / 3, 6 * k], near(r, k ** 3, 5)), why: `x³ from 0 to ${k} = ${k ** 3}`, step: 'The antiderivative of 3x² is x³.' };
   }
-  const k = ri(r, 2, 6), a = ri(r, 2, 9);
-  const I = pk(r, [
-    { q: `∫<sub>1</sub><sup>e</sup> ${fr(1, 'x')} dx`, fig: { kind: 'area', fn: 'inv', lo: 1, hi: Math.E }, a: '1', w: ['e', 'e − 1', '0'], why: 'ln x from 1 to e: ln e − ln 1 = 1 − 0 = 1', step: 'The antiderivative of 1/x is ln x.' },
-    { q: '∫<sub>0</sub><sup>π</sup> sin x dx', fig: { kind: 'area', fn: 'sin', lo: 0, hi: Math.PI }, a: '2', w: ['0', '1', 'π'], why: '−cos x from 0 to π: 1 − (−1) = 2', step: 'The antiderivative of sin x is −cos x.' },
-    { q: `∫<sub>0</sub><sup>${k}</sup> (2x + 1) dx`, fig: { kind: 'area', fn: 'lin', lo: 0, hi: k }, a: String(k * k + k), w: [String(k * k), String(2 * k + 1), String(k * k + 1)], why: `x² + x from 0 to ${k} = ${k * k} + ${k} = ${k * k + k}`, step: 'The antiderivative of 2x + 1 is x² + x.' },
-    { q: `∫<sub>0</sub><sup>ln ${a}</sup> ${sup('e', 'x')} dx`, fig: { kind: 'area', fn: 'exp', lo: 0, hi: Math.log(a) }, a: String(a - 1), w: [String(a), String(a + 1), 'ln ' + a], why: `eˣ from 0 to ln ${a}: ${a} − 1 = ${a - 1}`, step: 'eˣ is its own antiderivative.' },
-  ]);
-  return { topic: 'Integrals', q: I.q + ' = ?', fig: I.fig, ...mc(r, I.a, I.w), why: I.why, step: I.step };
+  return integB(r);
 }
 function diffeq(lv, r) {
   if (lv === 'w') { const c = ri(r, 1, 9); return { topic: 'Differential equations', q: `dy/dx = 2x and y(0) = ${c}. What is y?`, ...mc(r, `y = x² + ${c}`, [`y = 2x² + ${c}`, `y = 2x + ${c}`, `y = x² + ${c + 1}`]), why: `Integrate 2x to get x² + C. y(0) = ${c} makes C = ${c}.`, step: 'Integrate both sides, then use y(0) to find C.' }; }
@@ -291,7 +383,7 @@ export const FACTS = [
 export const DECKS = [
   { id: 'numbers', name: 'Numbers', line: 'Times tables, primes, GCF, roots', makers: { w: [mult, prime, sqroot, gcf], c: [mult, prime, gcf, lcd, factor, sqroot], b: [mult, prime, gcf, lcd, factor, sqroot] } },
   { id: 'algebra', name: 'Algebra', line: 'Solve for x, slopes, quadratics', makers: { w: [solveX, slope, quad, vertex], c: [solveX, slope, quad, vertex], b: [solveX, slope, quad, vertex] } },
-  { id: 'trig', name: 'Triangles and Trig', line: 'SOHCAHTOA, Pythagoras, sine', makers: { w: [soh, pyth, sines], c: [soh, pyth, sines], b: [soh, pyth, sines] } },
+  { id: 'trig', name: 'Triangles and Trig', line: 'SOHCAHTOA, Pythagoras, unit circle', makers: { w: [soh, pyth, sines, angles, triArea, radians], c: [soh, pyth, sines, angles, triArea, ident, dist, radians], b: [soh, pyth, sines, angles, triArea, ident, dist] } },
   { id: 'calc', name: 'Calculus', line: 'Limits, derivatives, integrals', makers: { w: [limits, deriv, integ, diffeq], c: [limits, deriv, integ, diffeq], b: [limits, deriv, integ, diffeq] } },
   { id: 'history', name: 'Math History', line: 'Who, when and why', makers: null },
 ];
@@ -307,14 +399,23 @@ export function makeRound(deckId, lv, r = Math.random) {
     const pool = order.flatMap(l => FACTS.filter(f => f.lv === l).sort(() => r() - .5));
     return pool.slice(0, ROUND).map(f => fact(f, r));
   }
-  let last = null;
+  // No question twice, no answer twice, and the same kind of question not back to back.
+  const seenQ = new Set(), seenA = new Set(), recent = [];
   for (let i = 0; i < ROUND; i++) {
     const L = i < 2 ? easier : lv, list = deck.makers[L];
-    let m; do m = pk(r, list); while (m === last && list.length > 1);
-    last = m; out.push({ ...m(L, r), lv: L });
+    let q, m;
+    for (let t = 0; t < 40; t++) {
+      do m = pk(r, list); while (t < 20 && (list.length > 2 ? recent.includes(m) : list.length > 1 && m === recent[recent.length - 1]));
+      q = m(L, r);
+      if (!seenQ.has(q.q) && !seenA.has(answerOf(q))) break;
+    }
+    seenQ.add(q.q); seenA.add(answerOf(q));
+    recent.push(m); if (recent.length > 2) recent.shift();
+    out.push({ ...q, lv: L });
   }
   return out;
 }
+export const answerOf = q => q.key ? String(q.a) : q.choices[q.ans];
 
 // Curves for the area pictures.
 export const FN = {

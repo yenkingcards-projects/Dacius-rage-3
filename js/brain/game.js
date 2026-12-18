@@ -1,19 +1,22 @@
 // Brain Rage: short math rounds with Queen L's decks, scratch paper one tap away,
-// and Dacius stomping out wrong answers when she taps Rage.
+// formula hints for a duck, and Dacius stomping out wrong answers when she taps Rage.
 import { S, save } from '../save.js';
 import { DECKS, LEVELS, deckById, levelById, makeRound, FN, ROUND } from './engine.js';
-import { iconPic, flamePic, beanPic, tilePic, img } from '../art.js';
+import { iconPic, flamePic, beanPic, tilePic, duckPic, heroPic, img } from '../art.js';
+import { hintFor, hintHtml, HINT_COST } from './hints.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
-import { stormIn, stormOut, actorHtml, winCard, pick, wait } from '../cafe.js';
+import { stormIn, stormOut, walkIn, flash, actorHtml, winCard, pick, wait } from '../cafe.js';
 
 const CHARGES = 2;
+// The weekly fake-out timer: after this long on a calculus question (tests shorten it).
+export const BRAIN = { prankMs: 120000 };
 const DECK_CLS = { numbers: 'chill', algebra: 'warm', trig: 'spicy', calc: 'rage', history: 'daily' };
 const SAYS_MC = ['GRR! These two are WRONG!', 'RAAAGE! Out you go, wrong answers!', 'Hmph! Not these. Pick again.'];
 const SAYS_STEP = ['GRR! Fine, here is the first step.', 'RAAAGE! Look at the paper!', 'Hmph! I wrote it down for you.'];
 const RIGHT = ['Right!', 'Nailed it!', 'Big brain!', 'Yes!'];
 
-let root = null, goHome = null, el = {}, cur = null, busy = false, typed = '', pad = null;
+let root = null, goHome = null, el = {}, cur = null, busy = false, typed = '', pad = null, prankT = null, pranking = false;
 function G() {
   if (!S.brain) S.brain = {};
   const g = S.brain;
@@ -47,12 +50,12 @@ function pickLevel(deckId) {
   sh => sh.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { sfx.tap(); closeSheet(true); start(deckId, b.dataset.lv); }));
 }
 function start(deck, lv) {
-  G().cur = { deck, lv, qs: makeRound(deck, lv), i: 0, right: 0, rage: CHARGES, picked: null, out: [] };
+  G().cur = { deck, lv, qs: makeRound(deck, lv), i: 0, right: 0, rage: CHARGES, picked: null, out: [], hints: [] };
   show();
 }
 function show() {
-  cur = G().cur; S.last = 'brain'; save();
-  busy = false; build(); drawQ();
+  cur = G().cur; cur.hints = cur.hints || []; S.last = 'brain'; save();
+  busy = false; pranking = false; build(); drawQ();
 }
 
 function build() {
@@ -70,8 +73,9 @@ function build() {
     </div>
     <div class="answer"></div>
     <div class="feedback hidden"><p></p><button class="big" data-a="next">Next</button></div>
-    <div class="tools t2">
+    <div class="tools ${deckById(cur.deck).makers ? 't3' : 't2'}">
       <button class="tb" data-a="scratch">${img(iconPic('pencil'), 26, 26)}<span>Scratch</span></button>
+      ${deckById(cur.deck).makers ? `<button class="tb hint" data-a="hint">${img(iconPic('bulb'), 26, 26)}<span>Hint</span><i class="cost">${img(duckPic(18), 16, 16)}${HINT_COST}</i></button>` : ''}
       <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips">${'<b></b>'.repeat(CHARGES)}</i></button>
     </div>
     <div class="scratch">
@@ -81,21 +85,22 @@ function build() {
         <button class="sb" data-s="clear">Clear</button>
         <button class="sb" data-s="close">Done</button>
       </div>
-      <canvas></canvas>
+      <div class="swrap"><div class="spaper"><canvas></canvas></div><div class="srail" aria-label="Scroll the paper"><b></b></div></div>
     </div>
   </div>`;
   const q = s => root.querySelector(s);
   el = { stage: q('.bstage'), card: q('.qcard'), topic: q('.topic'), qq: q('.qq'), fig: q('.fig'), answer: q('.answer'), fb: q('.feedback'), fbp: q('.feedback p'),
     dots: [...root.querySelectorAll('.qdots i')], actor: q('.actor'), dac: q('.dac'), say: q('.say'), rage: q('[data-a=rage]'), pips: [...root.querySelectorAll('.pips b')],
-    sc: q('.scratch'), cv: q('.scratch canvas') };
+    sc: q('.scratch'), cv: q('.scratch canvas'), sp: q('.spaper'), rail: q('.srail'), thumb: q('.srail b'), hint: q('[data-a=hint]'), scr: q('.scr') };
   root.querySelector('.scr').addEventListener('click', e => {
     const b = e.target.closest('[data-a],[data-c],[data-k],[data-s]'); if (!b) return;
     if (b.dataset.c !== undefined) return choose(+b.dataset.c);
     if (b.dataset.k !== undefined) return key(b.dataset.k);
     if (b.dataset.s !== undefined) return scratchTool(b.dataset.s);
     const a = b.dataset.a;
-    if (a === 'back') { save(); goHome(); }
+    if (a === 'back') { stopPrank(); save(); goHome(); }
     else if (a === 'menu') menu();
+    else if (a === 'hint') hint();
     else if (a === 'next') next();
     else if (a === 'scratch') scratch(!el.sc.classList.contains('open'));
     else if (a === 'rage') rage();
@@ -125,7 +130,9 @@ function drawQ() {
   else el.fb.classList.add('hidden');
   el.rage.classList.toggle('empty', !cur.rage);
   el.pips.forEach((p, k) => p.classList.toggle('on', k < cur.rage));
+  hintButton();
   clearPaper();
+  armPrank();
 }
 function key(k) {
   if (cur.picked !== null || busy) return;
@@ -145,7 +152,7 @@ function judge() {
   cur.done = cur.done || [];
   cur.done[cur.i] = right;
   if (right) { cur.right++; sfx.good(); } else { sfx.wrong(); buzz(40); }
-  save(); reveal(true);
+  stopPrank(); save(); reveal(true);
 }
 function reveal(fresh) {
   const q = cur.qs[cur.i], right = cur.done[cur.i];
@@ -160,6 +167,7 @@ function reveal(fresh) {
 function next() {
   if (cur.picked === null) return;
   sfx.tap();
+  stopPrank();
   scratch(false);
   cur.i++; cur.picked = null; cur.out = [];
   save();
@@ -169,7 +177,7 @@ function next() {
 
 // ---- Rage: 2 per round ----
 async function rage() {
-  if (busy) return;
+  if (busy || pranking) return;
   const q = cur.qs[cur.i];
   if (cur.picked !== null) { toast('Save Rage for the next question.'); return; }
   if (!cur.rage) { toast('Dacius is out of rage this round.'); return; }
@@ -190,36 +198,109 @@ async function rage() {
 }
 
 // ---- scratch paper ----
-let ctx = null, tool = 'pen', last = null;
+// One finger (or a pencil) writes. Two fingers drag the paper up and down, and so does the rail
+// on the right edge, so the page never moves while she is writing on it.
+let ctx = null, tool = 'pen', last = null, pend = null, pendT = null;
+const touches = new Map();
+let pan = null;
 function setupPaper() {
-  ctx = null; tool = 'pen';
-  const cv = el.cv;
-  cv.addEventListener('pointerdown', e => { if (!ctx) sizePaper(); last = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+  ctx = null; tool = 'pen'; touches.clear(); pan = null; last = null; pend = null;
+  const cv = el.cv, sp = el.sp;
+  const avgY = () => { let t = 0; for (const p of touches.values()) t += p.y; return t / touches.size; };
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (!ctx) sizePaper();
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size >= 2) {
+      // a second finger: this is a scroll, so drop the stroke that just started
+      last = null; pend = null; clearTimeout(pendT);
+      pan = { y: avgY(), top: sp.scrollTop };
+      return;
+    }
+    last = pos(e);
+    // hold the first few points back a moment, in case a second finger is on its way
+    pend = [last]; clearTimeout(pendT);
+    pendT = setTimeout(flushPend, e.pointerType === 'touch' ? 70 : 0);
+  });
   cv.addEventListener('pointermove', e => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pan) { sp.scrollTop = pan.top - (avgY() - pan.y); railSync(); return; }
     if (!last || !ctx) return;
     const p = pos(e);
-    ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
-    ctx.lineWidth = tool === 'eraser' ? 26 : 3.2;
-    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-    last = p;
+    if (pend) { pend.push(p); return; }
+    line(last, p); last = p;
   });
-  const up = () => { last = null; };
+  const up = e => {
+    touches.delete(e.pointerId);
+    if (pend && !pan) flushPend();
+    if (!touches.size) pan = null;
+    last = null;
+  };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  sp.addEventListener('scroll', railSync, { passive: true });
+  // the rail: tap or drag anywhere on it to move the paper
+  const railTo = e => {
+    const b = el.rail.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientY - b.top) / (b.height || 1)));
+    sp.scrollTop = f * (sp.scrollHeight - sp.clientHeight); railSync();
+  };
+  let railing = false;
+  el.rail.addEventListener('pointerdown', e => { e.preventDefault(); railing = true; try { el.rail.setPointerCapture(e.pointerId); } catch (_) {} railTo(e); });
+  el.rail.addEventListener('pointermove', e => { if (railing) railTo(e); });
+  const railUp = () => { railing = false; };
+  el.rail.addEventListener('pointerup', railUp); el.rail.addEventListener('pointercancel', railUp);
+}
+function flushPend() {
+  clearTimeout(pendT);
+  if (!pend) return;
+  const pts = pend; pend = null;
+  if (!ctx) return;
+  if (pts.length === 1) { line(pts[0], { x: pts[0].x + .01, y: pts[0].y }); return; }
+  for (let k = 1; k < pts.length; k++) line(pts[k - 1], pts[k]);
+}
+function line(a, b) {
+  ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+  ctx.lineWidth = tool === 'eraser' ? 26 : 3.2;
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
 }
 function pos(e) { const b = el.cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+// The paper is a tall page (about three screens) inside a window that scrolls.
+export const PAPER = { screens: 3, min: 1500, max: 2600 };
 function sizePaper() {
-  const b = el.cv.getBoundingClientRect(), w = b.width || 360, h = b.height || 280, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = el.sp.clientWidth || 340, view = el.sp.clientHeight || 300, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const h = Math.round(Math.min(PAPER.max, Math.max(PAPER.min, view * PAPER.screens)));
+  el.cv.style.height = h + 'px';
   el.cv.width = Math.round(w * dpr); el.cv.height = Math.round(h * dpr);
   ctx = el.cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2a3a8a';
+  railSync();
 }
-function clearPaper() { if (ctx) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, el.cv.width, el.cv.height); ctx.restore(); } }
+function railSync() {
+  const sp = el.sp, max = sp.scrollHeight - sp.clientHeight;
+  const vis = sp.scrollHeight ? sp.clientHeight / sp.scrollHeight : 1;
+  el.thumb.style.height = Math.max(12, vis * 100) + '%';
+  el.thumb.style.top = (max > 0 ? sp.scrollTop / max * (100 - Math.max(12, vis * 100)) : 0) + '%';
+}
+function clearPaper() {
+  if (ctx) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, el.cv.width, el.cv.height); ctx.restore(); }
+  if (el.sp) { el.sp.scrollTop = 0; railSync(); }
+}
+// Opening the paper slides the question up to the top so it stays readable, and gives the paper the rest.
 function scratch(open) {
   if (open === el.sc.classList.contains('open')) return;
+  el.scr.classList.toggle('scratching', open);
   el.sc.classList.toggle('open', open);
   root.querySelector('[data-a=scratch]').classList.toggle('on', open);
-  if (open) { sfx.tap(); requestAnimationFrame(() => { if (!ctx) sizePaper(); }); }
+  if (open) { sfx.tap(); fitPaper(); if (!ctx) sizePaper(); }
+  else el.sc.style.height = '';
+}
+function fitPaper() {
+  const sr = el.scr.getBoundingClientRect(), cr = el.card.getBoundingClientRect();
+  if (!sr.height) return;
+  const room = sr.bottom - cr.bottom - 10;
+  el.sc.style.height = Math.round(Math.max(sr.height * .55, room)) + 'px';
 }
 function scratchTool(t) {
   sfx.tap();
@@ -230,13 +311,98 @@ function scratchTool(t) {
 }
 function writeStep(step) {
   if (!ctx) sizePaper();
-  const w = (el.cv.getBoundingClientRect().width || 360) - 24, words = String(step).replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, '').split(' ');
+  const w = (el.sp.clientWidth || 340) - 24, words = String(step).replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, '').split(' ');
   ctx.save(); ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#c0301e'; ctx.font = 'italic 700 18px "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif';
-  let line = '', y = 30;
+  let line = '', y = el.sp.scrollTop + 30;
   for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width > w && line) { ctx.fillText(line, 12, y); y += 24; line = wd; } else line = t; }
   if (line) ctx.fillText(line, 12, y);
   ctx.restore();
+}
+
+// ---- formula hints: 1 duck, then free for the rest of the round ----
+function hintButton() {
+  if (!el.hint) return;
+  const h = hintFor(cur.qs[cur.i]);
+  el.hint.classList.toggle('got', !!h && cur.hints.includes(h.id));
+  el.hint.classList.toggle('none', !h);
+}
+function hint() {
+  if (busy) return;
+  const h = hintFor(cur.qs[cur.i]);
+  sfx.tap();
+  if (!h) { toast('No formula for this one. Trust your gut!'); return; }
+  if (cur.hints.includes(h.id)) return showHint(h);
+  if ((S.ducks || 0) < HINT_COST) { toast('A hint costs 1 duck. Finish a round to earn ducks.', 2600); return; }
+  sheet(`<h2>Formula hint <small class="sub">${h.title}</small></h2>
+    <p class="hintask">Spend ${HINT_COST} duck to see the formulas for this. They stay free for the rest of the round.</p>
+    <button class="big" data-h="buy">${img(duckPic(26), 24, 24)} Unlock for ${HINT_COST} duck</button>
+    <p class="hintask small">You have ${S.ducks} ${S.ducks === 1 ? 'duck' : 'ducks'}.</p>`, sh => {
+    sh.querySelector('[data-h=buy]').onclick = () => {
+      if ((S.ducks || 0) < HINT_COST) return;
+      S.ducks -= HINT_COST; cur.hints.push(h.id); save();
+      sfx.good(); hintButton(); showHint(h);
+    };
+  });
+}
+function showHint(h) {
+  sheet(`${hintHtml(h)}<button class="big" data-h="ok">Got it</button>`, sh => { sh.querySelector('[data-h=ok]').onclick = () => { sfx.tap(); closeSheet(); }; });
+}
+
+// ---- the weekly fake-out timer ----
+// Once a week, the first time she sits on a calculus question for 2 minutes, a timer pops up and
+// shakes, Dacius runs in yelling to hurry, then blows the timer up: there was never a timer.
+export function weekKey(d = new Date()) {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
+  return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`;
+}
+function armPrank() {
+  stopPrank();
+  if (cur.deck !== 'calc' || cur.picked !== null || G().prank === weekKey()) return;
+  prankT = setTimeout(prank, BRAIN.prankMs);
+}
+function stopPrank() { clearTimeout(prankT); prankT = null; }
+async function prank() {
+  prankT = null;
+  const card = el.card, q = cur && cur.qs[cur.i];
+  if (!card || !card.isConnected || cur.picked !== null) return;
+  if (busy) { prankT = setTimeout(prank, 2500); return; }
+  pranking = true; G().prank = weekKey(); save();
+  const reopen = el.sc.classList.contains('open');
+  if (reopen) scratch(false);
+  const t = document.createElement('div');
+  t.className = 'ftimer'; t.innerHTML = '<b>0:30</b>';
+  card.appendChild(t);
+  let left = 30;
+  const tick = setInterval(() => { left--; t.firstChild.textContent = `0:${String(Math.max(0, left)).padStart(2, '0')}`; sfx.note(); if (left <= 27) t.classList.add('panic'); }, 1000);
+  try {
+    await wait(1300);
+    if (!card.isConnected) return;
+    const sw = el.stage.getBoundingClientRect().width || 360;
+    sfx.grr();
+    await walkIn(el, Math.max(0, sw - 90), 0);
+    el.dac.src = heroPic('dacius', 'rage');
+    el.say.textContent = 'Quick, hurry, do the maths!'; el.say.classList.add('left', 'show');
+    await wait(2300);
+    if (!card.isConnected) return;
+    // KABOOM
+    clearInterval(tick);
+    sfx.stomp(); buzz([30, 30, 60]);
+    t.classList.add('boom'); flash(el.stage);
+    el.stage.classList.add('quake'); setTimeout(() => el.stage.classList.remove('quake'), 620);
+    for (let k = 0; k < 10; k++) { const p = document.createElement('i'); p.className = 'shard'; p.style.setProperty('--a', (k * 36) + 'deg'); t.appendChild(p); }
+    el.say.classList.remove('show');
+    await wait(650);
+    t.remove();
+    el.dac.src = heroPic('dacius', 'happy');
+    el.say.textContent = 'JK, there is no timer.'; el.say.classList.add('show');
+    sfx.good();
+    await stormOut(el, 2200);
+  } finally {
+    clearInterval(tick); if (t.isConnected) t.remove();
+    pranking = false;
+    if (reopen && card.isConnected && cur.qs[cur.i] === q) scratch(true);
+  }
 }
 
 // ---- pictures: triangles, parabolas, shaded areas ----
@@ -279,8 +445,8 @@ function menu() {
   sheet(`<h2>Brain Rage</h2>
     <button class="big" data-m="deck">Pick another deck</button>
     <button class="big ghost" data-m="restart">Start this round over</button>`, sh => {
-    sh.querySelector('[data-m=deck]').onclick = () => { closeSheet(true); pickDeck(); };
-    sh.querySelector('[data-m=restart]').onclick = () => { closeSheet(true); start(cur.deck, cur.lv); };
+    sh.querySelector('[data-m=deck]').onclick = () => { stopPrank(); closeSheet(true); pickDeck(); };
+    sh.querySelector('[data-m=restart]').onclick = () => { stopPrank(); closeSheet(true); start(cur.deck, cur.lv); };
   });
 }
 
