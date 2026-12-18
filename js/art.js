@@ -20,63 +20,137 @@ function ell(g, x, y, rx, ry, fill, line = INK, lw = 2, rot = 0) { g.beginPath()
 function rrect(g, x, y, w, h, r, fill, line = INK, lw = 2) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = lw; g.stroke(); } }
 function line(g, pts, c = INK, lw = 2) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = c; g.lineWidth = lw; g.stroke(); }
 
-// ---- the family (colours match Dacius Rage 2) ----
+// ---- the champions (same look as the Dacius Rage 1 champions) ----
+// Chunky chibi pixel art: big shouting head, barrel chest plate, dome pauldrons with trim,
+// belt, emblem, boots, and a dark 1px outline. Drawn at 32x36 pixels, then scaled up crisp.
+const BOOT = '#2a1a1c';
 export const HEROES = {
-  dacius: { name: 'Dacius', shirt: '#e8402a', trim: '#e3a83a', hair: '#2a1610' },
-  twobeard: { name: 'Twobeard', shirt: '#3a6ae0', trim: '#e3a83a', hair: '#5a3418', beard: 1 },
-  wheresscuba: { name: 'Wheresscuba', shirt: '#2a2a30', trim: '#e8e8ee', hair: '#141414' },
-  barnold: { name: 'Barnold', shirt: '#2a9a3a', trim: '#e8e8e8', hair: '#141010' },
-  thrillhouse: { name: 'Thrillhouse', shirt: '#a0a8b4', trim: '#5ad8ff', hair: '#5a3a20' },
-  bbear: { name: 'BBear', shirt: '#3a6ab0', trim: '#ff8a1a', hair: '#f4d35e' },
-  queenl: { name: 'Queen L', shirt: '#9a4ad0', trim: '#f2c03a', hair: '#3a1a10', crown: 1, long: 1 },
+  dacius: { name: 'Dacius', a: '#b8241a', aHi: '#ec4a36', aLo: '#7a140c', t: '#e3a83a', tHi: '#ffe08a', tLo: '#8a5418', skin: '#eba57c', skinLo: '#c27650', hair: '#2a1610', hairHi: '#55301c', hairStyle: 'short', beard: 'stub', stub: '#9a6a52', emblem: 'flame', boots: BOOT },
+  twobeard: { name: 'Twobeard', a: '#2a5ac8', aHi: '#5a9aff', aLo: '#183a8a', t: '#e3a83a', tHi: '#ffe08a', tLo: '#8a5418', skin: '#eba57c', skinLo: '#c27650', hair: '#5a3418', hairHi: '#8a5a2a', hairStyle: 'short', beard: 'two', stub: '#b8401a', emblem: 'gem', core: '#4ac8ff', boots: '#1a2a3a' },
+  wheresscuba: { name: 'Wheresscuba', a: '#2a2a30', aHi: '#5a5a66', aLo: '#141418', t: '#e8e8ee', tHi: '#ffffff', tLo: '#8a8a96', skin: '#e8b88a', skinLo: '#c08a5a', hair: '#141414', hairHi: '#3a3a3a', hairStyle: 'mullet', beard: 'none', emblem: 'cat', boots: '#d8303a' },
+  barnold: { name: 'Barnold', a: '#2a8a3a', aHi: '#4ac85a', aLo: '#145a20', t: '#e8e8e8', tHi: '#ffffff', tLo: '#8a9a8a', skin: '#7a4a2a', skinLo: '#5a3218', hair: '#141010', hairHi: '#2e2420', hairStyle: 'buzz', beard: 'none', mustache: true, emblem: 'eagle', boots: '#1a1a1a' },
+  thrillhouse: { name: 'Thrillhouse', a: '#a0a8b4', aHi: '#e0e6ee', aLo: '#5a6270', t: '#5ad8ff', tHi: '#c0f4ff', tLo: '#2a6a8a', skin: '#eba57c', skinLo: '#c27650', hair: '#5a3a20', hairHi: '#8a5a32', hairStyle: 'spiky', beard: 'stub', stub: '#8a6a52', emblem: 'gem', core: '#3ae07a', boots: '#3a3a44' },
+  bbear: { name: 'BBear', a: '#3a6ab0', aHi: '#6a9ad8', aLo: '#22427a', t: '#ff8a1a', tHi: '#ffc06a', tLo: '#a04a0a', skin: '#f0c09a', skinLo: '#d0966a', hair: '#f4d35e', hairHi: '#fff0a0', hairStyle: 'short', beard: 'none', emblem: 'butterfly', wings: true, smile: true, paint: true, boots: '#6a4a2a' },
+  queenl: { name: 'Queen L', a: '#7a3ab0', aHi: '#a86ae0', aLo: '#4a1a7a', t: '#f2c03a', tHi: '#fff0a0', tLo: '#9a6a10', skin: '#f5c8a0', skinLo: '#d09a70', hair: '#3a1a10', hairHi: '#6a3a20', hairStyle: 'mullet', beard: 'none', emblem: 'gem', core: '#ff6ab0', crown: true, smile: true, boots: '#3a1a4a' },
 };
-
-// A front-facing chibi hero, 64 wide x 84 tall, feet at the bottom.
+const PX = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const EL = (g, x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+const PG = (g, pts, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
+function champHead(g, K, face) { // face: 'angry' | 'calm' | 'smile'; head centred x=16, y 0..16
+  const hs = K.hairStyle;
+  if (K.smile && face === 'angry') face = 'smile'; // BBear and Queen L never frown
+  if (hs === 'mullet') { PX(g, 8, 6, 3, 11, K.hair); PX(g, 21, 6, 3, 11, K.hair); PX(g, 9, 14, 14, 3, K.hair); }
+  if (hs === 'buzz') { EL(g, 16, 5.5, 7, 4, K.hair); PX(g, 12, 2, 6, 1, K.hairHi); }
+  else { EL(g, 16, 5, 7.5, 5, K.hair); PX(g, 12, 0, 6, 1, K.hairHi); PX(g, 10, 2, 2, 1, K.hairHi); }
+  if (hs === 'spiky') { PG(g, [8, 6, 9, -1, 14, 3], K.hair); PG(g, [11, 3, 15, -3, 19, 3], K.hair); PG(g, [17, 3, 22, -2, 23, 5], K.hair); PX(g, 14, -1, 2, 1, K.hairHi); }
+  EL(g, 16, 9.5, 6.5, 6, K.skin); EL(g, 21, 10, 1.6, 4.5, K.skinLo);
+  PX(g, 9, 9, 1, 3, K.skinLo); PX(g, 22, 9, 1, 3, K.skinLo);
+  if (K.beard === 'stub' || K.beard === 'two') EL(g, 16, 13.2, 6, 2.6, K.stub);
+  if (K.beard === 'two') { PG(g, [10.5, 13, 15, 14, 12.5, 20.5], K.stub); PG(g, [21.5, 13, 17, 14, 19.5, 20.5], K.stub); PX(g, 12, 19, 1, 1, K.hair); PX(g, 19, 19, 1, 1, K.hair); }
+  if (face === 'angry') {
+    PG(g, [9.5, 5, 15.5, 7.5, 15.5, 9.2, 9.5, 7.2], K.hair); PG(g, [22.5, 5, 16.5, 7.5, 16.5, 9.2, 22.5, 7.2], K.hair);
+    PX(g, 11, 9, 3, 1, '#fff'); PX(g, 18, 9, 3, 1, '#fff'); PX(g, 13, 9, 1, 1, '#111'); PX(g, 18, 9, 1, 1, '#111');
+    PX(g, 15, 10, 2, 2, K.skinLo);
+    EL(g, 16, 13.4, 3.2, 2.4, '#4a0606'); PX(g, 14, 11, 4, 1, '#fff'); PX(g, 15, 15, 2, 1, '#c8403a');
+  } else {
+    PX(g, 11, 7, 4, 1, K.hair); PX(g, 17, 7, 4, 1, K.hair);
+    PX(g, 12, 9, 2, 2, '#fff'); PX(g, 18, 9, 2, 2, '#fff'); PX(g, 13, 9, 1, 2, '#111'); PX(g, 18, 9, 1, 2, '#111');
+    PX(g, 15, 10, 2, 2, K.skinLo);
+    if (face === 'smile') { EL(g, 16, 12.8, 4, 2.2, '#7a2a1a'); PX(g, 13, 11, 7, 1.4, '#fff'); PX(g, 15, 14, 3, 1, '#e86a6a'); PX(g, 11, 11, 1, 1, '#7a2a1a'); PX(g, 20, 11, 1, 1, '#7a2a1a'); }
+    else { PX(g, 14, 13, 4, 1, '#7a2a1a'); PX(g, 13, 12, 1, 1, '#7a2a1a'); PX(g, 18, 12, 1, 1, '#7a2a1a'); }
+  }
+  if (K.mustache) { PG(g, [11, 12.5, 16, 10.6, 21, 12.5, 19, 12, 16, 11.8, 13, 12], K.hair); PX(g, 12, 11.5, 8, 1, K.hair); }
+  if (K.crown) { PG(g, [10, 2, 10, -2, 12.5, 0, 16, -3, 19.5, 0, 22, -2, 22, 2], K.t); PX(g, 15, -1, 2, 1, K.core); }
+}
+function champPauldron(g, K, x) { EL(g, x, 15, 5.5, 5, K.t); EL(g, x, 14, 5.5, 4.5, K.a); EL(g, x - 1.5, 12.5, 2.5, 1.6, K.aHi); PX(g, x, 16, 1, 1, K.tHi); }
+function champEmblem(g, K) {
+  const e = K.emblem;
+  if (e === 'cat') {
+    PG(g, [12.4, 18.5, 12.8, 14.6, 15, 17], '#fff'); PG(g, [19.6, 18.5, 19.2, 14.6, 17, 17], '#111');
+    EL(g, 16, 19.5, 4, 3.4, '#fff'); EL(g, 14, 19.6, 2, 3.2, '#111');
+    PX(g, 13.5, 19, 1, 1, '#ffe23a'); PX(g, 17.5, 19, 1, 1, '#111'); PX(g, 15.5, 20.5, 1, 1, '#ff8aa0');
+  } else if (e === 'eagle') {
+    PG(g, [9.5, 16.5, 16, 19.5, 22.5, 16.5, 20, 21, 16, 23, 12, 21], '#fff'); PG(g, [14.5, 21.5, 16, 24.5, 17.5, 21.5], '#fff');
+    EL(g, 16, 17.6, 1.6, 1.5, '#fff'); PX(g, 17, 17.6, 1.5, 1, '#ffcf3a'); PX(g, 15.5, 17, 1, 1, '#111');
+  } else if (e === 'butterfly') {
+    for (const sx of [-1, 1]) { EL(g, 16 + sx * 3, 18, 3, 2.6, '#ff8a1a'); EL(g, 16 + sx * 2.5, 21.4, 2, 1.8, '#ff8a1a'); PX(g, 16 + sx * 3 - 0.5, 18, 1, 1, '#1a1a1a'); }
+    PX(g, 15.5, 16.5, 1, 6.5, '#1a1a1a');
+  } else { EL(g, 16, 19, 3.6, 3.6, K.t); EL(g, 16, 19, 2.2, 2.2, e === 'gem' ? K.core : '#ff6a1a'); PX(g, 15, 18, 2, 2, K.tHi); }
+}
+function champWings(g, f) { // BBear's monarch wings, folded small enough to fit the 32px sprite
+  const k = f ? 0.48 : 0.56, FORE = [5, 16, 9, 8, 16, 2, 23, -1, 27, 0, 28, 4, 26, 10, 22, 16, 17, 19, 8, 19], HIND = [6, 17, 18, 18, 24, 20, 25, 25, 22, 30, 17, 32, 12, 30, 8, 25];
+  for (const sx of [-1, 1]) {
+    const pts = a => a.map((v, i) => (i % 2 ? v : 16 + sx * v * k));
+    PG(g, pts(FORE), '#1a1a1a'); PG(g, pts(HIND), '#1a1a1a');
+    PG(g, pts([10, 9.5, 16, 4, 20, 2.5, 18, 6, 11, 12]), '#ffb44a'); PG(g, pts([13, 16, 21, 11, 19, 15, 15, 17.5]), '#ff8a1a'); PG(g, pts([12, 23.5, 21, 23.5, 20, 27, 14, 26]), '#ff8a1a');
+  }
+}
+// arms: 'down' at the sides, 'up' two fists in the air (rage, cheering)
+function champBody(g, K, arms) {
+  if (arms === 'up') {
+    for (const x of [1, 26]) { PX(g, x + 1, 5, 4, 10, K.aLo); PX(g, x + 1, 9, 4, 1, K.t); PX(g, x, 1, 6, 5, K.a); PX(g, x, 1, 6, 1, K.aHi); PX(g, x + 1, 4, 4, 1, K.aLo); }
+  } else {
+    PX(g, 3, 18, 5, 5, K.aLo); PX(g, 3, 20, 5, 1, K.t); PX(g, 2, 22, 6, 3, K.a); PX(g, 2, 22, 6, 1, K.aHi);
+    PX(g, 24, 18, 5, 5, K.aLo); PX(g, 24, 20, 5, 1, K.t); PX(g, 24, 22, 6, 3, K.a); PX(g, 24, 22, 6, 1, K.aHi);
+  }
+  EL(g, 16, 19, 9, 7, K.a); EL(g, 12.5, 16.5, 4, 2.6, K.aHi); PX(g, 8, 22, 16, 2, K.aLo);
+  if (K.paint) { PX(g, 11, 14, 2, 9, K.aLo); PX(g, 19, 14, 2, 9, K.aLo); for (const [x, y, c] of [[10, 21, '#ff5ab0'], [21, 17, '#3ac8ff'], [12, 17, '#ffe23a'], [20, 22, '#5ae05a']]) PX(g, x, y, 2, 1, c); }
+  champEmblem(g, K);
+  PX(g, 8, 24, 16, 3, K.tLo); PX(g, 8, 24, 16, 1, K.t); PX(g, 14, 24, 4, 3, K.tHi); PX(g, 15, 25, 2, 1, K.tLo);
+  champPauldron(g, K, 6); champPauldron(g, K, 26);
+  PX(g, 10, 13, 12, 3, K.tLo); PX(g, 10, 13, 12, 1, K.t);
+}
+function champLegs(g, K, f) {
+  const a = f === 1 ? 1 : 0, b = f === 2 ? 1 : 0;
+  for (const [x, l] of [[9, a], [17, b]]) {
+    PX(g, x, 26, 6, 4, K.a); PX(g, x, 26, 2, 4, K.aHi); PX(g, x + 1, 28, 4, 1, K.t);
+    PX(g, x - 1, 30 - l, 8, 3, K.boots); PX(g, x, 30 - l, 6, 1, 'rgba(255,255,255,.27)');
+  }
+}
+// Snap alpha to on/off (crisp pixels), then add a dark 1px outline around the shape.
+function crispOutline(c, col = [20, 4, 4]) {
+  const g = c.getContext('2d'), w = c.width, h = c.height, d = g.getImageData(0, 0, w, h), a = d.data;
+  for (let i = 3; i < a.length; i += 4) a[i] = a[i] < 110 ? 0 : 255;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { // drop lone stray pixels
+    const i = (y * w + x) * 4 + 3; if (!a[i]) continue;
+    let n = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && a[(Y * w + X) * 4 + 3]) n++; }
+    if (n < 2) a[i] = 0;
+  }
+  const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && a[(y * w + x) * 4 + 3];
+  const edge = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) edge.push((y * w + x) * 4);
+  for (const i of edge) { a[i] = col[0]; a[i + 1] = col[1]; a[i + 2] = col[2]; a[i + 3] = 255; }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+// A champion, 64 wide x 84 tall, feet at the bottom.
 // pose: 'idle' | 'walk1' | 'walk2' | 'rage' | 'happy'
 export function heroPic(id = 'dacius', pose = 'idle') {
-  const h = HEROES[id];
-  return snap(`hero:${id}:${pose}`, 64, 84, g => {
-    const rage = pose === 'rage', happy = pose === 'happy';
-    const lift = pose === 'walk1' ? -3 : pose === 'walk2' ? 3 : 0;
-    // shadow
-    ell(g, 32, 81, 16, 3, 'rgba(0,0,0,.22)', null);
-    // legs + flip flops (Dacius) or shoes
-    for (const [x, d] of [[25, lift], [39, -lift]]) {
-      rrect(g, x - 4, 58 + Math.min(0, d), 8, 18 - Math.abs(d) * .3, 3, '#3a3a5a');
-      if (id === 'dacius') { ell(g, x, 78 + Math.min(0, d), 7, 2.6, '#2ab0a0'); line(g, [[x - 3, 77 + Math.min(0, d)], [x, 74 + Math.min(0, d)], [x + 3, 77 + Math.min(0, d)]], INK, 1.5); }
-      else ell(g, x, 77 + Math.min(0, d), 7, 3.4, id === 'twobeard' ? '#f2c03a' : id === 'barnold' ? '#e8402a' : '#2a2a30');
+  const key = `hero:${id}:${pose}`;
+  if (cache.has(key)) return cache.get(key);
+  const K = HEROES[id] || HEROES.dacius, P = mk(34, 40), g = P.getContext('2d', { willReadFrequently: true });
+  const rage = pose === 'rage', happy = pose === 'happy', f = pose === 'walk1' ? 1 : pose === 'walk2' ? 2 : 0;
+  g.translate(1, 3 + (f ? -1 : 0)); // room for the outline, the crown and a little walk bob
+  if (K.wings) champWings(g, f);
+  champLegs(g, K, f);
+  champBody(g, K, rage || happy ? 'up' : 'down');
+  champHead(g, K, rage ? 'angry' : happy ? 'smile' : 'calm');
+  crispOutline(P);
+  // scale up 4x, crisp, feet on the bottom edge of the 64x84 picture (drawn at 2x like the rest)
+  const c = mk(128, 168), o = c.getContext('2d');
+  o.fillStyle = 'rgba(0,0,0,.22)'; o.beginPath(); o.ellipse(64, 162, 40, 6, 0, 0, Math.PI * 2); o.fill();
+  const src = g.getImageData(0, 0, 34, 40).data, out = o.getImageData(0, 0, 128, 168), d = out.data;
+  for (let y = 0; y < 40; y++) for (let x = 0; x < 34; x++) {
+    const i = (y * 34 + x) * 4; if (!src[i + 3]) continue;
+    for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) {
+      const X = x * 4 - 4 + xx, Y = y * 4 + 4 + yy; // 4x, feet at the bottom
+      if (X < 0 || X >= 128 || Y < 0 || Y >= 168) continue;
+      const j = (Y * 128 + X) * 4; d[j] = src[i]; d[j + 1] = src[i + 1]; d[j + 2] = src[i + 2]; d[j + 3] = 255;
     }
-    // arms
-    const armUp = rage || happy;
-    for (const s of [-1, 1]) {
-      const sx = 32 + s * 13, ex = 32 + s * (armUp ? 22 : 17), ey = armUp ? 30 : 62;
-      line(g, [[sx, 44], [ex, ey]], INK, 9); line(g, [[sx, 44], [ex, ey]], h.shirt, 6);
-      circ(g, ex, ey, 4.4, '#eba57c', INK, 1.8);
-      if (rage) { line(g, [[ex - 3, ey - 2], [ex + 3, ey - 2]], INK, 1.2); }
-    }
-    // body
-    rrect(g, 17, 38, 30, 24, 9, h.shirt);
-    g.fillStyle = h.trim; g.fillRect(18, 54, 28, 3);
-    if (id === 'dacius') { g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '900 11px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('D', 32, 50); }
-    // head
-    if (h.long) { ell(g, 32, 26, 19, 18, h.hair); }
-    circ(g, 32, 24, 16, '#eba57c', INK, 2.2);
-    // hair
-    g.beginPath(); g.ellipse(32, 15, 16.5, 9, 0, Math.PI, 0); g.fillStyle = h.hair; g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
-    if (h.beard) { g.beginPath(); g.ellipse(32, 33, 11, 7, 0, 0, Math.PI); g.fillStyle = h.hair; g.fill(); g.stroke(); }
-    if (h.crown) { g.beginPath(); g.moveTo(21, 9); g.lineTo(23, 0); g.lineTo(28, 6); g.lineTo(32, -1 + 1); g.lineTo(36, 6); g.lineTo(41, 0); g.lineTo(43, 9); g.closePath(); g.fillStyle = h.trim; g.fill(); g.stroke(); }
-    // eyes, brows, mouth
-    const ey = 24;
-    if (happy) { line(g, [[24, ey + 1], [27, ey - 2], [30, ey + 1]], INK, 2.2); line(g, [[34, ey + 1], [37, ey - 2], [40, ey + 1]], INK, 2.2); }
-    else { circ(g, 27, ey, 2.2, INK, null); circ(g, 37, ey, 2.2, INK, null); circ(g, 27.8, ey - .8, .8, '#fff', null); circ(g, 37.8, ey - .8, .8, '#fff', null); }
-    if (rage) { line(g, [[22, ey - 7], [30, ey - 4]], INK, 2.6); line(g, [[42, ey - 7], [34, ey - 4]], INK, 2.6); }
-    else line(g, [[23, ey - 6], [30, ey - 6.5]], INK, 1.8), line(g, [[34, ey - 6.5], [41, ey - 6]], INK, 1.8);
-    if (rage) { rrect(g, 26, 30, 12, 6, 3, '#7a1a10', INK, 1.8); g.fillStyle = '#fff'; g.fillRect(27.5, 30.5, 9, 2); }
-    else if (happy) { g.beginPath(); g.arc(32, 30, 6, 0, Math.PI); g.fillStyle = '#7a1a10'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke(); }
-    else if (!h.beard) { g.beginPath(); g.arc(32, 30, 4.5, .15, Math.PI - .15); g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke(); }
-    // rage blush
-    if (rage) { ell(g, 22, 29, 3.5, 2, 'rgba(232,64,42,.55)', null); ell(g, 42, 29, 3.5, 2, 'rgba(232,64,42,.55)', null); }
-  });
+  }
+  o.putImageData(out, 0, 0);
+  cache.set(key, c.toDataURL());
+  return cache.get(key);
 }
 
 // The angry rubber duck (raid score from DR2, now the reward mark).

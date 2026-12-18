@@ -4,6 +4,7 @@ import { S, save } from './save.js';
 import { heroPic, beanPic, duckPic, iconPic, img } from './art.js';
 import { sfx, buzz } from './audio.js';
 import { sheet, closeSheet } from './ui.js';
+import { charge } from './rage.js';
 
 export const DIFFS = [
   { id: 'decaf', name: 'Decaf', cls: 'chill', ducks: 1 },
@@ -43,9 +44,19 @@ export async function stormIn(el, tx, ty, line) {
   let f = 0; const step = setInterval(() => { el.dac.src = heroPic('dacius', f++ % 2 ? 'walk1' : 'walk2'); }, 110);
   el.say.classList.remove('show'); sfx.grr();
   await wait(620); clearInterval(step);
-  el.dac.src = heroPic('dacius', 'rage'); sfx.stomp();
-  el.stage.classList.add('shake'); setTimeout(() => el.stage.classList.remove('shake'), 380);
-  el.say.textContent = line; el.say.classList.toggle('left', tx > sw / 2); el.say.classList.add('show');
+  el.dac.src = heroPic('dacius', 'rage');
+  // tap tap tap: wind him up for a FULL RAGE
+  const r = await charge(el.stage, el.dac);
+  sfx.stomp(); if (r.full) { sfx.win(); buzz([30, 30, 60]); }
+  el.stage.classList.add(r.full ? 'quake' : 'shake'); setTimeout(() => el.stage.classList.remove('shake', 'quake'), r.full ? 620 : 380);
+  if (r.full) flash(el.stage);
+  el.say.textContent = r.full ? 'FULL RAGE! ' + line : line; el.say.classList.toggle('left', tx > sw / 2); el.say.classList.add('show');
+  return r;
+}
+// a bright burst behind Dacius for a FULL RAGE
+export function flash(stage) {
+  const f = document.createElement('div'); f.className = 'rflash'; stage.appendChild(f);
+  setTimeout(() => f.remove(), 700);
 }
 export async function stormOut(el, delay = 1600) {
   await wait(delay);

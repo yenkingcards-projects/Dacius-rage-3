@@ -1,7 +1,7 @@
 // Screw Loose: tap a screw nothing is covering. It hops into the mug of its colour, or waits on
 // the tray. Panels with no screws drop away. Take the whole espresso machine apart.
 import { S, save } from '../save.js';
-import { W, H, MUG, COLS, makeLevel, free, drop, startState } from './engine.js';
+import { W, H, MUG, COLS, makeLevel, free, drop, startState, loose } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx } from '../audio.js';
 import { toast } from '../ui.js';
@@ -30,7 +30,7 @@ function start(d, lv) {
   G().cur = { d, lv, L, gone: { screws: [], panels: [] }, st: startState(L), cap: L.tray, peak: 0, used: false, won: false };
   show();
 }
-function show() { cur = G().cur; S.last = 'screw'; save(); busy = false; build(); paint(); }
+function show() { cur = G().cur; S.last = 'screw'; save(); busy = false; build(); paint(); hangAll(); }
 
 function build() {
   const { panels, screws } = cur.L;
@@ -39,7 +39,7 @@ function build() {
     ${levelHead('Screw Loose', cur.d, cur.lv)}
     <div class="smugs"></div>
     <div class="stray"></div>
-    <div class="pstage sstage"><div class="sframe" style="--w:${W};--h:${H}">${panels.map((p, k) => cur.gone.panels[k] ? '' : `<div class="pl" data-p="${k}" style="left:${p.x / W * 100}%;top:${p.y / H * 100}%;width:${p.w / W * 100}%;height:${p.h / H * 100}%;z-index:${k + 1};--t:${TONES[p.tone]}">${screws.map((s, i) => s.p !== k || cur.gone.screws[i] ? '' : `<button class="sw" data-s="${i}" style="left:${(s.x - p.x + .5) / p.w * 100}%;top:${(s.y - p.y + .5) / p.h * 100}%;--c:${COLS[s.col].c}" aria-label="${COLS[s.col].name} screw"></button>`).join('')}</div>`).join('')}</div>${actorHtml}</div>
+    <div class="pstage sstage"><div class="sframe" style="--w:${W};--h:${H}">${panels.map((p, k) => cur.gone.panels[k] ? '' : `<div class="pl" data-p="${k}" style="left:${p.x / W * 100}%;top:${p.y / H * 100}%;width:${p.w / W * 100}%;height:${p.h / H * 100}%;z-index:${k + 1};--t:${TONES[p.tone]}">${screws.map((s, i) => s.p !== k || cur.gone.screws[i] ? '' : `<button class="bolt" data-s="${i}" style="left:${(s.x - p.x + .5) / p.w * 100}%;top:${(s.y - p.y + .5) / p.h * 100}%;--c:${COLS[s.col].c}" aria-label="${COLS[s.col].name} screw"></button>`).join('')}</div>`).join('')}</div>${actorHtml}</div>
     <p class="tip">Tap a screw that nothing covers.</p>
     <div class="tools t2">
       <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
@@ -67,7 +67,7 @@ function paint() {
   const mk = st.mugs.map(m => m ? `${m.col}:${m.n}` : '-').join(',') + '|' + st.queue.length;
   if (el.mugs.dataset.k !== mk) { el.mugs.dataset.k = mk; el.mugs.innerHTML = st.mugs.map(m => holes(m ? m.col : undefined, m ? m.n : 0)).join('') + `<small>${st.queue.length} more mug${st.queue.length === 1 ? '' : 's'}</small>`; }
   const tk = st.tray.join(',') + '|' + cur.cap;
-  if (el.tray.dataset.k !== tk) { el.tray.dataset.k = tk; el.tray.innerHTML = Array.from({ length: cur.cap }, (_, k) => `<i${k < st.tray.length ? ` class="sw in" style="--c:${COLS[st.tray[k]].c}"` : ''}></i>`).join(''); }
+  if (el.tray.dataset.k !== tk) { el.tray.dataset.k = tk; el.tray.innerHTML = Array.from({ length: cur.cap }, (_, k) => `<i${k < st.tray.length ? ` class="bolt in" style="--c:${COLS[st.tray[k]].c}"` : ''}></i>`).join(''); }
   el.frame.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('free', free(cur.L, cur.gone, +b.dataset.s)));
   el.rage.classList.toggle('empty', cur.used);
   el.pip.classList.toggle('on', !cur.used);
@@ -89,13 +89,14 @@ export function tap(s) {
   }
   const r = drop(st, col);
   cur.gone.screws[s] = true; cur.peak = Math.max(cur.peak, st.tray.length);
-  if (b) { b.classList.add('out'); setTimeout(() => b.remove(), 260); }
+  if (b) { fly(b, col, r.to); b.classList.add('out'); setTimeout(() => b.remove(), 260); }
   const p = cur.L.screws[s].p;
   if (cur.L.screws.every((t, i) => t.p !== p || cur.gone.screws[i])) {
     cur.gone.panels[p] = true;
     const pl = el.frame.querySelector(`[data-p="${p}"]`);
-    if (pl) { pl.classList.add('fall'); setTimeout(() => pl.remove(), 650); }
+    if (pl) drop2(pl, p);
   }
+  hangAll();
   if (r.done.length) sfx.good(); else sfx.place();
   save(); paint();
   if (cur.gone.screws.filter(Boolean).length === cur.L.screws.length) win();
@@ -104,7 +105,7 @@ function restart() {
   if (busy) return;
   Object.assign(cur, { gone: { screws: [], panels: [] }, st: startState(cur.L), peak: 0, won: false });
   cur.cap = cur.L.tray + (cur.used ? 2 : 0);
-  sfx.tap(); save(); build(); paint();
+  sfx.tap(); save(); build(); paint(); hangAll();
 }
 // Rage: Dacius bolts two more spots onto the tray.
 async function rage() {
@@ -112,10 +113,77 @@ async function rage() {
   if (cur.used) { toast('Dacius already made the tray bigger this level.'); return; }
   busy = true; cur.used = true;
   try {
-    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
-    cur.cap += 2; paint(); el.tray.classList.add('grow');
+    const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    cur.cap += full ? 3 : 2; // FULL RAGE bolts on a third spot paint(); el.tray.classList.add('grow');
     stormOut(el);
   } finally { busy = false; save(); paint(); }
+}
+// ---- gravity ----
+// A panel held by one screw swings on it like a pendulum and settles hanging down.
+// A panel with no screws falls off the machine, spinning. One loop runs while anything moves.
+const swing = new Map();
+let phys = 0, tPrev = 0;
+function hangAll() {
+  if (!el.frame) return;
+  el.frame.querySelectorAll('.pl').forEach(pl => {
+    const p = +pl.dataset.p;
+    if (cur.gone.panels[p] || !loose(cur.L, cur.gone, p) || swing.has(pl)) return;
+    const i = cur.L.screws.findIndex((t, j) => t.p === p && !cur.gone.screws[j]); if (i < 0) return;
+    const P = cur.L.panels[p], sc = cur.L.screws[i];
+    // pivot (the screw) and centre of the panel, in grid cells
+    const px = sc.x + 0.5 - P.x, py = sc.y + 0.5 - P.y, rx = P.w / 2 - px, ry = P.h / 2 - py;
+    pl.style.transformOrigin = `${px / P.w * 100}% ${py / P.h * 100}%`;
+    pl.classList.add('loose');
+    const len = Math.hypot(rx, ry);
+    // settle angle puts the centre straight under the screw; a little random kick makes each swing different
+    swing.set(pl, { a: 0, w: (Math.random() - 0.5) * 2, eq: Math.atan2(rx, ry), k: len < 0.2 ? 0 : 26 / Math.sqrt(len), fall: false, x: 0, y: 0, vx: 0, vy: 0 });
+  });
+  run();
+}
+function drop2(pl, p) {
+  const m = swing.get(pl) || { a: 0, w: 0, x: 0, y: 0 };
+  const P = cur.L.panels[p];
+  if (!swing.has(pl)) pl.style.transformOrigin = '50% 50%';
+  Object.assign(m, { fall: true, vx: (Math.random() - 0.5) * 90, vy: -60, w: m.w + (Math.random() < 0.5 ? -3 : 3) / Math.max(1, P.w * P.h / 2) });
+  swing.set(pl, m);
+  pl.classList.add('falling');
+  setTimeout(() => { pl.remove(); swing.delete(pl); }, 800);
+  run();
+}
+function run() { if (!phys && swing.size) { tPrev = 0; phys = requestAnimationFrame(stepPhys); } }
+function stepPhys(t) {
+  phys = 0;
+  if (!el.frame || !el.frame.isConnected) { swing.clear(); return; }
+  const dt = tPrev ? Math.min(0.04, (t - tPrev) / 1000) : 0.016; tPrev = t;
+  let moving = false;
+  for (const [pl, m] of swing) {
+    if (!pl.isConnected) { swing.delete(pl); continue; }
+    if (m.fall) { m.vy += 2600 * dt; m.x += m.vx * dt; m.y += m.vy * dt; m.a += m.w * dt; moving = true; }
+    else {
+      m.w += (-m.k * Math.sin(m.a - m.eq) - 1.6 * m.w) * dt; m.a += m.w * dt;
+      if (Math.abs(m.w) > 0.004 || Math.abs(Math.sin(m.a - m.eq)) > 0.004) moving = true;
+    }
+    pl.style.transform = `translate(${m.x.toFixed(1)}px,${m.y.toFixed(1)}px) rotate(${m.a.toFixed(4)}rad)`;
+  }
+  if (moving) phys = requestAnimationFrame(stepPhys);
+}
+// The screw flies in an arc into its mug, or onto the tray.
+function fly(b, col, to) {
+  if (!b.animate) return;
+  const from = b.getBoundingClientRect();
+  const dest = to === 'tray' ? el.tray.querySelector('i:not(.bolt)') || el.tray : el.mugs.querySelector(`.smug[style*="${COLS[col].c}"]`) || el.mugs;
+  const d = dest.getBoundingClientRect();
+  if (!from.width || !d.width) return;
+  const ghost = b.cloneNode(true); ghost.removeAttribute('data-s'); ghost.className = 'bolt ghost';
+  ghost.style.cssText = `position:fixed;left:${from.left + from.width / 2}px;top:${from.top + from.height / 2}px;--c:${COLS[col].c};z-index:50;pointer-events:none`;
+  document.body.appendChild(ghost);
+  const dx = d.left + d.width / 2 - from.left - from.width / 2, dy = d.top + d.height / 2 - from.top - from.height / 2;
+  const a = ghost.animate([
+    { transform: 'translate(-50%,-50%) rotate(0) scale(1)' },
+    { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 60}px)) rotate(-360deg) scale(1.15)`, offset: 0.5 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(-720deg) scale(.7)` },
+  ], { duration: 420, easing: 'cubic-bezier(.3,.6,.4,1)' });
+  a.onfinish = () => ghost.remove(); setTimeout(() => ghost.remove(), 700);
 }
 function win() {
   cur.won = true;

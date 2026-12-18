@@ -82,8 +82,11 @@ function paint(g = cur.grid) {
   g.forEach((u, i) => {
     const c = el.cells[i], key = u ? `${u.id}` : '';
     if (shown[i] !== key) {
+      const was = shown[i];
       shown[i] = key;
       c.firstChild.src = u ? dpic(u.c) : 'data:,';
+      // ducks falling into a gap drop in and bounce
+      if (dropping && was !== undefined && key) { c.firstChild.classList.remove('drop'); void c.firstChild.offsetWidth; c.firstChild.classList.add('drop'); }
       c.className = 'qc' + (u && u.sp ? ` sp-${u.sp}` : '') + (cur.foam[i] ? ' foam' : '');
     }
     c.classList.toggle('foam', !!cur.foam[i]);
@@ -113,6 +116,7 @@ export async function trySwap(a, b) {
   try { await animate(r); } finally { busy = false; }
   return true;
 }
+let dropping = false;
 async function animate(r) {
   for (const n of cur.goals) n.left -= r.got[n.c] || 0;
   save();
@@ -122,7 +126,7 @@ async function animate(r) {
     s ? sfx.good() : sfx.place();
     await wait(170);
     st.cleared.forEach(i => el.cells[i].classList.remove('pop'));
-    paint(st.grid);
+    dropping = true; paint(st.grid); dropping = false;
     st.made.forEach(i => { const c = el.cells[i]; c.classList.remove('made'); c.offsetWidth; c.classList.add('made'); });
     if (s === 2 || s === 4) toast(COMBOS[Math.min(5, s + 1)], 1000);
     await wait(120);
@@ -156,9 +160,14 @@ async function rage() {
     const want = cur.goals.filter(g => g.left > 0).sort((a, b) => b.left - a.left)[0];
     const counts = {}; cur.grid.forEach((u, i) => { if (u && u.c >= 0) counts[u.c] = (counts[u.c] || 0) + (cur.foam[i] ? 3 : 1); });
     const colour = want ? want.c : +Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
-    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
     stormOut(el, 900);
     await animate(rageClear(cur.grid, cur.foam, colour, cur.k));
+    if (full) { // FULL RAGE: the next most common duck colour goes too
+      const c2 = {}; cur.grid.forEach(u => { if (u && u.c >= 0 && u.c !== colour) c2[u.c] = (c2[u.c] || 0) + 1; });
+      const second = Object.keys(c2).sort((a, b) => c2[b] - c2[a])[0];
+      if (second !== undefined && !cur.won) await animate(rageClear(cur.grid, cur.foam, +second, cur.k));
+    }
   } finally { busy = false; save(); paint(); }
 }
 function win() {

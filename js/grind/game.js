@@ -163,9 +163,12 @@ async function rage() {
   busy = true; cur.used = true; sel = -1;
   try {
     const i = cur.grid.indexOf(top), cell = el.cells[i], br = el.board.getBoundingClientRect(), cr = cell.getBoundingClientRect();
-    await stormIn(el, Math.max(0, cr.left - br.left - 20), Math.max(0, cr.top - br.top - 60), pick(SAYS));
+    const { full } = await stormIn(el, Math.max(0, cr.left - br.left - 20), Math.max(0, cr.top - br.top - 60), pick(SAYS));
     cur.grid[i] = Math.min(MAX, top + 1); shown[i] = null;
-    paint(); cell.firstChild.classList.add('gold');
+    // FULL RAGE: the next best cup goes up a tier too
+    let j = -1;
+    if (full) { cur.grid.forEach((v, k) => { if (k !== i && v > 0 && (j < 0 || v > cur.grid[j])) j = k; }); if (j >= 0) { cur.grid[j] = Math.min(MAX, cur.grid[j] + 1); shown[j] = null; } }
+    paint(); cell.firstChild.classList.add('gold'); if (j >= 0 && el.cells[j].firstChild) el.cells[j].firstChild.classList.add('gold');
     stormOut(el);
   } finally { busy = false; save(); paint(); check(); }
 }

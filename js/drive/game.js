@@ -119,8 +119,9 @@ async function rage() {
   busy = true; cur.used = true;
   try {
     const i = bestTow(cur.L);
-    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
     if (i >= 0) { zoom(i); sfx.stomp(); }
+    if (full) { const j = bestTow(cur.L); if (j >= 0) setTimeout(() => zoom(j), 250); } // FULL RAGE tows two
     if (cur.moves <= 0) cur.moves = 2;
     stormOut(el, 900);
   } finally { busy = false; save(); paint(); check(); }

@@ -59,6 +59,7 @@ const stroke = list => { ev(cell(list[0]), 'pointerdown'); for (const i of list.
 const tool = a => $(`[data-a="${a}"]`).click();
 
 await import('../js/main.js');
+(await import('../js/rage.js')).RAGE.ms = 60; // the tap-to-charge window, shortened for tests
 const { S } = w.__dr3;
 
 ok(!$('[data-game="picture"]').classList.contains('soon'), 'Picture Rage tile is ready');

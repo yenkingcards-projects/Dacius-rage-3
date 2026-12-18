@@ -68,7 +68,7 @@ function tick(g, h, rand) {
       if (br.kind === 'steel') { g.events.push('hit'); break; }
       br.hp = pass ? 0 : br.hp - 1; g.hits++;
       if (br.hp <= 0) {
-        g.events.push('break');
+        g.events.push('break'); (g.broke || (g.broke = [])).push(br);
         if (rand() < 0.12) g.drops.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, kind: rand() < 0.5 ? 'wide' : 'multi' });
       } else g.events.push('hit');
       if (!pass) break;

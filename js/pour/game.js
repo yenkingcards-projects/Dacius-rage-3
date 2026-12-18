@@ -150,8 +150,9 @@ async function rage() {
   if (cur.used) { toast('Dacius already gave you his to-go cup this level.'); return; }
   busy = true; cur.used = true; sel = -1;
   try {
-    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
     cur.mugs.push([]); cur.hid.push([]); addMug();
+    if (full) { cur.mugs.push([]); cur.hid.push([]); addMug(); toast('FULL RAGE! Two to-go cups!', 1600); }
     cur.hid = cur.hid.map(h => h.map(() => false));
     shown = []; paint(); stormOut(el);
   } finally { busy = false; save(); paint(); }

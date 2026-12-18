@@ -5,6 +5,8 @@ import { LEVELS, levelById, generate, candidates, digits, bit, easiestBox, topTw
 import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
+import { charge } from '../rage.js';
+import { flash as flashStage } from '../cafe.js';
 
 const RAGE_MAX = 3, EARN_EVERY = 9, HIST_MAX = 400;
 const LEVEL_LINE = { chill: 'Relaxing. Just the basics.', warm: 'A little more thinking.', spicy: 'Needs a few tricks.', rage: 'Bring snacks.' };
@@ -25,7 +27,7 @@ function takePuzzle(level) {
   delete S.sudoku.queue[level];
   return q || generate(level, newSeed());
 }
-let filling = false;
+let filling = false, built = false;
 export function refillQueue() {
   if (filling) return;
   const missing = LEVELS.find(L => !S.sudoku.queue[L.id]);
@@ -74,6 +76,7 @@ export function openSudoku(container, home, opts = {}) {
 export function closeSudoku() { clearInterval(timer); save(); }
 
 function build() {
+  built = false;
   const L = levelById(cur.level);
   root.innerHTML = `
   <div class="scr sudoku${S.settings.big ? ' bignum' : ''}">
@@ -143,7 +146,7 @@ function paint() {
       (given ? ' g' : v ? ' u' : '') + (i === sel ? ' sel' : peer ? ' peer' : '') + (same && v === same ? ' same' : '') + (bad ? ' bad' : '');
     if (c.box.className.replace(/ flash| stomp/g, '') !== cls) { const keep = c.box.classList.contains('flash') ? ' flash' : ''; c.box.className = cls + keep; }
     const txt = v ? String(v) : '';
-    if (c.v.textContent !== txt) c.v.textContent = txt;
+    if (c.v.textContent !== txt) { c.v.textContent = txt; if (txt && built) { c.v.classList.remove('in'); void c.v.offsetWidth; c.v.classList.add('in'); } }
     const nm = v ? 0 : cur.notes[i];
     for (let d = 1; d <= 9; d++) {
       const t = nm & bit(d) ? String(d) : '';
@@ -161,6 +164,7 @@ function paint() {
     if (k.lastChild.textContent !== s) k.lastChild.textContent = s;
   }
   el.notes.classList.toggle('on', notesMode);
+  built = true;
   el.pips.forEach((p, k) => p.classList.toggle('on', k < cur.rage));
   el.rage.classList.toggle('empty', cur.rage <= 0);
   el.rage.classList.toggle('full', cur.rage >= RAGE_MAX);
@@ -249,12 +253,14 @@ async function walkTo(i, line) {
   await wait(720);
   clearInterval(step);
   el.dac.src = heroPic('dacius', 'rage');
-  el.stage.classList.add('shake'); sfx.stomp();
-  setTimeout(() => el.stage.classList.remove('shake'), 380);
-  el.say.textContent = line;
+  const r = await charge(el.stage, el.dac);
+  el.stage.classList.add(r.full ? 'quake' : 'shake'); sfx.stomp(); if (r.full) { sfx.win(); flashStage(el.stage); }
+  setTimeout(() => el.stage.classList.remove('shake', 'quake'), r.full ? 620 : 380);
+  el.say.textContent = r.full ? 'FULL RAGE! ' + line : line;
   el.say.classList.toggle('left', tx > p.sw / 2);
   el.say.classList.add('show');
   puff(tx + W / 2, ty);
+  return r;
 }
 function puff(x, y) {
   for (let k = 0; k < 3; k++) {
@@ -286,28 +292,33 @@ async function rage() {
       // Full Rage: all three charges fill in every note
       cur.rage = 0; cur.used++;
       const center = cur.board.findIndex(v => !v);
-      await walkTo(center < 0 ? 40 : center, pick(SAYS.full));
+      const r = await walkTo(center < 0 ? 40 : center, pick(SAYS.full));
       fillAllNotes();
+      if (r.full) { cur.rage = 1; toast('FULL RAGE! One charge comes back.', 1800); }
       leave();
       return;
     }
     cur.rage--; cur.used++;
     if (wrong.length) {
       const i = wrong.includes(sel) ? sel : wrong[0];
-      await walkTo(i, pick(SAYS.wrong));
-      push([{ i, v: cur.board[i], n: cur.notes[i] }]);
-      cur.board[i] = 0; sel = i;
-      el.cells[i].box.classList.add('stomp'); setTimeout(() => el.cells[i].box.classList.remove('stomp'), 600);
+      const r = await walkTo(i, pick(SAYS.wrong));
+      // FULL RAGE stomps every wrong number, not just one
+      const hit = r.full ? wrong : [i];
+      push(hit.map(j => ({ i: j, v: cur.board[j], n: cur.notes[j] })));
+      for (const j of hit) { cur.board[j] = 0; el.cells[j].box.classList.add('stomp'); setTimeout(() => el.cells[j].box.classList.remove('stomp'), 600); }
+      sel = i;
       paint(); leave();
     } else if (editable(sel) && !cur.board[sel]) {
       const i = sel, two = topTwo(cur.board, cur.sol, i);
-      await walkTo(i, pick(SAYS.two));
-      showGuess(i, two);
+      const r = await walkTo(i, pick(SAYS.two));
+      // FULL RAGE: he only shows the right one
+      showGuess(i, r.full ? [cur.sol[i]] : two);
       leave(2400);
     } else {
       const e = easiestBox(cur.board, cur.sol);
       if (!e) return;
-      await walkTo(e.cell, pick(SAYS.easy));
+      const r = await walkTo(e.cell, pick(SAYS.easy));
+      if (r.full) { cur.rage++; toast('FULL RAGE! That one was free.', 1800); }
       push([{ i: e.cell, v: 0, n: cur.notes[e.cell] }]);
       cur.notes[e.cell] = candidates(cur.board)[e.cell];
       sel = e.cell; hlDigit = 0;

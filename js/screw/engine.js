@@ -15,10 +15,15 @@ const CFG = {
   rage: { panels: 14, cols: 6, tray: 5 },
 };
 const covers = (p, x, y) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h;
-// screw s is free when its panel is on and no panel above it covers the hole
-export function free(L, gone, s) {
+// How many screws still hold panel p on.
+export const held = (L, gone, p) => L.screws.reduce((n, t, i) => n + (t.p === p && !gone.screws[i] ? 1 : 0), 0);
+// A panel hanging by its last screw swings out of the way (gravity), so it no longer covers.
+export const loose = (L, gone, p) => !gone.panels[p] && held(L, gone, p) <= 1;
+// screw s is free when its panel is on and no panel above it covers the hole.
+// strict (used to build levels) ignores swinging: a level built that way only gets easier in play.
+export function free(L, gone, s, strict = false) {
   const sc = L.screws[s]; if (gone.screws[s]) return false;
-  for (let q = sc.p + 1; q < L.panels.length; q++) if (!gone.panels[q] && covers(L.panels[q], sc.x, sc.y)) return false;
+  for (let q = sc.p + 1; q < L.panels.length; q++) if (!gone.panels[q] && covers(L.panels[q], sc.x, sc.y) && (strict || !loose(L, gone, q))) return false;
   return true;
 }
 // The mug rules, shared by the game and the level checker.
@@ -71,7 +76,7 @@ export function makeLevel(d, lv) {
     // a removal order: always take a free screw at random
     const gone = { screws: [], panels: [] }, order = [];
     while (order.length < screws.length) {
-      const f = screws.map((_, s) => s).filter(s => free(L, gone, s));
+      const f = screws.map((_, s) => s).filter(s => free(L, gone, s, true));
       const s = f[(r() * f.length) | 0];
       order.push(s); gone.screws[s] = true;
       const p = screws[s].p; if (screws.every((t, i) => t.p !== p || gone.screws[i])) gone.panels[p] = true;

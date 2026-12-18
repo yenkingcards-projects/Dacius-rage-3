@@ -150,6 +150,8 @@ function draw() {
   ctx.save(); ctx.translate(g.x, g.y - 16); ctx.rotate(ang);
   if (g.boost > 0) { ctx.fillStyle = 'rgba(255,140,40,.8)'; ctx.beginPath(); ctx.moveTo(-18, -6); ctx.lineTo(-44 - Math.random() * 12, 0); ctx.lineTo(-18, 8); ctx.fill(); }
   if (heavy) ctx.scale(1.08, 0.86);
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(0, 0, 27, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#20140c'; ctx.lineWidth = 2.5; ctx.stroke();
   if (duck.complete && duck.naturalWidth) try { ctx.drawImage(duck, -24, -26, 48, 48); } catch { /* not loaded yet */ }
   ctx.restore();
   ctx.restore();
@@ -184,9 +186,9 @@ async function rage() {
   if (cur.used) { toast('Dacius already lit the rocket this level.'); return; }
   busy = true; cur.used = true;
   try {
-    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
-    if (paused) { L.time = Math.ceil(g.t) + 8; paused = false; }
-    going = true; g.boost = 1.6; g.vx += 350; g.vy = Math.min(g.vy, -200); sfx.stomp();
+    const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    if (paused) { L.time = Math.ceil(g.t) + (full ? 12 : 8); paused = false; }
+    going = true; g.boost = full ? 2.8 : 1.6; g.vx += full ? 600 : 350; g.vy = Math.min(g.vy, full ? -320 : -200); sfx.stomp();
     stormOut(el, 700);
   } finally { busy = false; save(); paint(); }
 }

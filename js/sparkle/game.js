@@ -133,9 +133,10 @@ async function rage() {
   if (cur.used) { toast('Dacius already threw his sparkle storm this level.'); return; }
   busy = true; cur.used = true;
   try {
-    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
     const k = rageColour(L, cur.placed);
     L.cells.forEach((c, i) => { if (c === k) cur.placed[i] = true; });
+    if (full) { const k2 = rageColour(L, cur.placed); if (k2 !== undefined && k2 !== null && k2 !== k) L.cells.forEach((c, i) => { if (c === k2) cur.placed[i] = true; }); } // FULL RAGE: two gems
     sfx.stomp();
     const next = L.pal.findIndex((_, j) => leftOf(L, cur.placed, j) > 0);
     if (next >= 0) cur.sel = next;

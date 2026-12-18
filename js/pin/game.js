@@ -128,20 +128,22 @@ export function pinPull(p) {
 export function pinRun(n = 400) { for (let t = 0; t < n && !ended; t++) { step(); if (settled(st) && t > 20) break; } return { got: st.got, need: st.need, ended, won: cur.won, lost: st.lost, pins: [...st.pins] }; }
 
 // ---- drawing ----
+// Colours the tests check for contrast: hot coffee must not hide in the walls, cream must show on the floor.
+export const PAL = { bg: '#ecd9b8', wall: '#66727f', wallHi: '#7b8794', coffee: '#4a2410', steam: '#ff8a3a', cream: '#fffdf6', creamEdge: '#b89a72', pin: '#aab6c2' };
 function draw() {
   if (!ctx) return;
   cs = 32;
   const { grid: g, w, h } = st;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = '#f6e8d2'; ctx.fillRect(0, 0, w * cs, h * cs);
+  ctx.fillStyle = PAL.bg; ctx.fillRect(0, 0, w * cs, h * cs);
   ctx.lineWidth = 2; ctx.strokeStyle = '#20140c';
   for (let k = 0; k < g.length; k++) {
     const v = g[k], x = (k % w) * cs, y = ((k / w) | 0) * cs;
-    if (v === '#') { ctx.fillStyle = '#6a4a32'; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = '#7e5a3e'; ctx.fillRect(x + 3, y + 3, cs - 10, cs / 2 - 4); }
+    if (v === '#') { ctx.fillStyle = PAL.wall; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = PAL.wallHi; ctx.fillRect(x + 3, y + 3, cs - 10, cs / 2 - 4); }
     else if (v === 'K') { ctx.fillStyle = '#7ad0ff'; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = '#fff8ec'; ctx.fillRect(x, y, cs, 5); }
     else if (v === 'g') { ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.ellipse(x + cs / 2, y + cs / 2, cs * 0.42, cs * 0.34, (k % 3) * 0.5, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + cs * 0.3, y + cs / 2); ctx.quadraticCurveTo(x + cs / 2, y + cs * 0.38, x + cs * 0.7, y + cs / 2); ctx.stroke(); }
-    else if (v === 'c') { ctx.fillStyle = '#5a2e14'; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = 'rgba(255,120,60,.55)'; ctx.fillRect(x + 4, y + 4, 6, 3); }
-    else if (v === 'm') { ctx.fillStyle = '#fffaf0'; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = '#efe2cc'; ctx.fillRect(x + 2, y + cs - 8, cs - 4, 5); }
+    else if (v === 'c') { ctx.fillStyle = PAL.coffee; ctx.fillRect(x, y, cs, cs); ctx.strokeStyle = PAL.steam; ctx.lineWidth = 2.5; ctx.beginPath(); for (const sx of [9, 20]) { ctx.moveTo(x + sx, y + cs - 6); ctx.quadraticCurveTo(x + sx + 5, y + cs / 2, x + sx, y + 8); } ctx.stroke(); ctx.strokeStyle = '#20140c'; ctx.lineWidth = 2; }
+    else if (v === 'm') { ctx.fillStyle = PAL.cream; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = '#e6d2b0'; ctx.fillRect(x + 2, y + cs - 8, cs - 4, 5); ctx.strokeStyle = PAL.creamEdge; ctx.strokeRect(x + 1, y + 1, cs - 2, cs - 2); ctx.strokeStyle = '#20140c'; }
     else if (v === 'f') { ctx.fillStyle = '#e8c89a'; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = '#fff3dc'; ctx.beginPath(); ctx.arc(x + 9, y + 10, 4, 0, 7); ctx.arc(x + 22, y + 18, 5, 0, 7); ctx.fill(); }
     else if (v === 'r') {
       ctx.fillStyle = '#8a8f96'; ctx.beginPath(); ctx.arc(x + cs / 2, y + cs * 0.56, cs * 0.4, 0, 7); ctx.fill(); ctx.stroke();
@@ -156,7 +158,7 @@ function draw() {
     const cells = []; g.forEach((u, j) => { if (u === v) cells.push(j); });
     const xs = cells.map(j => j % w), ys = cells.map(j => (j / w) | 0);
     const x0 = Math.min(...xs) * cs, x1 = (Math.max(...xs) + 1) * cs, y0 = Math.min(...ys) * cs, y1 = (Math.max(...ys) + 1) * cs, flat = x1 - x0 >= y1 - y0;
-    ctx.fillStyle = '#c8d0d8';
+    ctx.fillStyle = PAL.pin;
     if (flat) { ctx.fillRect(x0, (y0 + y1) / 2 - 5, x1 - x0, 10); ctx.strokeRect(x0, (y0 + y1) / 2 - 5, x1 - x0, 10); }
     else { ctx.fillRect((x0 + x1) / 2 - 5, y0, 10, y1 - y0); ctx.strokeRect((x0 + x1) / 2 - 5, y0, 10, y1 - y0); }
     const hx = flat ? x1 - 9 : (x0 + x1) / 2, hy = flat ? (y0 + y1) / 2 : y0 + 9;
@@ -178,7 +180,8 @@ async function rage() {
   if (cur.used) { toast('Dacius already calmed everyone down this level.'); return; }
   busy = true; cur.used = true;
   try {
-    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    if (full) { cur.used = false; toast('FULL RAGE! Rage is ready again.', 1800); }
     rageCool(st); said = ''; draw();
     stormOut(el, 900);
   } finally { busy = false; save(); paint(); }

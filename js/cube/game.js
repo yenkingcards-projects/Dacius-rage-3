@@ -166,8 +166,9 @@ async function rage() {
   if (cur.used) { toast('Dacius already smashed the sugar this level.'); return; }
   busy = true; cur.used = true; sel = -1;
   try {
-    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
     const gone = smash(cur.board);
+    if (full) gone.push(...smash(cur.board)); // FULL RAGE smashes a second patch
     paint(); gone.forEach(i => el.cells[i].classList.add('zap'));
     stormOut(el);
   } finally { busy = false; save(); paint(); paintHand(); }

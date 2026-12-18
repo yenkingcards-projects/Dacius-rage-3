@@ -27,6 +27,7 @@ like these more than her other phone games.
 - `node test/road.mjs` Drive-Thru Rage, Rage Peaks, Hold Your Rage, Mug Shot: every lot, deal, hill run and order checked + play-through
 - `node test/sparkle.mjs` Picture Rage Sparkle: every picture and level checked + play-through
 - `node test/coffee.mjs` Pour Decisions levels all solvable + 2048 slide rules + play-through of both coffee games
+- `node test/contrast.mjs` game pieces stand out (Brick Rage, Pin Panic, Mug Shot palettes; cream rings on tiles and screws) + the Rage meter charges to FULL
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
 
@@ -34,7 +35,8 @@ like these more than her other phone games.
 - index.html, manifest.webmanifest, sw.js (network first, saved copy when offline; bump VERSION and add new files to FILES). main.js reloads the page once when a new sw.js takes over.
 - css/style.css: whole look (warm wood + cream)
 - js/main.js: home screen, game tiles, settings
-- js/art.js: heroes, ducks, icons, tiles, flames
+- js/art.js: heroes (DR1 champion pixel style: 32x36 sprite, crisp outline, scaled 4x), ducks, icons, tiles, flames
+- js/rage.js: the Rage charge meter (tap fast while Dacius storms in; fill it for FULL RAGE)
 - js/save.js: localStorage `dr3-save-v1`
 - js/audio.js, js/ui.js (toasts, bottom sheets), js/rng.js (seeded RNG)
 - js/sudoku/engine.js: generator, solver, human-technique grader, hints
@@ -47,7 +49,7 @@ like these more than her other phone games.
 - js/brain/engine.js, js/brain/game.js: Brain Rage (math): 5 decks (Numbers, Algebra, Trig, Calculus, Math History) x 3 levels, 10-question rounds (first 2 one level easier), keypad or 4 choices, SVG figures, scratch paper
 - js/grind/: Golden Grind (merge 2 coffee cups up a tier, grinder drops new cups, burnt beans block spots until a merge next to them)
 - js/cube/: Sugar Cube Smash (block out on 8x8, drag or tap-tap pieces, clear N lines)
-- js/screw/: Screw Loose (panels held by coloured screws, mugs of 3, tray; every level is checked by replaying the order it was built from)
+- js/screw/: Screw Loose (panels held by coloured screws, mugs of 3, tray; every level is checked by replaying the order it was built from). Gravity: a panel on its last screw swings like a pendulum and stops covering what's under it; with no screws left it falls off. Screw buttons use class `.bolt` (`.sw` is the settings switch).
 - js/quack/: Quackdown (duck match-3, 7x8 pond, duck orders, latte foam; 4 in a line = Rage Duck, 5 = Golden Duck)
 - js/brick/: Brick Rage (canvas brick breaker in a 360x540 box: saucer, coffee bean ball, sugar cubes, 2-hit cups, tin cans; drops: big saucer, triple bean)
 - js/pin/: Pin Panic (hand-made grid levels: walls, pins, gold, hot coffee, cream, raccoon, King Quackers' tub; cream + coffee = foam; coffee scares the raccoon; every second lap is mirrored; difficulty = share of gold the king wants)
@@ -86,6 +88,13 @@ On a 4-choice question it knocks out 2 wrong answers. On a keypad question it op
 ## Golden Grind / Sugar Cube Smash / Screw Loose Rage (once per level)
 Golden touch: the biggest cup goes up one tier. Sugar smash: the most crowded 3x3 is cleared. Screw Loose: 2 more tray spots. Quackdown: clears every duck of the colour the order needs most. Brick Rage: fireball bean for 6 s (brings one bean back if you ran out). Pin Panic: scares raccoons off and cools all coffee into foam. Drive-Thru: tows the car that frees the most others (+2 moves if out). Rage Peaks: the pile goes wild, the next open card fits. Hold Your Rage: rocket boost, and +8 s if the coffee went cold. Mug Shot: trims extra clay 60% of the way to the slip (no third bean). Picture Rage Sparkle: fills every gem of the colour with the most squares left.
 New cafe games plug into main.js CAFE (open, has, info) and use cafe.js levelHead, levelMenu, loseCard.
+
+## Rage charge (every Rage in every game)
+When Dacius storms in, a meter pops up: tap fast to fill it before time runs out (RAGE.ms, RAGE.need taps). No taps still gives the normal Rage. FULL RAGE adds a bonus on top: Rage Doku and Picture Rage refund the charge (Rage Doku also stomps every wrong number, or shows only the right guess); Pour 2 to-go cups; 2048 also sweeps the next tier; Golden Grind 2 cups up; Sugar Cube 2 patches; Screw Loose 3 spots; Quackdown 2 colours; Brick Rage 10 s fire + 2 extra beans; Pin Panic gives Rage back; Drive-Thru tows 2 cars; Rage Peaks 2 wild cards; Hold Your Rage bigger boost + 12 s; Mug Shot trims twice; Sparkle 2 colours; Brain Rage refunds the charge.
+
+## Look and motion
+Every playable piece must stand out on a phone in daylight: light pieces on dark, dark on light, or a cream ring (--ring) around them. test/contrast.mjs checks it; add new palettes as an exported PAL and a check there.
+Motion uses springs (--spring, --soft in style.css): new things spring in, removed things pop out. Respect prefers-reduced-motion.
 
 ## Next games
 Every game on Ben's list is built (Dec 18, 2026).

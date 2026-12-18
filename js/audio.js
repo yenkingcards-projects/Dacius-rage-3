@@ -2,7 +2,7 @@
 import { S } from './save.js';
 let ac = null;
 export function unlock() { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { ac = null; } if (ac && ac.state === 'suspended') ac.resume(); }
-function tone(f, d = .08, type = 'sine', v = .12, slide = 0, delay = 0) {
+export function tone(f, d = .08, type = 'sine', v = .12, slide = 0, delay = 0) {
   if (!S.settings.sound || !ac) return;
   const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);

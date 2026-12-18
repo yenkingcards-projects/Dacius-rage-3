@@ -47,6 +47,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8').rep
 const dom = new JSDOM(html, { url: 'http://localhost/?debug', pretendToBeVisual: true });
 const w = dom.window;
 w.HTMLCanvasElement.prototype.getContext = function () { if (!this._c) this._c = createCanvas(this.width || 300, this.height || 150); return this._c.getContext('2d'); };
+if (!w.PointerEvent) w.PointerEvent = class extends w.MouseEvent {}; // jsdom has no PointerEvent
 w.HTMLCanvasElement.prototype.toDataURL = function () { return this._c ? this._c.toDataURL() : 'data:,'; };
 for (const k of ['window', 'document', 'localStorage', 'navigator', 'location', 'getComputedStyle', 'requestAnimationFrame', 'HTMLElement', 'Event']) {
   try { globalThis[k] = k === 'window' ? w : w[k]; } catch { Object.defineProperty(globalThis, k, { value: w[k], configurable: true }); }
@@ -58,6 +59,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const wait = ms => new Promise(res => setTimeout(res, ms));
 
 await import('../js/main.js');
+(await import('../js/rage.js')).RAGE.ms = 60; // the tap-to-charge window, shortened for tests
 const { S } = w.__dr3;
 ok(!!$('[data-game="brain"]'), 'Brain Rage tile is on the Brain Brews shelf');
 

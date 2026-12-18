@@ -80,6 +80,13 @@ function loop(t) {
 // Run the court forward by dt seconds and react to what happened.
 function tick(dt, rand) {
   step(g, dt, rand);
+  // juice: a short glowing trail behind each bean, and bits off every broken brick
+  for (const b of g.balls) { const t = b.trail || (b.trail = []); if (!b.stuck) t.unshift([b.x, b.y]); if (t.length > 5 || b.stuck) t.pop(); }
+  for (const br of (g.broke || []).splice(0)) {
+    const c = br.kind === 'cup' ? PAL.cup1 : br.tint || PAL.ball;
+    for (let i = 0; i < 7; i++) bits.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 180, t: 1, c });
+  }
+  if (bits.length) { for (const p of bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; p.t -= dt * 2.2; } bits = bits.filter(p => p.t > 0); if (bits.length > 80) bits.splice(0, bits.length - 80); }
   if (!g.events.length) return;
   const ev = g.events.splice(0);
   let broke = false;
@@ -103,21 +110,24 @@ function paint() {
 }
 
 // ---- drawing ----
+// Colours the tests check for contrast: the ball must pop off the counter.
+export const PAL = { bgTop: '#3a2418', bg: '#22140c', ball: '#fff1c4', fire: '#ffb02a', cup2: '#e8703a', cup1: '#f6b47a', steel: '#b8c2cc' };
+let bits = [];
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function draw() {
   if (!ctx) return;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
-  const bg = ctx.createLinearGradient(0, 0, 0, BH); bg.addColorStop(0, '#4a2c1c'); bg.addColorStop(1, '#2a1810');
+  const bg = ctx.createLinearGradient(0, 0, 0, BH); bg.addColorStop(0, PAL.bgTop); bg.addColorStop(1, PAL.bg);
   ctx.fillStyle = bg; ctx.fillRect(0, 0, BW, BH);
   ctx.fillStyle = 'rgba(255,240,220,.05)'; for (let y = 0; y < BH; y += 40) ctx.fillRect(0, y, BW, 20);
   ctx.lineWidth = 2; ctx.strokeStyle = '#20140c';
   for (const b of g.bricks) {
     if (b.hp <= 0) continue;
     if (b.kind === 'steel') {
-      ctx.fillStyle = '#9aa4ae'; rr(b.x, b.y, b.w, b.h, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = PAL.steel; rr(b.x, b.y, b.w, b.h, 4); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#c8d0d8'; ctx.fillRect(b.x + 3, b.y + 4, b.w - 6, 3); ctx.fillRect(b.x + 3, b.y + b.h - 7, b.w - 6, 3);
     } else if (b.kind === 'cup') {
-      ctx.fillStyle = b.hp > 1 ? '#8a5230' : '#c08458'; rr(b.x, b.y, b.w, b.h, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = b.hp > 1 ? PAL.cup2 : PAL.cup1; rr(b.x, b.y, b.w, b.h, 5); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#f4e4cc'; ctx.fillRect(b.x + 4, b.y + 4, b.w - 8, 4);
       if (b.hp === 1) { ctx.beginPath(); ctx.moveTo(b.x + b.w * 0.4, b.y + 2); ctx.lineTo(b.x + b.w * 0.5, b.y + b.h * 0.6); ctx.lineTo(b.x + b.w * 0.42, b.y + b.h - 2); ctx.stroke(); }
     } else {
@@ -136,11 +146,16 @@ function draw() {
   ctx.fillStyle = '#e8d4b4'; ctx.beginPath(); ctx.ellipse(g.px, PY + 4, pw / 3.2, 4, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#d63a2a'; ctx.fillRect(g.px - pw / 2 + 6, PY + 9, pw - 12, 3);
   // the beans
+  // the beans: a bright glowing bean with a dark edge so it never hides on the dark counter
   for (const b of g.balls) {
-    if (g.fire > 0) { ctx.fillStyle = 'rgba(255,140,40,.45)'; ctx.beginPath(); ctx.arc(b.x - b.vx * 0.03, b.y - b.vy * 0.03, R + 5, 0, 7); ctx.fill(); }
-    ctx.fillStyle = g.fire > 0 ? '#ff7a2a' : '#6a3a1c'; ctx.beginPath(); ctx.ellipse(b.x, b.y, R, R * 0.8, Math.atan2(b.vy, b.vx), 0, 7); ctx.fill(); ctx.stroke();
+    for (const t of b.trail || []) { ctx.fillStyle = g.fire > 0 ? 'rgba(255,140,40,.28)' : 'rgba(255,242,200,.2)'; ctx.beginPath(); ctx.arc(t[0], t[1], R * 0.75, 0, 7); ctx.fill(); }
+    ctx.fillStyle = g.fire > 0 ? 'rgba(255,140,40,.55)' : 'rgba(255,242,200,.35)'; ctx.beginPath(); ctx.arc(b.x, b.y, R + 5, 0, 7); ctx.fill();
+    ctx.fillStyle = g.fire > 0 ? PAL.fire : PAL.ball; ctx.beginPath(); ctx.ellipse(b.x, b.y, R, R * 0.8, Math.atan2(b.vy, b.vx), 0, 7); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(b.x - R * 0.6, b.y); ctx.quadraticCurveTo(b.x, b.y - 3, b.x + R * 0.6, b.y); ctx.stroke();
   }
+  // brick bits flying off
+  for (const p of bits) { ctx.globalAlpha = Math.max(0, p.t); ctx.fillStyle = p.c; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
+  ctx.globalAlpha = 1;
 }
 
 function restart() {
@@ -162,9 +177,11 @@ async function rage() {
   if (cur.used) { toast('Dacius already lit the bean this level.'); return; }
   busy = true; cur.used = true;
   try {
-    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
     if (!g.balls.length) { g.lives = 1; cur.lives = 1; g.balls = [{ x: g.px, y: PY - R - 2, vx: 0, vy: 0, stuck: true }]; }
-    g.fire = 6; launch(g);
+    g.fire = full ? 10 : 6; launch(g);
+    // FULL RAGE: three fire beans
+    if (full) { const src = g.balls[0], sp = Math.hypot(src.vx, src.vy) || g.speed; for (const a of [-2.1, -1.05]) g.balls.push({ x: src.x, y: src.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, stuck: false }); }
     stormOut(el, 900);
   } finally { busy = false; save(); paint(); }
 }

@@ -6,6 +6,8 @@ import { cluesOf, runs, nextStep } from './solver.js';
 import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
+import { charge } from '../rage.js';
+import { flash as flashStage } from '../cafe.js';
 
 const RAGE_MAX = 3, EARN_EVERY = 12, HIST_MAX = 200, EMPTY_INK = '#2b2230';
 const SAYS = {
@@ -228,10 +230,13 @@ async function shout(kind, n, line) {
   let f = 0; const step = setInterval(() => { el.dac.src = heroPic('dacius', f++ % 2 ? 'walk1' : 'walk2'); }, 110);
   el.say.classList.remove('show'); sfx.grr();
   await wait(620); clearInterval(step);
-  el.dac.src = heroPic('dacius', 'rage'); sfx.stomp();
-  el.stage.classList.add('shake'); setTimeout(() => el.stage.classList.remove('shake'), 380);
-  el.say.textContent = line; el.say.classList.toggle('left', tx > sw / 2); el.say.classList.add('show');
+  el.dac.src = heroPic('dacius', 'rage');
+  const rg = await charge(el.stage, el.dac); fullNow = rg.full;
+  sfx.stomp(); if (rg.full) { sfx.win(); flashStage(el.stage); }
+  el.stage.classList.add(rg.full ? 'quake' : 'shake'); setTimeout(() => el.stage.classList.remove('shake', 'quake'), rg.full ? 620 : 380);
+  el.say.textContent = rg.full ? 'FULL RAGE! ' + line : line; el.say.classList.toggle('left', tx > sw / 2); el.say.classList.add('show');
 }
+let fullNow = false;
 async function leave(delay = 1700) {
   await wait(delay);
   el.dac.src = heroPic('dacius', 'idle'); el.say.classList.remove('show'); el.actor.classList.add('leave');
@@ -269,6 +274,8 @@ async function rage() {
         }
       }
     }
+    // FULL RAGE: the charge comes straight back
+    if (fullNow) { fullNow = false; cur.rage++; toast('FULL RAGE! Your charge came back.', 1800); }
     leave();
   } finally {
     busy = false; save(); paint();

@@ -103,7 +103,7 @@ export function playCard(i) {
     return false;
   }
   el.tip.classList.add('gone');
-  cur.gone[i] = true; cur.top = c; cur.wild = false; cur.chain++;
+  cur.gone[i] = true; cur.top = c; cur.wild = !!cur.wild2 && cur.wild; cur.wild2 = false; cur.chain++;
   sfx.good();
   if (cur.chain > 1 && cur.chain % 5 === 0) toast(`${pick(CHAINS)} ${cur.chain} in a row`, 1000);
   save(); paint(); check();
@@ -114,7 +114,7 @@ export function drawStock() {
   if (busy || cur.won) return false;
   if (cur.si >= cur.L.stock.length) { toast('The stock is empty.'); return false; }
   el.tip.classList.add('gone');
-  cur.top = cur.L.stock[cur.si++]; cur.chain = 0; cur.wild = false;
+  cur.top = cur.L.stock[cur.si++]; cur.chain = 0; cur.wild = false; cur.wild2 = false;
   sfx.tap();
   save(); paint(); check();
   return true;
@@ -135,8 +135,8 @@ async function rage() {
   if (cur.used) { toast('Dacius already played his wild card this level.'); return; }
   busy = true; cur.used = true;
   try {
-    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
-    cur.wild = true; sfx.stomp();
+    const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    cur.wild = true; cur.wild2 = full; sfx.stomp(); // FULL RAGE: two wild cards in a row
     stormOut(el, 900);
   } finally { busy = false; save(); paint(); }
 }

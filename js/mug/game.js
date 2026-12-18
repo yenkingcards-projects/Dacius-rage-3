@@ -110,6 +110,8 @@ function outline(rs, k = 1) {
   for (let j = N - 1; j >= 0; j--) { const y = TOP + (j + 0.5) * ROW; ctx.lineTo(CX + rs[j] * RP * k, j ? y : TOP); }
   ctx.closePath();
 }
+// Colours the tests check for contrast: the order slip line shows on the wall and on the clay.
+export const PAL = { wall: '#f4e2c4', wallLo: '#d8b88c', clay: '#e09a6a', clayLo: '#8a4a2a', slip: '#3ad0ff', slipUnder: '#20140c' };
 function draw() {
   if (!ctx) return;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
@@ -143,9 +145,12 @@ function draw() {
   ctx.lineWidth = 3; ctx.strokeStyle = '#20140c'; outline(clay); ctx.stroke();
   // the order slip outline
   if (!fired) {
-    ctx.setLineDash([6, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff8ec';
+    // a dark line under a bright dashed one, so the slip shows on both the pale wall and the clay
     const t = L.target;
-    for (const sgn of [-1, 1]) { ctx.beginPath(); for (let j = 0; j < N; j++) { const x = CX + sgn * t[j] * RP, y = TOP + (j + 0.5) * ROW; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    for (const [dash, wdt, col] of [[[], 5.5, PAL.slipUnder], [[7, 5], 3, PAL.slip]]) {
+      ctx.setLineDash(dash); ctx.lineWidth = wdt; ctx.strokeStyle = col;
+      for (const sgn of [-1, 1]) { ctx.beginPath(); for (let j = 0; j < N; j++) { const x = CX + sgn * t[j] * RP, y = TOP + (j + 0.5) * ROW; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    }
     ctx.setLineDash([]);
   }
   // clay shavings
@@ -171,8 +176,8 @@ async function rage() {
   if (cur.used) { toast('Dacius already helped with this one.'); return; }
   busy = true; cur.used = true;
   try {
-    await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
-    rageTrim(cur.clay, L.target); sfx.stomp();
+    const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    rageTrim(cur.clay, L.target); if (full) rageTrim(cur.clay, L.target); sfx.stomp(); // FULL RAGE trims twice as close
     stormOut(el, 800);
   } finally { busy = false; save(); paint(); }
 }

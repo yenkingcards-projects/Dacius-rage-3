@@ -27,6 +27,7 @@ const key = d => $(`.k[data-d="${d}"]`).click();
 const tool = a => $(`[data-a="${a}"]`).click();
 
 await import('../js/main.js');
+(await import('../js/rage.js')).RAGE.ms = 60; // the tap-to-charge window, shortened for tests
 const { S } = w.__dr3 || {};
 ok($('.home') && $$('.tile').length >= 8 && $$('.shelf').length === 3, `home shows ${$$('.tile').length} ready games on 3 shelves`);
 ok($('.cont') && /Daily puzzle/.test($('.cont').textContent), 'continue card offers the daily puzzle');

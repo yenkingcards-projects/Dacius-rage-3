@@ -64,6 +64,7 @@ const wait = ms => new Promise(res => setTimeout(res, ms));
 const tool = a => $(`[data-a="${a}"]`).click();
 
 await import('../js/main.js');
+(await import('../js/rage.js')).RAGE.ms = 60; // the tap-to-charge window, shortened for tests
 const { S } = w.__dr3;
 ok($$('.shelf').map(s => s.textContent).join(',') === 'Brain Brews,Sort and Merge,Quick Rage', 'home shows the Brain Brews, Sort and Merge and Quick Rage shelves');
 ok($('[data-game="sparkle"]') && !$('.brewing'), 'every game is on a shelf, with no "brewing next" line');

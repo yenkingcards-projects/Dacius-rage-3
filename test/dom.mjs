@@ -23,6 +23,7 @@ export async function page() {
   w.addEventListener('error', e => errors.push(String(e.error || e.message)));
   process.on('unhandledRejection', e => errors.push('rejection: ' + e));
   await import('../js/main.js');
+  (await import('../js/rage.js')).RAGE.ms = 60; // the tap-to-charge window, shortened for tests
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const tool = a => $(`[data-a="${a}"]`).click();
   return { w, $, $$, tool, errors, S: w.__dr3.S, dr3: w.__dr3 };

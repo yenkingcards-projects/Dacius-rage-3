@@ -177,7 +177,8 @@ async function rage() {
   busy = true; cur.rage--;
   try {
     const sw = el.stage.getBoundingClientRect().width || 360;
-    await stormIn(el, Math.max(0, sw - 90), 0, pick(q.key ? SAYS_STEP : SAYS_MC));
+    const { full } = await stormIn(el, Math.max(0, sw - 90), 0, pick(q.key ? SAYS_STEP : SAYS_MC));
+    if (full) { cur.rage++; toast('FULL RAGE! Your charge came back.', 1800); }
     if (q.key) { scratch(true); writeStep(q.step); }
     else {
       const wrong = [0, 1, 2, 3].filter(k => k !== q.ans).sort(() => Math.random() - .5).slice(0, 2);
