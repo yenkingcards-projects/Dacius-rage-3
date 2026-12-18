@@ -312,6 +312,7 @@ img { display: block; }
 .scr.brain.scratching .qcard { padding: 8px 12px 8px; }
 .scr.brain.scratching .qq { font-size: 18px; margin-top: 2px; }
 .scr.brain.scratching .figsvg { max-height: 15dvh; }
+.scr.brain.scratching .answer, .scr.brain.scratching .feedback { visibility: hidden; }
 /* Formula hint */
 .tb .cost { position: absolute; top: 5px; right: 7px; display: flex; align-items: center; gap: 1px; padding: 1px 5px 1px 2px; border-radius: 9px;
   background: var(--paper); color: var(--ink); border: 2px solid var(--ink); font: 900 12px system-ui, sans-serif; font-style: normal; }
