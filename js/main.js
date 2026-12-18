@@ -15,6 +15,10 @@ import { openScrew, hasScrew, screwInfo } from './screw/game.js';
 import { openQuack, hasQuack, quackInfo } from './quack/game.js';
 import { openBrick, hasBrick, brickInfo } from './brick/game.js';
 import { openPin, hasPin, pinInfo } from './pin/game.js';
+import { openDrive, hasDrive, driveInfo } from './drive/game.js';
+import { openPeaks, hasPeaks, peaksInfo } from './peaks/game.js';
+import { openHold, hasHold, holdInfo } from './hold/game.js';
+import { openMug, hasMug, mugInfo } from './mug/game.js';
 
 const app = document.getElementById('app');
 // The home screen is a few shelves. Only games that are ready show up.
@@ -30,7 +34,11 @@ const GAMES = {
   quack: { name: 'Quackdown', ready: true },
   brick: { name: 'Brick Rage', ready: true },
   pin: { name: 'Pin Panic', ready: true },
-  drive: { name: 'Drive-Thru Rage' },
+  drive: { name: 'Drive-Thru Rage', ready: true },
+  peaks: { name: 'Rage Peaks', ready: true },
+  hold: { name: 'Hold Your Rage', ready: true },
+  mug: { name: 'Mug Shot', ready: true },
+  sparkle: { name: 'Picture Rage Sparkle' },
 };
 // The coffee games that open the same way: each has open, has (a game going) and info.
 const CAFE = {
@@ -43,13 +51,17 @@ const CAFE = {
   quack: { open: openQuack, has: hasQuack, info: quackInfo },
   brick: { open: openBrick, has: hasBrick, info: brickInfo },
   pin: { open: openPin, has: hasPin, info: pinInfo },
+  drive: { open: openDrive, has: hasDrive, info: driveInfo },
+  peaks: { open: openPeaks, has: hasPeaks, info: peaksInfo },
+  hold: { open: openHold, has: hasHold, info: holdInfo },
+  mug: { open: openMug, has: hasMug, info: mugInfo },
 };
 const SHELVES = [
   { name: 'Brain Brews', games: ['sudoku', 'picture', 'brain'] },
   { name: 'Sort and Merge', games: ['pour', 'shot', 'grind', 'screw'] },
-  { name: 'Quick Rage', games: ['cube', 'quack', 'brick', 'pin', 'drive'] },
+  { name: 'Quick Rage', games: ['cube', 'quack', 'brick', 'pin', 'drive', 'peaks', 'hold', 'mug'] },
 ];
-const NEXT = 'Drive-Thru Rage';
+const NEXT = 'Picture Rage Sparkle mode';
 
 // Which game the Continue card offers: the last one played if it is still going.
 function contCard() {
@@ -117,7 +129,15 @@ function settings() {
 // first touch unlocks sound on iPhone
 window.addEventListener('pointerdown', unlock, { once: false, passive: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// When a new version takes over, reload once so the newest games show on this open.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const had = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
 
 export function start() {
   const load = document.getElementById('load');

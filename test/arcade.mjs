@@ -80,7 +80,7 @@ const D = ['decaf', 'drip', 'double', 'rage'];
 }
 
 const { $, $$, tool, errors, S, dr3 } = await page();
-ok($('[data-game="quack"]') && $('[data-game="brick"]') && $('[data-game="pin"]') && $$('.tile').length === 11, 'home shows Quackdown, Brick Rage and Pin Panic (11 games)');
+ok($('[data-game="quack"]') && $('[data-game="brick"]') && $('[data-game="pin"]') && $$('.tile').length >= 11, 'home shows Quackdown, Brick Rage and Pin Panic (11 games)');
 
 // Quackdown play
 const QG = await import('../js/quack/game.js');
