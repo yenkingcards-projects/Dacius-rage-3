@@ -94,7 +94,7 @@ When Dacius storms in, a meter pops up: tap fast to fill it before time runs out
 
 ## Look and motion
 Every playable piece must stand out on a phone in daylight: light pieces on dark, dark on light, or a cream ring (--ring) around them. test/contrast.mjs checks it; add new palettes as an exported PAL and a check there.
-Motion uses springs (--spring, --soft in style.css): new things spring in, removed things pop out. Respect prefers-reduced-motion.
+Motion uses springs (--spring, --soft in style.css): new things spring in, removed things pop out. Respect prefers-reduced-motion. Spring keyframes animate the separate `scale`/`rotate` properties, never `transform`, because many pieces keep their position in an inline transform (2048 tiles, dragged cups, screw panels). test/coffee.mjs guards this and swipes the 2048 board.
 
 ## Next games
 Every game on Ben's list is built (Dec 18, 2026).

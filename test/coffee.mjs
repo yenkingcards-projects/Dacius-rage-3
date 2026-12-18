@@ -142,6 +142,43 @@ await wait(600);
 ok($('.win [data-w="again"]') && /Biggest coffee: Frappe/.test($('.win').textContent) && S.shot.best >= cur.score && S.ducks === ducks0 + 2 && !S.shot.cur, 'a stuck counter ends the game: score saved as best, Frappe earns 2 ducks');
 $('.win [data-w="again"]').click();
 ok(S.shot.cur && S.shot.cur.moves === 0 && $$('.st').length === 2 && +$('.bs').textContent === S.shot.best, 'Play again starts a fresh counter and shows the best score');
+// swipes: tiles slide to where the board says, merges pop, exactly one new coffee per real move
+if (!w.PointerEvent) w.PointerEvent = class extends w.MouseEvent {};
+const swipe = (dx, dy) => {
+  $('.sboard').dispatchEvent(new w.PointerEvent('pointerdown', { clientX: 200, clientY: 200, bubbles: true, cancelable: true }));
+  w.dispatchEvent(new w.PointerEvent('pointerup', { clientX: 200 + dx, clientY: 200 + dy, bubbles: true }));
+};
+const spots = () => $$('.st:not(.gone)').map(t => t.style.transform).sort().join('|');
+const want = () => cur.grid.map((c, i) => c ? `translate(${(i % 4) * 100}%, ${((i / 4) | 0) * 100}%)` : null).filter(Boolean).sort().join('|');
+cur = S.shot.cur;
+cur.grid = new Array(16).fill(null);
+cur.grid[3] = { id: 7001, t: 2 }; cur.grid[7] = { id: 7002, t: 2 }; cur.grid[13] = { id: 7003, t: 3 };
+w.__dr3.openShot();
+let m0 = cur.moves, n0 = cur.grid.filter(Boolean).length;
+swipe(-120, 4); await wait(250);
+ok(cur.moves === m0 + 1 && cur.grid[0] && cur.grid[4] && cur.grid[12] && cur.grid.filter(Boolean).length === n0 + 1, 'a left swipe slides every coffee to the left wall and adds one new coffee');
+ok(spots() === want() && $$('.st:not(.gone)').length === cur.grid.filter(Boolean).length, 'every tile sits where the board says after the swipe');
+m0 = cur.moves; n0 = cur.grid.filter(Boolean).length;
+const g0 = JSON.stringify(cur.grid);
+swipe(-120, 0); await wait(200);
+ok(cur.moves === m0 && JSON.stringify(cur.grid) === g0 && $$('.st:not(.gone)').length === n0, 'a swipe that moves nothing adds nothing');
+cur.grid = new Array(16).fill(null);
+cur.grid[0] = { id: 7101, t: 2 }; cur.grid[1] = { id: 7102, t: 2 };
+w.__dr3.openShot();
+m0 = cur.moves;
+swipe(6, 4); await wait(50);
+ok(cur.moves === m0, 'a tiny drag does not move anything');
+swipe(-120, 0); await wait(250);
+ok(cur.moves === m0 + 1 && cur.grid[0].t === 3 && cur.grid.filter(Boolean).length === 2 && $$('.st.pop').length === 1, 'two matching coffees merge into one that pops, plus one new coffee');
+ok(spots() === want(), 'tiles still line up with the board after a merge');
+for (let n = 0; n < 30; n++) { swipe(...[[0, 120], [120, 0], [0, -120], [-120, 0]][n % 4]); await wait(5); }
+await wait(250);
+ok(cur.over || spots() === want(), 'tiles line up with the board after 30 quick swipes');
+// tile animations must never touch transform: the tile's position lives there
+const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+const kf = name => { const all = css.split('@keyframes ' + name + ' {').slice(1); return all.length ? all[all.length - 1].split('\n')[0] : ''; };
+for (const name of ['tilein', 'tilepop', 'springin', 'popin', 'pop', 'spop'])
+  ok(kf(name) && !kf(name).includes('transform'), `the ${name} animation scales without overriding position`);
 key('ArrowLeft'); key('ArrowUp');
 $('[data-a="back"]').click();
 ok($('.home') && /Espresso Yourself/.test($('.cont') ? $('.cont').textContent : '') && /Score/.test($('.cont').textContent), 'home offers Continue for the endless game');

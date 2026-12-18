@@ -102,7 +102,7 @@ img { display: block; }
 .tb.rage.full { animation: glow 1.4s infinite; }
 .tb.rage.pop { animation: pop .5s; }
 @keyframes glow { 50% { box-shadow: 0 0 0 4px rgba(255,210,90,.7), 0 0 18px 6px rgba(255,140,40,.6); } }
-@keyframes pop { 40% { transform: scale(1.15); } }
+@keyframes pop { 40% { scale: 1.15; } }
 .pips { position: absolute; top: 5px; right: 7px; display: flex; gap: 3px; }
 .pips b { width: 7px; height: 7px; border-radius: 50%; background: rgba(0,0,0,.4); border: 1px solid var(--ink); }
 .pips b.on { background: #ffe27a; }
@@ -123,7 +123,7 @@ img { display: block; }
   background: linear-gradient(#c8783a, #a0582a); border: 3px solid var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.35); animation: popin .25s; }
 .guess .crate { position: absolute; inset: 4px; border-radius: 12px; border: 2px dashed rgba(32,20,12,.35); pointer-events: none; }
 .guess button { position: relative; width: 52px; height: 52px; border-radius: 14px; background: var(--paper); color: var(--blue); border: 2.5px solid var(--ink); font-size: 30px; font-weight: 900; }
-@keyframes popin { from { transform: scale(.3); opacity: 0; } }
+@keyframes popin { from { scale: .3; opacity: 0; } }
 
 /* win card */
 .win { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(20,12,6,.55); animation: fade .3s; }
@@ -238,8 +238,6 @@ img { display: block; }
 .st b { font-size: min(3vw, 13px); font-weight: 900; color: var(--ink); text-align: center; line-height: 1; max-width: 92%; }
 .st.t3 b, .st.t4 b, .st.t6 b, .st.t9 b, .st.t10 b, .st.t12 b, .st.t13 b, .st.t14 b, .st.t15 b { color: #fff8ec; text-shadow: 0 1px 0 var(--ink); }
 .st.t11::before, .st.t12::before, .st.t13::before, .st.t14::before, .st.t15::before { box-shadow: 0 0 14px 4px rgba(255,210,58,.7); }
-.st.new { animation: popin .18s; }
-.st.pop { animation: pop .22s; z-index: 2; }
 .st.gone { z-index: 0; opacity: 0; transition: transform .11s ease-out, opacity .14s .08s; }
 .ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
 .ladder span { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; border-radius: 12px; background: rgba(0,0,0,.25); border: 2px solid var(--ink); }
@@ -479,13 +477,13 @@ img { display: block; }
    One set of spring curves for the whole app. Things land with a small overshoot and settle,
    instead of snapping. Later rules here replace the older keyframes of the same name. */
 :root { --spring: cubic-bezier(.34, 1.56, .64, 1); --soft: cubic-bezier(.22, 1, .36, 1); }
-@keyframes popin { 0% { transform: scale(.2); opacity: 0; } 45% { transform: scale(1.12); opacity: 1; } 68% { transform: scale(.95); } 86% { transform: scale(1.02); } 100% { transform: scale(1); } }
-@keyframes springin { 0% { transform: scale(.2); opacity: 0; } 45% { transform: scale(1.12); opacity: 1; } 68% { transform: scale(.95); } 86% { transform: scale(1.02); } 100% { transform: scale(1); } }
-@keyframes pop { 0% { transform: scale(1); } 28% { transform: scale(1.2); } 52% { transform: scale(.93); } 74% { transform: scale(1.04); } 100% { transform: scale(1); } }
-@keyframes qpop { 0% { transform: scale(1); } 35% { transform: scale(1.28) rotate(-8deg); } 100% { transform: scale(0) rotate(20deg); opacity: 0; } }
-@keyframes stomp { 0% { transform: scale(1); } 25% { transform: scale(.66); background: #ff8a6a; } 55% { transform: scale(1.1); } 78% { transform: scale(.97); } 100% { transform: scale(1); } }
-@keyframes zap { 0% { background: #fff; transform: scale(1.2); } 45% { transform: scale(.9); } 75% { transform: scale(1.04); } 100% { transform: scale(1); } }
-@keyframes spop { 0% { transform: scale(.3) rotate(-30deg); } 55% { transform: scale(1.15) rotate(6deg); } 80% { transform: scale(.96); } 100% { transform: scale(1); } }
+@keyframes popin { 0% { scale: .2; opacity: 0; } 45% { scale: 1.12; opacity: 1; } 68% { scale: .95; } 86% { scale: 1.02; } 100% { scale: 1; } }
+@keyframes springin { 0% { scale: .2; opacity: 0; } 45% { scale: 1.12; opacity: 1; } 68% { scale: .95; } 86% { scale: 1.02; } 100% { scale: 1; } }
+@keyframes pop { 0% { scale: 1; } 28% { scale: 1.2; } 52% { scale: .93; } 74% { scale: 1.04; } 100% { scale: 1; } }
+@keyframes qpop { 0% { scale: 1; } 35% { scale: 1.28; rotate: -8deg; } 100% { scale: 0; rotate: 20deg; opacity: 0; } }
+@keyframes stomp { 0% { scale: 1; } 25% { scale: .66; background: #ff8a6a; } 55% { scale: 1.1; } 78% { scale: .97; } 100% { scale: 1; } }
+@keyframes zap { 0% { background: #fff; scale: 1.2; } 45% { scale: .9; } 75% { scale: 1.04; } 100% { scale: 1; } }
+@keyframes spop { 0% { scale: .3; rotate: -30deg; } 55% { scale: 1.15; rotate: 6deg; } 80% { scale: .96; rotate: 0deg; } 100% { scale: 1; rotate: 0deg; } }
 @keyframes up { 0% { transform: translate(-50%, 100%); } 70% { transform: translate(-50%, -2%); } 100% { transform: translate(-50%, 0); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.08, .9); } 45% { transform: translateY(-14px) scale(.95, 1.06); } 75% { transform: translateY(0) scale(1.06, .94); } }
@@ -495,10 +493,13 @@ img { display: block; }
 /* Sudoku: numbers spring in when placed */
 .c .v.in { display: inline-block; animation: springin .34s; }
 /* Espresso Yourself (2048): slide smooth, then the new coffee springs in after the slide */
-.st { transition: transform .15s var(--soft); }
-.st.new { animation: springin .42s .09s both; }
-.st.pop { animation: pop .34s; z-index: 2; }
-.st.gone { transition: transform .15s var(--soft), opacity .14s .1s; }
+/* 2048: position lives in transform (set by JS), so tile springs use the separate scale property */
+.st { transition: transform .12s cubic-bezier(.25,.8,.35,1); }
+.st.new { animation: tilein .26s .11s backwards; }
+.st.pop { animation: tilepop .24s; z-index: 2; }
+@keyframes tilein { 0% { scale: 0; opacity: 0; } 60% { scale: 1.08; opacity: 1; } 100% { scale: 1; } }
+@keyframes tilepop { 0% { scale: 1; } 45% { scale: 1.16; } 100% { scale: 1; } }
+.st.gone { transition: transform .12s cubic-bezier(.25,.8,.35,1), opacity .1s .08s; }
 /* Golden Grind */
 .gc i { transition: transform .25s var(--spring), box-shadow .2s; }
 .gc i.new { animation: springin .42s both; } .gc i.pop { animation: pop .36s; } .gc i.gold { animation: pop .6s; }
@@ -539,7 +540,7 @@ img { display: block; }
 .rmeter.full i { box-shadow: 0 0 0 2px #fff, 0 0 18px 6px rgba(255,170,40,.9); }
 .rmeter.bye { opacity: 0; transition: opacity .25s; pointer-events: none; }
 .rmeter .steam { bottom: 28%; width: 18px; height: 18px; animation: steam .7s ease-out forwards; }
-@keyframes pulse { to { transform: scale(1.08); } }
+@keyframes pulse { to { scale: 1.08; } }
 .actor .dac { transition: transform .15s var(--spring); transform-origin: 50% 100%; }
 .rflash { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(circle, rgba(255,230,120,.85), rgba(255,120,40,.4) 40%, transparent 70%); animation: rflash .7s ease-out forwards; }
 @keyframes rflash { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.6); } }
