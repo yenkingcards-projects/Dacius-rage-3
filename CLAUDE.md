@@ -25,6 +25,7 @@ like these more than her other phone games.
 - `node test/merge.mjs` Golden Grind, Sugar Cube Smash, Screw Loose: level checks + play-through (test/dom.mjs is the shared headless page)
 - `node test/arcade.mjs` Quackdown, Brick Rage, Pin Panic: engine checks (every Pin Panic level solved by its own order, and has a losing order) + play-through
 - `node test/road.mjs` Drive-Thru Rage, Rage Peaks, Hold Your Rage, Mug Shot: every lot, deal, hill run and order checked + play-through
+- `node test/sparkle.mjs` Picture Rage Sparkle: every picture and level checked + play-through
 - `node test/coffee.mjs` Pour Decisions levels all solvable + 2048 slide rules + play-through of both coffee games
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
@@ -53,6 +54,7 @@ like these more than her other phone games.
 - js/drive/: Drive-Thru Rage (car jam: each car drives the way it faces; levels built backwards so the reverse order clears them; moves = cars + spare)
 - js/peaks/: Rage Peaks (three-peaks solitaire, coffee suits: bean, cup, flame, duck; a solver checks every deal; Decaf/Drip wrap King to Ace)
 - js/hold/: Hold Your Rage (canvas glider: hold to dive, let go to fly, land on downhills; time limit measured against holding all the time, never tighter than the autopilot)
+- js/sparkle/: Picture Rage Sparkle (gem-by-number: pick a numbered gem, tap or drag its squares; wrong taps are slips, wrong squares while dragging are skipped)
 - js/mug/: Mug Shot (pottery wheel: carve-only clay rows vs an order slip; match = overlap over union; carving too far ruins the piece)
 - js/shot/engine.js, js/shot/game.js: Espresso Yourself (coffee 2048): endless, no levels or difficulty; score, best score, biggest coffee ever; tiers keep going past the Golden Rage Mug
 
@@ -82,8 +84,8 @@ Sweeps every Bean off the counter (Grounds if there are no Beans). When the coun
 On a 4-choice question it knocks out 2 wrong answers. On a keypad question it opens the scratch paper and writes the first step in red. Beans: 1, 2 at 7 right, 3 at 9 right; 3 beans = +1 duck.
 
 ## Golden Grind / Sugar Cube Smash / Screw Loose Rage (once per level)
-Golden touch: the biggest cup goes up one tier. Sugar smash: the most crowded 3x3 is cleared. Screw Loose: 2 more tray spots. Quackdown: clears every duck of the colour the order needs most. Brick Rage: fireball bean for 6 s (brings one bean back if you ran out). Pin Panic: scares raccoons off and cools all coffee into foam. Drive-Thru: tows the car that frees the most others (+2 moves if out). Rage Peaks: the pile goes wild, the next open card fits. Hold Your Rage: rocket boost, and +8 s if the coffee went cold. Mug Shot: trims extra clay 60% of the way to the slip (no third bean).
+Golden touch: the biggest cup goes up one tier. Sugar smash: the most crowded 3x3 is cleared. Screw Loose: 2 more tray spots. Quackdown: clears every duck of the colour the order needs most. Brick Rage: fireball bean for 6 s (brings one bean back if you ran out). Pin Panic: scares raccoons off and cools all coffee into foam. Drive-Thru: tows the car that frees the most others (+2 moves if out). Rage Peaks: the pile goes wild, the next open card fits. Hold Your Rage: rocket boost, and +8 s if the coffee went cold. Mug Shot: trims extra clay 60% of the way to the slip (no third bean). Picture Rage Sparkle: fills every gem of the colour with the most squares left.
 New cafe games plug into main.js CAFE (open, has, info) and use cafe.js levelHead, levelMenu, loseCard.
 
-## Next games (see design doc)
-Picture Rage Sparkle mode.
+## Next games
+Every game on Ben's list is built (Dec 18, 2026).

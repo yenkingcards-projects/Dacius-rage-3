@@ -19,6 +19,7 @@ import { openDrive, hasDrive, driveInfo } from './drive/game.js';
 import { openPeaks, hasPeaks, peaksInfo } from './peaks/game.js';
 import { openHold, hasHold, holdInfo } from './hold/game.js';
 import { openMug, hasMug, mugInfo } from './mug/game.js';
+import { openSparkle, hasSparkle, sparkleInfo } from './sparkle/game.js';
 
 const app = document.getElementById('app');
 // The home screen is a few shelves. Only games that are ready show up.
@@ -38,7 +39,7 @@ const GAMES = {
   peaks: { name: 'Rage Peaks', ready: true },
   hold: { name: 'Hold Your Rage', ready: true },
   mug: { name: 'Mug Shot', ready: true },
-  sparkle: { name: 'Picture Rage Sparkle' },
+  sparkle: { name: 'Picture Rage Sparkle', ready: true },
 };
 // The coffee games that open the same way: each has open, has (a game going) and info.
 const CAFE = {
@@ -55,13 +56,13 @@ const CAFE = {
   peaks: { open: openPeaks, has: hasPeaks, info: peaksInfo },
   hold: { open: openHold, has: hasHold, info: holdInfo },
   mug: { open: openMug, has: hasMug, info: mugInfo },
+  sparkle: { open: openSparkle, has: hasSparkle, info: sparkleInfo },
 };
 const SHELVES = [
-  { name: 'Brain Brews', games: ['sudoku', 'picture', 'brain'] },
+  { name: 'Brain Brews', games: ['sudoku', 'picture', 'sparkle', 'brain'] },
   { name: 'Sort and Merge', games: ['pour', 'shot', 'grind', 'screw'] },
   { name: 'Quick Rage', games: ['cube', 'quack', 'brick', 'pin', 'drive', 'peaks', 'hold', 'mug'] },
 ];
-const NEXT = 'Picture Rage Sparkle mode';
 
 // Which game the Continue card offers: the last one played if it is still going.
 function contCard() {
@@ -92,7 +93,6 @@ function home() {
     <div class="logo"><b>DACIUS RAGE <em>3</em></b><span>Fast &amp; Rageous: Tokyo Brain Drift</span></div>
     ${contCard()}
     ${SHELVES.map(sh => { const ready = sh.games.filter(id => GAMES[id].ready); return ready.length ? `<h3 class="shelf">${sh.name}</h3><div class="tiles">${ready.map(tile).join('')}</div>` : ''; }).join('')}
-    <p class="brewing">Brewing next: ${NEXT}</p>
   </div>`;
 }
 

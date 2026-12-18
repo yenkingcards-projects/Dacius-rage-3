@@ -210,6 +210,19 @@ const TILES = {
     g.save(); g.translate(40, 14); g.rotate(-0.35); drawDuck(g, 34, 'red'); g.restore();
     line(g, [[22, 40], [36, 34]], 'rgba(255,255,255,.8)', 2.5); line(g, [[18, 32], [32, 27]], 'rgba(255,255,255,.8)', 2.5);
   },
+  sparkle: g => {
+    rrect(g, 20, 4, 80, 76, 8, '#2a1a3a');
+    const cols = ['#ff5a7a', '#ffd23a', '#7ad0ff', '#c8ecac', '#ffd6e2', '#ffffff'];
+    for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) {
+      const on = (x + y * 2) % 7 !== 3, c = cols[(x * 3 + y) % cols.length];
+      if (!on) continue;
+      const cx = 32 + x * 11.2, cy = 14 + y * 11.2;
+      g.beginPath(); g.moveTo(cx, cy - 5); g.lineTo(cx + 5, cy); g.lineTo(cx, cy + 5); g.lineTo(cx - 5, cy); g.closePath();
+      g.fillStyle = c; g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.stroke();
+      circ(g, cx - 1.5, cy - 1.5, 1.3, 'rgba(255,255,255,.85)');
+    }
+    for (const [x, y, r] of [[96, 12, 6], [24, 72, 5]]) { line(g, [[x - r, y], [x + r, y]], '#fff', 2); line(g, [[x, y - r], [x, y + r]], '#fff', 2); }
+  },
   mug: g => {
     rrect(g, 20, 4, 80, 76, 8, '#f4e2c4');
     ell(g, 60, 72, 40, 8, '#9aa4ae');
