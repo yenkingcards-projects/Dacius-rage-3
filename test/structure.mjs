@@ -50,6 +50,21 @@ const sw = read('sw.js');
   ok(!bad.length, `no game style targets a shared class${bad.length ? ': ' + bad.join(' | ') : ''}`);
 }
 
+// ---- a game with its own style file uses its own class names, so shared rules can't reach its pieces ----
+{
+  const css = read('css/style.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const starts = new Set();
+  for (const [, sel] of css.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)) for (const part of sel.split(',')) { const m = part.match(/^\s*(?::where\(|:is\()?\.([\w-]+)/); if (m) starts.add(m[1]); }
+  const shared = ['scr', 'goal', 'tools', 'tb', 't3', 'tip', 'pips', 'rage', 'stock', 'actor', 'dac', 'say', 'pstage'];
+  for (const g of GAMES.filter(g => g.css)) {
+    const used = new Set();
+    for (const f of readdirSync(root + `js/${g.id}`).filter(f => f.endsWith('.js'))) for (const [, list] of read(`js/${g.id}/${f}`).matchAll(/class(?:Name)?\s*=\s*["'`]([^"'`]*)/g)) for (const c of list.split(/\s+/)) if (c && !c.includes('$')) used.add(c);
+    for (const [, c] of read(`js/${g.id}/game.js`).matchAll(/img\([^)]*,\s*'([\w-]+)'\)/g)) used.add(c);
+    const clash = [...used].filter(c => starts.has(c) && !shared.includes(c));
+    ok(!clash.length, `${g.name}: its pieces don't share a class with another game's style${clash.length ? ': ' + clash.join(', ') : ''}`);
+  }
+}
+
 // ---- a broken game stays out of the way ----
 const realBrick = byId.brick.load;
 byId.brick.load = () => Promise.reject(new Error('test: Brick Rage file is broken'));

@@ -35,16 +35,16 @@
 .pk .ix img { width: calc(var(--cw) * .25); height: auto; }
 .pk .ix.red b { color: #b8241a; }
 .pk .ix.bt { left: auto; top: auto; right: 5%; bottom: 3%; rotate: 180deg; }
-.pk .big { position: absolute; left: 50%; top: 56%; width: calc(var(--cw) * .54); height: auto; translate: -50% -50%; filter: drop-shadow(0 1px 0 rgba(0,0,0,.2)); }
-.pk .court { position: absolute; left: 50%; top: 56%; width: calc(var(--cw) * .66); aspect-ratio: 34 / 40; translate: -50% -50%;
+.pk .pkbig { position: absolute; left: 50%; top: 56%; width: calc(var(--cw) * .54); height: auto; translate: -50% -50%; filter: drop-shadow(0 1px 0 rgba(0,0,0,.2)); }
+.pk .pkface { position: absolute; left: 50%; top: 56%; width: calc(var(--cw) * .66); aspect-ratio: 34 / 40; translate: -50% -50%;
   border-radius: 40%; background: radial-gradient(circle at 50% 40%, #fff0c0, #f2c03a 70%, #c8901a); box-shadow: 0 0 0 1.5px var(--ink); overflow: hidden; }
-.pk .court img { width: 100%; height: 100%; image-rendering: pixelated; }
+.pk .pkface img { width: 100%; height: 100%; image-rendering: pixelated; }
 
 /* the back: Dacius red with a gold edge and his flame, inside a cream ring that stands out on the felt */
-.pk .bk { position: absolute; inset: 3px; display: none; place-items: center; border-radius: calc(var(--cw) * .1);
+:is(.pk, .stock) .bk { position: absolute; inset: 3px; display: none; place-items: center; border-radius: calc(var(--cw) * .1);
   background: #b8241a repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 4px, transparent 4px 8px);
   box-shadow: inset 0 0 0 2px #f2c03a, inset 0 0 0 4px #7a140c; }
-.pk .bk img { width: 48%; height: auto; filter: drop-shadow(0 1px 0 rgba(0,0,0,.4)); }
+:is(.pk, .stock) .bk img { width: 48%; height: auto; filter: drop-shadow(0 1px 0 rgba(0,0,0,.4)); }
 .pk.down { background: #fff1d6; }
 .pk.down .fc { visibility: hidden; }
 .pk.down .bk { display: grid; }
@@ -67,16 +67,16 @@
 .pile.pk.wild { box-shadow: 0 0 0 4px #ffd23a, 0 0 22px 8px rgba(255,120,30,.8); animation: wildg .6s infinite alternate; }
 @keyframes wildg { to { rotate: -4deg; scale: 1.06; } }
 .stock { position: relative; width: var(--cw); height: calc(var(--cw) * 1.4); padding: 0; border: 0; background: none; }
-.stock .back { position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: calc(var(--cw) * .14); background: #fff1d6;
+.stock .pkcover { position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: calc(var(--cw) * .14); background: #fff1d6;
   box-shadow: 4px -4px 0 -1px #fff1d6, 4px -4px 0 1px var(--ink), 8px -8px 0 -1px #fff1d6, 8px -8px 0 1px var(--ink), 0 5px 10px rgba(0,0,0,.35); }
-.stock .back .bk { display: grid; }
+.stock .pkcover .bk { display: grid; }
 .stock.thin .back { box-shadow: 4px -4px 0 -1px #fff1d6, 4px -4px 0 1px var(--ink), 0 5px 10px rgba(0,0,0,.35); }
-.stock .sc { position: absolute; right: -10px; top: -14px; z-index: 2; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; display: grid; place-items: center;
+.stock .pkn { position: absolute; right: -10px; top: -14px; z-index: 2; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; display: grid; place-items: center;
   font: 900 17px/1 Georgia, serif; color: var(--ink); background: radial-gradient(circle at 40% 30%, #ffe27a, #f2c03a 65%, #c8901a); border: 2px solid var(--ink); }
 .stock small { position: absolute; left: 0; right: 0; bottom: -20px; text-align: center; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; font-size: 12px; color: #f3e0c0; }
 .stock.empty .back { background: transparent; box-shadow: none; border-style: dashed; border-color: rgba(255,241,214,.5); }
 .stock.empty .back .bk { display: none; }
-.stock.empty .sc { opacity: .5; }
+.stock.empty .pkn { opacity: .5; }
 
 /* the chain counter glows when it gets going */
 .peaks .pch.pop b { animation: pop .32s; }

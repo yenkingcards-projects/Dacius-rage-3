@@ -107,7 +107,7 @@ $('[data-game="peaks"]').click();
 ok($$('#sheet .lv').length === 4, 'Rage Peaks opens the difficulty picker');
 $('#sheet [data-d="drip"]').click();
 cur = S.peaks.cur;
-ok($('.peaks') && $$('.peaksb .pk').length === 28 && $$('.peaksb .pk.down').length === 18 && +$('.sc').textContent === cur.L.stock.length - 1, 'Drip level 1: three peaks, 10 open cards and the stock');
+ok($('.peaks') && $$('.peaksb .pk').length === 28 && $$('.peaksb .pk.down').length === 18 && +$('.pkn').textContent === cur.L.stock.length - 1, 'Drip level 1: three peaks, 10 open cards and the stock');
 const bad = [...Array(28).keys()].find(i => KE.open(cur.gone, i) && !KE.near(cur.L.peaks[i].rank, cur.top.rank, true));
 if (bad !== undefined) ok(!KG.playCard(bad) && !cur.gone[bad], 'a card that does not fit stays put');
 ok(!KG.playCard(0), 'a covered card cannot be played');

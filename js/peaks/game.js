@@ -47,7 +47,7 @@ function show() { cur = G().cur; S.last = 'peaks'; save(); busy = false; flying 
 // (a champion on Jack, Queen and King, a big suit on the rest).
 const face = c => {
   const red = RED[c.suit] ? ' red' : '', r = RANKS[c.rank], suit = SUITS[c.suit];
-  const mid = COURT[c.rank] ? `<span class="court">${img(heroPic(COURT[c.rank], 'idle'), 34, 40)}</span>` : img(suit(48), 48, 48, 'big');
+  const mid = COURT[c.rank] ? `<span class="pkface">${img(heroPic(COURT[c.rank], 'idle'), 34, 40)}</span>` : img(suit(48), 48, 48, 'pkbig');
   return `<span class="ix${red}"><b>${r}</b>${img(suit(20), 20, 20)}</span>${mid}<span class="ix bt${red}"><b>${r}</b>${img(suit(20), 20, 20)}</span>`;
 };
 const backHtml = () => `<span class="bk">${img(flamePic(40), 40, 40)}</span>`;
@@ -56,11 +56,11 @@ function build() {
   root.innerHTML = `
   <div class="scr peaks">
     ${levelHead('Rage Peaks', cur.d, cur.lv)}
-    <div class="goal"><span><small>Cards on the peaks</small><b class="pl">28</b></span><em class="pch"><b class="pc">0</b><small>chain</small></em></div>
+    <div class="goal"><span><small>Cards on the peaks</small><b class="pkleft">28</b></span><em class="pch"><b class="pkchain">0</b><small>chain</small></em></div>
     <div class="pktable">
       <div class="peaksb"></div>
       <div class="pkdeck">
-        <button class="stock" data-a="draw" aria-label="Draw a card"><i class="back">${backHtml()}</i><b class="sc">0</b><small>Draw</small></button>
+        <button class="stock" data-a="draw" aria-label="Draw a card"><i class="pkcover">${backHtml()}</i><b class="pkn">0</b><small>Draw</small></button>
         <div class="pile pk up"></div>
       </div>
       <p class="tip">Tap a card one higher or one lower than the pile.</p>
@@ -73,7 +73,7 @@ function build() {
     </div>
   </div>`;
   const q = s => root.querySelector(s);
-  el = { scr: q('.scr'), stage: q('.pktable'), board: q('.peaksb'), actor: q('.actor'), dac: q('.dac'), say: q('.say'), rage: q('[data-a=rage]'), pip: q('.pips b'), left: q('.pl'), chain: q('.pc'), chainBox: q('.pch'), tip: q('.tip'), stock: q('.stock'), sc: q('.sc'), pile: q('.pile') };
+  el = { scr: q('.scr'), stage: q('.pktable'), board: q('.peaksb'), actor: q('.actor'), dac: q('.dac'), say: q('.say'), rage: q('[data-a=rage]'), pip: q('.pips b'), left: q('.pkleft'), chain: q('.pkchain'), chainBox: q('.pch'), tip: q('.tip'), stock: q('.stock'), sc: q('.pkn'), pile: q('.pile') };
   cards = cur.L.peaks.map((c, i) => {
     const b = document.createElement('button'), p = SPOTS[i];
     b.className = 'pk'; b.dataset.i = i;
