@@ -5,7 +5,7 @@ import { BW, BH, PY, R, makeLevel, newGame, launch, step, left, paddleW, autopil
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
 const LINES = { decaf: '5 beans, slow and wide', drip: '4 beans, a few double cups', double: '3 beans, faster, tin cans', rage: '3 beans, fast, lots of tins' };
 const LIVES = { decaf: 5, drip: 4, double: 3, rage: 3 };
@@ -16,7 +16,7 @@ let root = null, goHome = null, el = {}, cur = null, g = null, ctx = null, last 
 const G = () => store('brick');
 
 export function hasBrick() { const c = S.brick && S.brick.cur; return !!(c && !c.won); }
-export function brickInfo() { const c = S.brick.cur; return `${diffById(c.d).name} · Level ${c.lv} · ${c.lives} bean${c.lives === 1 ? '' : 's'} left`; }
+export function brickInfo() { const c = S.brick.cur; return `${diffById(c.d).name} · ${lvName(c.lv)} · ${c.lives} bean${c.lives === 1 ? '' : 's'} left`; }
 
 export function openBrick(container, home, opts = {}) {
   root = container; goHome = home;

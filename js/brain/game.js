@@ -6,7 +6,10 @@ import { iconPic, flamePic, beanPic, tilePic, duckPic, heroPic, img } from '../a
 import { hintFor, hintHtml, HINT_COST } from './hints.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
-import { stormIn, stormOut, walkIn, flash, actorHtml, winCard, pick, wait, buyRage } from '../cafe.js';
+import { stormIn, stormOut, walkIn, flash, actorHtml, winCard, pick, wait, buyRage, won, holdCur, unholdCur } from '../cafe.js';
+import { daySeed, dayNum, dayLabel } from '../daily.js';
+import { rng } from '../rng.js';
+import { today } from '../save.js';
 
 const CHARGES = 2;
 // The weekly fake-out timer: after this long on a calculus question (tests shorten it).
@@ -28,12 +31,15 @@ function G() {
 const deckBeans = id => Object.values(G().best[id]).reduce((a, b) => a + b, 0);
 
 export function hasBrain() { const c = S.brain && S.brain.cur; return !!(c && c.i < ROUND); }
-export function brainInfo() { const c = S.brain.cur; return `${deckById(c.deck).name} · ${levelById(c.lv).name} · ${c.i + 1}/${ROUND}`; }
+export function brainInfo() { const c = S.brain.cur; return `${c.daily ? 'Daily' : deckById(c.deck).name} · ${levelById(c.lv).name} · ${c.i + 1}/${ROUND}`; }
+// Today's daily round: a Warm-up from a deck that changes every day, the same questions all day.
+export const dailyDeck = (d = today()) => DECKS[dayNum(d) % DECKS.length].id;
 
 export function openBrain(container, home, opts = {}) {
   root = container; goHome = home;
   G();
-  if (opts.deck) start(opts.deck, opts.lv || 'w');
+  if (opts.daily) { const g = G(); if (!(g.cur && g.cur.daily === today())) { holdCur(g); start(dailyDeck(), 'w', today()); } else show(); }
+  else if (opts.deck) start(opts.deck, opts.lv || 'w');
   else if (hasBrain()) show();
   else pickDeck();
 }
@@ -49,8 +55,8 @@ function pickLevel(deckId) {
     ${LEVELS.map(L => `<button class="lv ${L.cls}" data-lv="${L.id}"><b>${L.name}</b><small>${[1, 2, 3].map(k => img(beanPic(16, k <= best[L.id]), 16, 16)).join('')}</small></button>`).join('')}`,
   sh => sh.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { sfx.tap(); closeSheet(true); start(deckId, b.dataset.lv); }));
 }
-function start(deck, lv) {
-  G().cur = { deck, lv, qs: makeRound(deck, lv), i: 0, right: 0, rage: CHARGES, picked: null, out: [], hints: [] };
+function start(deck, lv, daily = null) {
+  G().cur = { deck, lv, daily, qs: makeRound(deck, lv, daily ? rng(daySeed('brain', daily)) : Math.random), i: 0, right: 0, rage: CHARGES, picked: null, out: [], hints: [] };
   show();
 }
 function show() {
@@ -63,7 +69,7 @@ function build() {
   <div class="scr brain">
     <header class="top">
       <button class="ib" data-a="back" aria-label="Back">${img(iconPic('back'), 26, 26)}</button>
-      <h1>Brain Rage <small>${deckById(cur.deck).name} · ${levelById(cur.lv).name}</small></h1>
+      <h1>Brain Rage <small>${cur.daily ? `Daily, ${dayLabel(cur.daily)}` : `${deckById(cur.deck).name} · ${levelById(cur.lv).name}`}</small></h1>
       <button class="ib" data-a="menu" aria-label="Menu">${img(iconPic('dots'), 26, 26)}</button>
     </header>
     <div class="qdots">${'<i></i>'.repeat(ROUND)}</div>
@@ -192,7 +198,7 @@ async function rage() {
   if (cur.picked !== null) { toast('Save Rage for the next question.'); return; }
   if (!cur.rage) { buyRage(() => { cur.rage = 1; save(); el.rage.classList.remove('empty'); el.pips.forEach((p, k) => p.classList.toggle('on', k < cur.rage)); rage(); }); return; }
   if (!q.key && cur.out.length) { toast('Dacius already helped here.'); return; }
-  busy = true; cur.rage--;
+  busy = true; cur.rage--; cur.raged = true;
   try {
     const sw = el.stage.getBoundingClientRect().width || 360;
     const { full } = await stormIn(el, Math.max(0, sw - 90), 0, pick(q.key ? SAYS_STEP : SAYS_MC));
@@ -461,10 +467,11 @@ function menu() {
 }
 
 async function finish() {
-  const { deck, lv, right } = cur, L = levelById(lv), g = G();
+  const { deck, lv, right, daily } = cur, L = levelById(lv), g = G();
   const beans = 1 + (right >= 7 ? 1 : 0) + (right >= 9 ? 1 : 0), ducks = L.ducks + (beans === 3 ? 1 : 0);
-  g.best[deck][lv] = Math.max(g.best[deck][lv], beans);
-  S.ducks += ducks; g.cur = null; save();
+  if (!daily) g.best[deck][lv] = Math.max(g.best[deck][lv], beans);
+  S.ducks += ducks; g.cur = null; if (daily) unholdCur(g); save();
+  won('brain', { beans, rage: !!cur.raged, daily, ducks });
   el.dots.forEach((d, k) => { d.className = cur.done[k] ? 'ok' : 'no'; });
   await wait(300);
   if (!el.card.isConnected) return;
@@ -473,7 +480,7 @@ async function finish() {
     title: right === ROUND ? 'Perfect brain!' : right >= 7 ? 'Brain Rage!' : 'Good warm-up!',
     line: `${right} of ${ROUND} right`, beans, ducks,
     next: up && right >= 7 ? () => start(deck, up.id) : null, nextLabel: up ? `Try ${up.name}` : '',
-    again: () => start(deck, lv), againLabel: 'Play again',
+    again: daily ? null : () => start(deck, lv), againLabel: 'Play again',
     home: () => goHome(),
   });
 }

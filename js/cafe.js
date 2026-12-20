@@ -5,6 +5,11 @@ import { heroPic, beanPic, duckPic, iconPic, img } from './art.js';
 import { sfx, buzz } from './audio.js';
 import { sheet, closeSheet, toast } from './ui.js';
 import { charge } from './rage.js';
+import { DAILY_GAMES, markDaily, isDailyDone, isDailyLv, lvDay, dailyLine, dayLabel } from './daily.js';
+import { record, earned } from './stats.js';
+
+// main.js fills these in, so a win card can jump to another game (the next daily).
+export const HOOK = { open: null, mine: null };
 
 export const DIFFS = [
   { id: 'decaf', name: 'Decaf', cls: 'chill', ducks: 1 },
@@ -102,25 +107,76 @@ export function admire(scr) {
   });
 }
 
+// A level, round or game was won: count it for stats and trophies, and pay the daily bonus.
+// winCard (next) shows the daily line and offers the next daily. Returns the daily result or null.
+let LAST = null;
+export function won(game, { beans = 0, rage = false, daily = null, score = 0, top = 0, ducks = 0, card = true } = {}) {
+  let r = null;
+  if (daily) { r = markDaily(game, daily); if (r.ducks) S.ducks += r.ducks; }
+  record(game, { won: true, beans, rage, daily: !!daily, score, top, ducks: ducks + (r ? r.ducks : 0) });
+  LAST = card ? { game, r } : null;
+  save();
+  return r;
+}
+// The next daily she has not done today, after this game in the list (or null).
+export function nextDaily(game) {
+  const i = DAILY_GAMES.indexOf(game);
+  for (let k = 1; k <= DAILY_GAMES.length; k++) { const id = DAILY_GAMES[(i + k) % DAILY_GAMES.length]; if (id !== game && !isDailyDone(id)) return id; }
+  return null;
+}
+// A daily keeps her normal level safe: it waits in g.held and comes back after.
+export function holdCur(g) { if (g && g.cur && !g.cur.won && !g.cur.over && !g.cur.daily && !isDailyLv(g.cur.lv)) g.held = g.cur; }
+export function unholdCur(g) { if (!g) return; if (g.held) g.cur = g.held; delete g.held; }
+
 // Finish a level: save beans and ducks, move to the next level, show the card.
+// A daily level (level number from daily.js) leaves her normal progress alone.
 export function finishLevel(game, d, lv, beans) {
-  const g = store(game), diff = diffById(d);
-  const prev = g.best[d][lv] || 0;
-  g.best[d][lv] = Math.max(prev, beans);
+  const g = store(game), diff = diffById(d), c = g.cur || {}, daily = lvDay(lv);
+  if (!daily) {
+    const prev = g.best[d][lv] || 0;
+    g.best[d][lv] = Math.max(prev, beans);
+    if (g.lv[d] === lv) g.lv[d] = lv + 1;
+  }
   const ducks = diff.ducks + (beans === 3 ? 1 : 0);
   S.ducks += ducks;
-  if (g.lv[d] === lv) g.lv[d] = lv + 1;
-  g.cur = null; save();
+  g.cur = null;
+  if (daily) unholdCur(g);
+  won(game, { beans, rage: !!c.used, daily, ducks });
   return ducks;
 }
+
+// Undo for the puzzle games: snapshots of the parts of cur that a move changes.
+// Rage and Start over clear them (Rage is a gift, not a move to take back).
+export const UNDO_MAX = 40;
+export function snapUndo(cur, keys) {
+  const s = {}; for (const k of keys) s[k] = cur[k];
+  (cur.hist || (cur.hist = [])).push(JSON.parse(JSON.stringify(s)));
+  if (cur.hist.length > UNDO_MAX) cur.hist.shift();
+}
+export function dropUndo(cur) { if (cur.hist) cur.hist.pop(); }
+export function popUndo(cur) { const s = cur.hist && cur.hist.pop(); if (!s) return false; Object.assign(cur, s); return true; }
+export const undoTool = () => `<button class="tb" data-a="undo">${img(iconPic('undo'), 26, 26)}<span>Undo</span></button>`;
+export function paintUndo(root, cur) { const b = root.querySelector('[data-a=undo]'); if (b) b.classList.toggle('off', !(cur.hist && cur.hist.length)); }
+
 export function winCard(root, { title, line, beans, ducks, next, home, again, nextLabel, againLabel }) {
   sfx.win(); buzz([40, 60, 40]);
+  // a daily: show the streak, count the bonus, and offer the next daily (or her own levels)
+  const L = LAST; LAST = null;
+  let dline = '';
+  if (L && L.r) {
+    dline = dailyLine(L.r); ducks = (ducks || 0) + L.r.ducks;
+    const nd = nextDaily(L.game);
+    if (nd && HOOK.open) { next = () => HOOK.open(nd, { daily: true }); nextLabel = 'Next daily'; }
+    else if (HOOK.mine) { next = () => HOOK.mine(L.game); nextLabel = 'Play my levels'; }
+    if (L.r.all) dline = 'Every daily done today!';
+  }
   const ov = document.createElement('div');
   ov.className = 'win';
   ov.innerHTML = `<div class="card">
       <img class="dance" src="${heroPic('dacius', beans ? 'happy' : 'rage')}" width="64" height="84" alt="">
       <h2>${title}</h2>
       ${line ? `<p>${line}</p>` : ''}
+      ${dline ? `<p class="dline">${dline}</p>` : ''}
       ${beans ? `<p class="beans">${[1, 2, 3].map(k => img(beanPic(34, k <= beans), 34, 34)).join('')}</p>` : ''}
       ${ducks ? `<p class="gain">${img(duckPic(30), 30, 30)} +${ducks}</p>` : ''}
       ${next ? `<button class="big" data-w="next">${nextLabel || 'Next level'}</button>` : ''}
@@ -133,11 +189,13 @@ export function winCard(root, { title, line, beans, ducks, next, home, again, ne
   return ov;
 }
 
+// "Level 7", or "Daily, Sun, Dec 20" for a daily level.
+export const lvName = lv => isDailyLv(lv) ? `Daily, ${dayLabel(lvDay(lv))}` : `Level ${lv}`;
 // The shared level header and the ... menu for the level-based cafe games.
 export function levelHead(title, d, lv) {
   return `<header class="top">
       <button class="ib" data-a="back" aria-label="Back">${img(iconPic('back'), 26, 26)}</button>
-      <h1>${title} <small>${diffById(d).name} · Level ${lv}</small></h1>
+      <h1>${title} <small>${diffById(d).name} · ${lvName(lv)}</small></h1>
       <button class="ib" data-a="menu" aria-label="Menu">${img(iconPic('dots'), 26, 26)}</button>
     </header>`;
 }

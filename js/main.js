@@ -3,6 +3,7 @@ import { S, save, resetAll, today } from './save.js';
 import { unlock, sfx } from './audio.js';
 import { sheet, closeSheet, toast } from './ui.js';
 import { heroPic, duckPic, iconPic, tilePic, img, setHat } from './art.js';
+import { cafeScene, shopState } from './shop.js';
 import { duckShop, hats } from './shop.js';
 import { openSudoku, closeSudoku, hasGame, progress, miniBoard, pickLevel, refillQueue } from './sudoku/game.js';
 import { levelById } from './sudoku/engine.js';
@@ -21,6 +22,10 @@ import { openPeaks, hasPeaks, peaksInfo } from './peaks/game.js';
 import { openHold, hasHold, holdInfo } from './hold/game.js';
 import { openMug, hasMug, mugInfo } from './mug/game.js';
 import { openSparkle, hasSparkle, sparkleInfo } from './sparkle/game.js';
+import { HOOK, store, holdCur, unholdCur } from './cafe.js';
+import { DAILY_GAMES, dailyLv, isDailyDone, doneOn, streakNow, dailyOf, dayLabel, DAILY } from './daily.js';
+import { settleTrophies } from './stats.js';
+import { trophySheet } from './shelf.js';
 
 const app = document.getElementById('app');
 // The home screen is a few shelves. Only games that are ready show up.
@@ -77,22 +82,76 @@ function contCard() {
   const first = opts[S.last] && opts[S.last]();
   if (first) return first;
   for (const k of ['sudoku', 'picture', ...Object.keys(CAFE)]) { const h = opts[k](); if (h) return h; }
-  return S.sudoku.daily[d]
-    ? card('new', heroPic('dacius', 'happy'), 64, 'Daily done', 'New puzzle', `Streak: ${S.sudoku.streak.n} day${S.sudoku.streak.n === 1 ? '' : 's'}`)
-    : card('daily', heroPic('dacius', 'idle'), 64, 'Today', 'Daily puzzle', 'Rage Doku · +2 bonus ducks');
+  return '';
+}
+// Today's dailies: a big card when there is nothing to continue, a slim strip under the
+// Continue card otherwise.
+function dailyCard(big) {
+  const n = doneOn().length, all = DAILY_GAMES.length, k = streakNow();
+  const line = n >= all ? 'Every daily done. See you tomorrow!' : `${n} of ${all} done${k ? ` · ${k} day streak` : ` · +${DAILY.ducks} bonus ducks each`}`;
+  if (big) return `<button class="cont dcard" data-go="dailies"><img src="${heroPic('dacius', n ? 'happy' : 'idle')}" width="64" height="84" alt=""><span><small>${dayLabel()}</small><b>Today's dailies</b><em>${line}</em></span></button>`;
+  return `<button class="dstrip" data-go="dailies">${img(iconPic('sun'), 24, 24)}<span><b>Today's dailies</b><em>${line}</em></span></button>`;
+}
+// Every game's daily, with a check on the ones done today.
+function dailies() {
+  const n = doneOn().length, k = streakNow(), next = DAILY_GAMES.find(id => !isDailyDone(id));
+  sheet(`<h2>Today's dailies <small class="sub">${dayLabel()} · ${n} of ${DAILY_GAMES.length} done</small></h2>
+    <p class="dnote">${k ? `${k} day streak. ` : ''}Each daily gives ${DAILY.ducks} bonus ducks. Keep a streak going for more: +1 at 3 days, +2 at 7 days.</p>
+    <div class="dgrid">${DAILY_GAMES.map(id => `<button class="dg${isDailyDone(id) ? ' done' : ''}${id === next ? ' next' : ''}" data-d="${id}"><img src="${tilePic(id)}" width="120" height="84" alt="">${isDailyDone(id) ? `<i>${img(iconPic('check'), 20, 20)}</i>` : ''}<b>${GAMES[id].name}</b></button>`).join('')}</div>`,
+  sh => sh.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { sfx.tap(); openDaily(b.dataset.d); }));
+}
+// Start (or go back to) a game's daily. A normal level in progress waits until the daily is done.
+function openDaily(id) {
+  closeSheet(true);
+  const d = today();
+  if (id === 'sudoku') return openSudoku(app, home, { daily: d });
+  if (id === 'picture') return openPicture(app, home, { daily: true });
+  if (id === 'brain' || id === 'shot') return CAFE[id].open(app, home, { daily: true });
+  const g = store(id);
+  if (g.cur && dailyOf(g.cur) === d && !g.cur.won) return CAFE[id].open(app, home);
+  holdCur(g);
+  CAFE[id].open(app, home, { d: g.diff, lv: dailyLv(d) });
+}
+// After a daily: her own levels in that game.
+function openMine(id) {
+  closeSheet(true);
+  if (id === 'sudoku') return hasGame() ? openSudoku(app, home) : pickLevel(true, app, home);
+  if (id === 'picture') return hasPicture() ? openPicture(app, home) : album(app, home);
+  if (CAFE[id].has()) return CAFE[id].open(app, home);
+  if (id === 'shot' || id === 'brain') return CAFE[id].open(app, home);
+  CAFE[id].open(app, home, { d: store(id).diff });
+}
+HOOK.open = (id, o = {}) => o.daily ? openDaily(id) : openMine(id);
+HOOK.mine = openMine;
+// A daily left unfinished from an earlier day is dropped, and her own level comes back.
+function dropOldDailies() {
+  const d = today();
+  for (const id of DAILY_GAMES) {
+    const g = S[id]; if (!g) continue;
+    const day = dailyOf(g.cur);
+    if (day && day !== d) { g.cur = null; unholdCur(g); }
+    if (id === 'shot' && g.day && g.day.daily !== d) g.day = null;
+  }
+  const pg = S.picture.games;
+  for (const k of Object.keys(pg)) if (pg[k].daily && pg[k].daily !== d) delete pg[k].daily;
+  save();
 }
 
 function home() {
   closeSheet(true);
+  dropOldDailies();
+  const cont = contCard(), scene = cafeScene();
   const tile = id => `<button class="tile" data-game="${id}"><img src="${tilePic(id)}" width="120" height="84" alt=""><b>${GAMES[id].name}</b></button>`;
   app.innerHTML = `
   <div class="scr home">
     <header class="hhead">
       <button class="ducks" data-go="shop" aria-label="Duck Shop">${img(duckPic(26), 26, 26)}<b>${S.ducks}</b><small>Shop</small></button>
-      <button class="ib" data-go="settings" aria-label="Settings">${img(iconPic('gear'), 26, 26)}</button>
+      <span class="hbtns"><button class="ib" data-go="trophies" aria-label="Trophies and stats">${img(iconPic('trophy'), 26, 26)}</button>
+      <button class="ib" data-go="settings" aria-label="Settings">${img(iconPic('gear'), 26, 26)}</button></span>
     </header>
     <div class="logo"><b>DACIUS RAGE <em>3</em></b><span>Fast &amp; Rageous: Tokyo Brain Drift</span></div>
-    ${contCard()}
+    ${scene}
+    ${cont}${dailyCard(!cont)}
     ${SHELVES.map(sh => { const ready = sh.games.filter(id => GAMES[id].ready); return ready.length ? `<h3 class="shelf">${sh.name}</h3><div class="tiles">${ready.map(tile).join('')}</div>` : ''; }).join('')}
   </div>`;
 }
@@ -104,7 +163,9 @@ app.addEventListener('click', e => {
   sfx.tap();
   const go = b.dataset.go, game = b.dataset.game;
   if (go === 'continue') openSudoku(app, home);
-  else if (go === 'daily') openSudoku(app, home, { daily: today() });
+  else if (go === 'dailies') dailies();
+  else if (go === 'trophies') trophySheet();
+  else if (go === 'cafe') duckShop(home, 'decor');
   else if (go === 'new') pickLevel(true, app, home);
   else if (go === 'settings') settings();
   else if (go === 'shop') duckShop(home);
@@ -146,9 +207,10 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 
 export function start() {
   const load = document.getElementById('load');
+  settleTrophies(); // count what she did before trophies existed, without a pile of toasts
   home();
   if (load) { load.classList.add('out'); setTimeout(() => load.remove(), 500); }
   setTimeout(refillQueue, 1500);
 }
 start();
-if (location.search.includes('debug')) window.__dr3 = { S, home, openSudoku: o => openSudoku(app, home, o), openPicture: o => openPicture(app, home, o), openPour: o => openPour(app, home, o), openShot: o => openShot(app, home, o), openBrain: o => openBrain(app, home, o), open: (k, o) => CAFE[k].open(app, home, o) };
+if (location.search.includes('debug')) window.__dr3 = { S, home, openSudoku: o => openSudoku(app, home, o), openPicture: o => openPicture(app, home, o), openPour: o => openPour(app, home, o), openShot: o => openShot(app, home, o), openBrain: o => openBrain(app, home, o), open: (k, o) => CAFE[k].open(app, home, o), openDaily, dailies, trophySheet, duckShop: t => duckShop(home, t) };

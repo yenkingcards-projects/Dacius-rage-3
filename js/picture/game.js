@@ -7,7 +7,9 @@ import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
 import { charge } from '../rage.js';
-import { flash as flashStage, admire, buyRage } from '../cafe.js';
+import { flash as flashStage, admire, buyRage, won, nextDaily, HOOK } from '../cafe.js';
+import { daySeed, dailyLine } from '../daily.js';
+import { today } from '../save.js';
 
 const RAGE_MAX = 3, EARN_EVERY = 12, HIST_MAX = 200, EMPTY_INK = '#2b2230';
 const SAYS = {
@@ -40,10 +42,17 @@ export function nextPicture(afterId) {
   return order.find(p => p.pack === pack && !S.picture.done[p.id]) || order.find(p => !S.picture.done[p.id]) || order[0];
 }
 
+// Today's daily picture: a small or medium one (up to 100 squares), the same all day.
+export function dailyPic(d = today()) {
+  const pool = PICS.filter(p => { const s = shape(p); return s.w * s.h <= 100; });
+  return pool[daySeed('picture', d) % pool.length];
+}
+
 // ---- open the screen ----
 export function openPicture(container, home, opts = {}) {
   root = container; goHome = home;
-  const id = opts.id || S.picture.at;
+  let id = opts.id || S.picture.at;
+  if (opts.daily) { id = dailyPic().id; if (S.picture.at && S.picture.at !== id && hasPicture()) S.picture.heldAt = S.picture.at; }
   const p = picById(id);
   if (!p) { album(); return; }
   const shp = shape(p);
@@ -51,6 +60,7 @@ export function openPicture(container, home, opts = {}) {
   if (!g || g.won || g.cells.length !== shp.w * shp.h) {
     g = S.picture.games[id] = { cells: new Array(shp.w * shp.h).fill(0), hist: [], rage: RAGE_MAX, earn: 0, used: 0, time: 0, mistakes: 0, won: false };
   }
+  if (opts.daily) g.daily = today();
   S.picture.at = id; S.last = 'picture'; save();
   cur = g; pic = p; W = shp.w; H = shp.h; sol = shp.sol; clues = cluesOf(sol, W, H);
   mode = 1; busy = false; drag = null; shown = [];
@@ -66,7 +76,7 @@ function build() {
   <div class="scr picture">
     <header class="top">
       <button class="ib" data-a="back" aria-label="Back">${img(iconPic('back'), 26, 26)}</button>
-      <h1>Picture Rage <small>${packOf(pic.pack).name} · ${W}x${H}</small></h1>
+      <h1>Picture Rage <small>${cur.daily ? "Daily" : packOf(pic.pack).name} · ${W}x${H}</small></h1>
       <button class="ib" data-a="menu" aria-label="Menu">${img(iconPic('dots'), 26, 26)}</button>
     </header>
     <div class="pstage">
@@ -349,8 +359,12 @@ function win() {
   const prev = S.picture.done[pic.id], best = !prev || cur.time < prev.best;
   S.picture.done[pic.id] = { n: (prev ? prev.n : 0) + 1, best: best ? cur.time : prev.best };
   const time = cur.time, used = cur.used;
+  const dr = won('picture', { beans: cur.mistakes ? 2 : 3, rage: !!used, daily: cur.daily || null, ducks, card: false });
+  const nd = dr && nextDaily('picture'), gain = ducks + (dr ? dr.ducks : 0);
   delete S.picture.games[pic.id];
   S.picture.at = null;
+  if (dr && S.picture.heldAt && S.picture.games[S.picture.heldAt]) S.picture.at = S.picture.heldAt; // her own picture comes back
+  if (dr) delete S.picture.heldAt;
   save();
   // colour the picture in, square by square
   el.grid.classList.add('reveal');
@@ -371,12 +385,13 @@ function win() {
         <h2>${pic.name}!</h2>
         <p class="fact">${pic.fact}</p>
         <p>${fmt(time)}${best && prev ? ' · new best' : ''}</p>
-        <p class="gain">${img(duckPic(30), 30, 30)} +${ducks}${used ? '' : ' <small>no Rage bonus</small>'}</p>
-        <button class="big" data-w="next">Next picture</button>
+        ${dr ? `<p class="dline">${dr.all ? 'Every daily done today!' : dailyLine(dr)}</p>` : ''}
+        <p class="gain">${img(duckPic(30), 30, 30)} +${gain}${used ? '' : ' <small>no Rage bonus</small>'}</p>
+        <button class="big" data-w="next">${nd ? 'Next daily' : 'Next picture'}</button>
         <button class="big ghost" data-w="album">Pick a picture</button>
       </div>`;
     root.querySelector('.scr').appendChild(ov);
-    ov.querySelector('[data-w=next]').onclick = () => openPicture(root, goHome, { id: nextPicture(pic.id).id });
+    ov.querySelector('[data-w=next]').onclick = () => { if (nd && HOOK.open) return HOOK.open(nd, { daily: true }); openPicture(root, goHome, S.picture.at ? {} : { id: nextPicture(pic.id).id }); };
     ov.querySelector('[data-w=album]').onclick = () => { ov.remove(); album(); };
   }, Math.min(1400, (W + H) * 22 + 500));
 }

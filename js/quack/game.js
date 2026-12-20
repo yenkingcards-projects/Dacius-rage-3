@@ -5,7 +5,7 @@ import { W, H, COLS, NAMES, makeLevel, adjacent, play, anyMove, shuffleBoard, ra
 import { iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, wait, buyRage } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, wait, buyRage, lvName, snapUndo, dropUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
 const LINES = { decaf: '4 colours, one order', drip: '5 colours, two orders', double: 'Two orders and latte foam', rage: '6 colours, three orders, foam' };
 const ORDERS = ['Quacktastic!', 'Order up, ducks!', 'Waddle of fame!', 'Duck yeah!', 'Bill-iant!'];
@@ -17,7 +17,7 @@ const G = () => store('quack');
 const dpic = (c, sz = 40) => duckPic(sz, c < 0 ? 'true' : COLS[c]);
 
 export function hasQuack() { const c = S.quack && S.quack.cur; return !!(c && !c.won); }
-export function quackInfo() { const c = S.quack.cur; return `${diffById(c.d).name} · Level ${c.lv} · ${c.moves} moves left`; }
+export function quackInfo() { const c = S.quack.cur; return `${diffById(c.d).name} · ${lvName(c.lv)} · ${c.moves} moves left`; }
 
 export function openQuack(container, home, opts = {}) {
   root = container; goHome = home;
@@ -45,7 +45,8 @@ function build() {
     <div class="goal qgoal"><span class="qneed"></span><em><b class="qm">0</b><small>moves</small></em></div>
     <div class="pstage qstage"><div class="pond">${'<button class="qc"><img alt="" draggable="false"></button>'.repeat(W * H)}</div>${actorHtml}</div>
     <p class="tip">Swap two ducks next to each other to line up 3.</p>
-    <div class="tools t2">
+    <div class="tools t3">
+      ${undoTool()}
       <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
       <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips"><b></b></i></button>
     </div>
@@ -61,6 +62,7 @@ function build() {
     const a = b.dataset.a;
     if (a === 'back') { save(); goHome(); }
     else if (a === 'menu') levelMenu('Quackdown', pickQuack, restart);
+    else if (a === 'undo') undo();
     else if (a === 'restart') restart();
     else if (a === 'rage') rage();
   });
@@ -99,6 +101,7 @@ function paint(g = cur.grid) {
   el.moves.textContent = cur.moves;
   el.rage.classList.toggle('empty', cur.used);
   el.pip.classList.toggle('on', !cur.used);
+  paintUndo(root, cur);
 }
 function tap(i) {
   if (busy || cur.won) return;
@@ -110,8 +113,9 @@ function tap(i) {
 // Swap ducks a and b. Exported for the tests; resolves when the pond has settled.
 export async function trySwap(a, b) {
   if (busy || cur.won) return false;
+  snapUndo(cur, ['grid', 'foam', 'goals', 'moves']);
   const r = play(cur.grid, cur.foam, a, b, cur.k);
-  if (!r) { sfx.wrong(); [a, b].forEach(i => { const c = el.cells[i]; c.classList.remove('nope'); c.offsetWidth; c.classList.add('nope'); }); paint(); return false; }
+  if (!r) { dropUndo(cur); sfx.wrong(); [a, b].forEach(i => { const c = el.cells[i]; c.classList.remove('nope'); c.offsetWidth; c.classList.add('nope'); }); paint(); return false; }
   busy = true; cur.moves--;
   try { await animate(r); } finally { busy = false; }
   return true;
@@ -145,17 +149,23 @@ function check() {
   }
   if (!anyMove(cur.grid)) { shuffleBoard(cur.grid); toast('No swaps left. The ducks shuffle around.', 1600); save(); paint(); }
 }
+// Undo the last swap: the ducks, the order and the move all come back.
+export function undo() {
+  if (busy || cur.won) return;
+  if (!popUndo(cur)) { sfx.tap(); toast('Nothing to undo yet.', 1400); return; }
+  sel = -1; shown = []; sfx.tap(); save(); paint();
+}
 function restart() {
   if (busy) return;
   const L = JSON.parse(cur.start);
-  Object.assign(cur, { grid: L.grid, foam: L.foam, goals: L.goals.map(g => ({ ...g, left: g.n })), moves: L.moves, won: false });
+  Object.assign(cur, { grid: L.grid, foam: L.foam, goals: L.goals.map(g => ({ ...g, left: g.n })), moves: L.moves, won: false, hist: [] });
   sel = -1; shown = []; sfx.tap(); save(); paint();
 }
 // Rage: Dacius quacks every duck of the colour the order still needs most off the pond.
 async function rage() {
   if (busy || cur.won) return;
   if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
-  busy = true; cur.used = true; sel = -1;
+  busy = true; cur.used = true; sel = -1; cur.hist = [];
   try {
     const want = cur.goals.filter(g => g.left > 0).sort((a, b) => b.left - a.left)[0];
     const counts = {}; cur.grid.forEach((u, i) => { if (u && u.c >= 0) counts[u.c] = (counts[u.c] || 0) + (cur.foam[i] ? 3 : 1); });

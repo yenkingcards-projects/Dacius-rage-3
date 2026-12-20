@@ -5,7 +5,7 @@ import { W, H, BURNT, ITEMS, MAX, makeLevel, act, hasPair, best, empties, drop }
 import { iconPic, flamePic, cupPic, tilePic, img } from '../art.js';
 import { sfx } from '../audio.js';
 import { toast, fit } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, dropUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
 const LINES = { decaf: 'Brew an Iced Latte, lots of grinds', drip: 'Brew a Mocha', double: 'Mocha, burnt beans in the way', rage: 'Coffee Pot, few spare grinds' };
 const ORDERS = ['Pure gold!', 'Grind time!', 'Midas would be jealous!', 'Brewtiful!', 'Golden!'];
@@ -17,7 +17,7 @@ const name = t => ITEMS[t].name;
 const pic = t => cupPic('#3a2014', 40, t >= 9);
 
 export function hasGrind() { const c = S.grind && S.grind.cur; return !!(c && !c.won); }
-export function grindInfo() { const c = S.grind.cur; return `${diffById(c.d).name} · Level ${c.lv}`; }
+export function grindInfo() { const c = S.grind.cur; return `${diffById(c.d).name} · ${lvName(c.lv)}`; }
 
 export function openGrind(container, home, opts = {}) {
   root = container; goHome = home;
@@ -45,8 +45,9 @@ function build() {
     <div class="goal ggoal"><img class="gpic" src="${pic(cur.target)}" width="36" height="36" alt=""><span><small>Brew</small>${fit(name(cur.target))}</span><em><b class="gl">0</b><small>grinds</small></em></div>
     <div class="pstage gstage"><div class="gboard">${'<button class="gc"><i></i></button>'.repeat(W * H)}</div>${actorHtml}</div>
     <p class="tip">Drag a cup onto its twin to merge it.</p>
-    <div class="tools t3">
+    <div class="tools">
       <button class="tb grinder" data-a="grind">${img(iconPic('cup'), 26, 26)}<span>Grind</span></button>
+      ${undoTool()}
       <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
       <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips"><b></b></i></button>
     </div>
@@ -64,6 +65,7 @@ function build() {
     if (a === 'back') { save(); goHome(); }
     else if (a === 'menu') levelMenu('Golden Grind', pickGrind, restart);
     else if (a === 'grind') grind();
+    else if (a === 'undo') undo();
     else if (a === 'restart') restart();
     else if (a === 'rage') rage();
   });
@@ -109,6 +111,7 @@ function paint() {
   el.left.textContent = cur.grinds;
   el.rage.classList.toggle('empty', cur.used);
   el.pip.classList.toggle('on', !cur.used);
+  paintUndo(root, cur);
 }
 function tap(i) {
   if (busy || cur.won) return;
@@ -118,9 +121,11 @@ function tap(i) {
   const a = sel; sel = -1;
   doAct(a, i);
 }
+const KEYS = ['grid', 'grinds'];
 function doAct(a, b) {
+  snapUndo(cur, KEYS);
   const r = act(cur.grid, a, b);
-  if (!r.ok) { sfx.wrong(); paint(); return; }
+  if (!r.ok) { dropUndo(cur); sfx.wrong(); paint(); return; }
   if (r.merged) {
     sfx.good();
     if (r.cleared.length) toast(r.cleared.length > 1 ? 'Burnt beans swept away!' : 'Burnt bean swept away!', 1400);
@@ -135,6 +140,7 @@ export function grind() {
   const e = empties(cur.grid);
   if (!e.length) { sfx.wrong(); toast('The counter is full. Merge something first.'); return; }
   const i = pick(e);
+  snapUndo(cur, KEYS);
   cur.grid[i] = drop(); cur.grinds--;
   sfx.place(); save(); paint();
   const it = el.cells[i].firstChild; it.classList.remove('new'); it.offsetWidth; it.classList.add('new');
@@ -148,10 +154,16 @@ function check() {
     setTimeout(() => el.board.isConnected && loseCard(root, 'Out of grinds!', `So close to a ${name(cur.target)}.`, () => start(cur.d, cur.lv), () => goHome()), 500);
   }
 }
+// Undo the last move or grind (Rage can't be undone, it clears the history).
+export function undo() {
+  if (busy || cur.won) return;
+  if (!popUndo(cur)) { sfx.tap(); toast('Nothing to undo yet.', 1400); return; }
+  sel = -1; shown = []; sfx.tap(); save(); paint();
+}
 function restart() {
   if (busy) return;
   const L = JSON.parse(cur.start);
-  Object.assign(cur, { grid: L.grid, grinds: L.grinds, won: false });
+  Object.assign(cur, { grid: L.grid, grinds: L.grinds, won: false, hist: [] });
   sel = -1; shown = []; sfx.tap(); save(); paint();
 }
 // Rage: Dacius's golden touch turns the biggest thing on the counter one step up.
@@ -160,7 +172,7 @@ async function rage() {
   if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
   const top = best(cur.grid);
   if (top <= 0) { toast('Grind some beans first.'); return; }
-  busy = true; cur.used = true; sel = -1;
+  busy = true; cur.used = true; sel = -1; cur.hist = [];
   try {
     const i = cur.grid.indexOf(top), cell = el.cells[i], br = el.board.getBoundingClientRect(), cr = cell.getBoundingClientRect();
     const { full } = await stormIn(el, Math.max(0, cr.left - br.left - 20), Math.max(0, cr.top - br.top - 60), pick(SAYS));

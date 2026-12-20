@@ -5,7 +5,7 @@ import { N, SHAPES, makeLevel, cellsOf, fits, fitsAnywhere, place, deal, smash }
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
 const LINES = { decaf: 'Small pieces, an empty tray', drip: 'Some stale cubes in the way', double: 'Bigger pieces, more lines', rage: 'Big pieces, a crowded tray' };
 const ORDERS = ['Sweet!', 'Sugar rush!', 'Dissolved!', 'One lump or two?', 'Cube-tastic!'];
@@ -16,7 +16,7 @@ let root = null, goHome = null, el = {}, cur = null, sel = -1, busy = false, sho
 const G = () => store('cube');
 
 export function hasCube() { const c = S.cube && S.cube.cur; return !!(c && !c.won); }
-export function cubeInfo() { const c = S.cube.cur; return `${diffById(c.d).name} · Level ${c.lv} · ${c.lines}/${c.goal} lines`; }
+export function cubeInfo() { const c = S.cube.cur; return `${diffById(c.d).name} · ${lvName(c.lv)} · ${c.lines}/${c.goal} lines`; }
 
 export function openCube(container, home, opts = {}) {
   root = container; goHome = home;
@@ -43,7 +43,8 @@ function build() {
     <div class="goal"><span><small>Lines cleared</small><b class="cl">0 / ${cur.goal}</b></span><em><b class="cp">0</b><small>pieces</small></em></div>
     <div class="pstage cstage"><div class="cboard">${'<i class="cc"></i>'.repeat(N * N)}</div>${actorHtml}</div>
     <div class="ctray">${'<button class="cpiece"></button>'.repeat(3)}</div>
-    <div class="tools t2">
+    <div class="tools t3">
+      ${undoTool()}
       <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
       <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips"><b></b></i></button>
     </div>
@@ -63,6 +64,7 @@ function build() {
     const a = b.dataset.a;
     if (a === 'back') { save(); goHome(); }
     else if (a === 'menu') levelMenu('Sugar Cube Smash', pickCube, restart);
+    else if (a === 'undo') undo();
     else if (a === 'restart') restart();
     else if (a === 'rage') rage();
   });
@@ -120,6 +122,7 @@ function paint() {
   el.pieces.textContent = cur.placed;
   el.rage.classList.toggle('empty', cur.used);
   el.pip.classList.toggle('on', !cur.used);
+  paintUndo(root, cur);
 }
 function paintHand() {
   el.slots.forEach((b, k) => {
@@ -132,8 +135,10 @@ function paintHand() {
 // Drop offered piece k with its top-left at (r, c). Exported for the tests.
 export function tryPlace(k, r, c) {
   if (busy || cur.won || !cur.hand[k]) return false;
-  const p = cur.hand[k], res = place(cur.board, p.s, r, c, p.f);
-  if (!res) { sfx.wrong(); return false; }
+  const p = cur.hand[k];
+  if (!fits(cur.board, p.s, r, c)) { sfx.wrong(); return false; }
+  snapUndo(cur, ['board', 'hand', 'lines', 'placed']);
+  const res = place(cur.board, p.s, r, c, p.f);
   cur.hand[k] = null; cur.placed++; sel = -1;
   if (res.lines) {
     cur.lines += res.lines; sfx.good(); buzz(30);
@@ -154,17 +159,23 @@ function check() {
     setTimeout(() => el.board.isConnected && loseCard(root, 'Out of room!', `${cur.lines} of ${cur.goal} lines cleared.`, () => start(cur.d, cur.lv), () => goHome()), 500);
   }
 }
+// Undo the last piece: it goes back in the tray and any lines it cleared come back.
+export function undo() {
+  if (busy || cur.won) return;
+  if (!popUndo(cur)) { sfx.tap(); toast('Nothing to undo yet.', 1400); return; }
+  sel = -1; shown = []; sfx.tap(); save(); paint(); paintHand();
+}
 function restart() {
   if (busy) return;
   cur.board = JSON.parse(cur.start); cur.hand = deal(cur.board, cur.cfg);
-  Object.assign(cur, { lines: 0, placed: 0, won: false });
+  Object.assign(cur, { lines: 0, placed: 0, won: false, hist: [] });
   sel = -1; shown = []; sfx.tap(); save(); paint(); paintHand();
 }
 // Rage: Dacius stomps the most crowded 3x3 corner of the tray flat.
 async function rage() {
   if (busy || cur.won) return;
   if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
-  busy = true; cur.used = true; sel = -1;
+  busy = true; cur.used = true; sel = -1; cur.hist = [];
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
     const gone = smash(cur.board);

@@ -4,7 +4,7 @@ Casual puzzle games in the Dacius Rage universe. Made for Ben's wife: she should
 like these more than her other phone games.
 
 ## Rules
-- Fewest buttons, least clutter. One home screen, big tiles, one Continue card.
+- Fewest buttons, least clutter. One home screen, big tiles, one big card (Continue, or Today's dailies when nothing is in progress).
 - Family friendly. No swearing. Dacius is grumpy-funny, never mean.
 - Call that hero "Wheresscuba", never "Kenny".
 - Original designs only. No copied games, characters or art. No system emoji: all art is drawn in code (js/art.js).
@@ -14,7 +14,7 @@ like these more than her other phone games.
 
 ## Run
 - `python3 -m http.server 8642`, open http://localhost:8642
-- `?debug` exposes `window.__dr3` = { S, home, openSudoku }
+- `?debug` exposes `window.__dr3` = { S, home, openSudoku, open(game, opts), openDaily, dailies, trophySheet, duckShop(tab), ... }
 
 ## Tests (Node 22)
 - `cd test && npm install` (jsdom + @napi-rs/canvas)
@@ -29,6 +29,7 @@ like these more than her other phone games.
 - `node test/coffee.mjs` Pour Decisions levels all solvable + 2048 slide rules + play-through of both coffee games
 - `node test/contrast.mjs` game pieces stand out (Brick Rage, Pin Panic, Mug Shot palettes; cream rings on tiles and screws) + the Rage meter charges to FULL
 - `node test/labels.mjs` every tile, menu board and goal-bar name fits its box at every phone size (measured with a wide bold font)
+- `node test/extras.mjs` dailies (every level game builds a daily level for two months of days; streak math; a daily keeps her own level safe), undo in 6 games, trophies and stats, the bigger Duck Shop (café, mugs, outfits)
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
 
@@ -45,7 +46,8 @@ like these more than her other phone games.
 - js/picture/pics.js: Picture Rage pictures (letter rows, '.' empty) and packs
 - js/picture/solver.js: clues, line solver, next Rage step
 - js/picture/game.js: Picture Rage screen, drag fill/cross, Rage, album, colour reveal
-- js/cafe.js: shared coffee-game kit: difficulties (Decaf, Drip, Double Shot, Full Rage), beans, ducks, win card
+- js/cafe.js: shared coffee-game kit: difficulties (Decaf, Drip, Double Shot, Full Rage), beans, ducks, win card, won() (dailies + stats for every win), undo helpers, holdCur/unholdCur
+- js/daily.js: daily levels and the streak (S.daily); js/stats.js: stats and trophies (S.stats, S.trophies); js/shelf.js: the trophy shelf + stats sheet; js/shop.js: Duck Shop and the café scene
 - js/pour/engine.js, js/pour/game.js: Pour Decisions (coffee sort): seeded levels, solver, mugs screen
 - js/brain/engine.js, js/brain/game.js, js/brain/hints.js: Brain Rage (math): 5 decks (Numbers, Algebra, Trig, Calculus, Math History) x 3 levels, 10-question rounds (first 2 one level easier), keypad or 4 choices, SVG figures, scratch paper
 - js/grind/: Golden Grind (merge 2 coffee cups up a tier, grinder drops new cups, burnt beans block spots until a merge next to them)
@@ -103,12 +105,27 @@ When Dacius storms in, a meter pops up: tap fast to fill it before time runs out
 Every playable piece must stand out on a phone in daylight: light pieces on dark, dark on light, or a cream ring (--ring) around them. test/contrast.mjs checks it; add new palettes as an exported PAL and a check there.
 Motion uses springs (--spring, --soft in style.css): new things spring in, removed things pop out. Respect prefers-reduced-motion. Spring keyframes animate the separate `scale`/`rotate` properties, never `transform`, because many pieces keep their position in an inline transform (2048 tiles, dragged cups, screw panels). test/coffee.mjs guards this and swipes the 2048 board.
 
+## Dailies (Ben asked, Dec 20 2026)
+- One daily per game per day (DAILY_GAMES, 16). Home shows a Today's dailies card (big when nothing is in progress, a slim strip under Continue otherwise) that opens the list.
+- Level games: a daily is just level DAILY.base (1000) + days since Jan 1 2026, so engines need no change. finishLevel skips best/level progress for it. Before a daily starts, her own level waits in g.held (holdCur) and comes back after the win (unholdCur). Stale dailies are dropped on home.
+- Rage Doku, Picture Rage, Brain Rage and Espresso Yourself have their own daily (seeded from daySeed(game, date)). Espresso's daily goal: brew a Frappe.
+- Each daily = 2 bonus ducks; the first daily of the day adds the streak bonus (+1 at 3 days, +2 at 7). Win card shows the streak and offers Next daily (or Play my levels).
+- Every win goes through cafe.js won() so dailies, stats and trophies stay in one place. Old saves are backfilled once (statsState mig).
+
+## Undo
+Undo button in Golden Grind, Screw Loose, Drive-Thru, Sugar Cube Smash, Rage Peaks, Quackdown (plus Pour, Rage Doku, Picture Rage had it already). snapUndo before a move saves only the parts it changes (cur.hist, 40 max). Rage and Start over clear the history. Action games (Brick, Pin, Hold, Mug, Sparkle, 2048) have no undo.
+
+## Trophies and stats
+Trophy button on home opens one sheet with two tabs. 65 trophies (stats.js TROPHIES): 17 general (wins, streaks, dailies, ducks, shop, days played) + 3 per game. Bronze/silver/gold cups drawn in art.js trophyPic. "Almost there" lists the 3 closest. Stats tab: levels won, day streak, trophies, days played, best streak, dailies, ducks earned, favorite game, per-game rows.
+
 ## Next games
 Every game on Ben's list is built (Dec 18, 2026).
 
 ## Spending ducks
 - Rage again: when a level's Rage is used up (or Rage Doku / Picture Rage / Brain Rage are out of charges), tapping Rage offers one more for RAGE_COST (2) ducks (cafe.js buyRage). It never brings back the no-Rage bean.
 - Duck Shop: tap the duck count on home. Hats for Dacius (art.js HATS: shades 8, beanie 10, cap 12, party 15, mug 20, crown 30), drawn on his pixel head. Bought hats are free to swap; S.hats = { own, on }. setHat() tells art.js; only Dacius wears one.
+- Duck Shop tabs: Hats, Café (art.js DECOR: plant, clock, rug, lights, board, shelf, neon, coffee machine), Mugs (MUGS: Pour Decisions mug colours, all light so drinks stand out; set as --cup on .scr.pour), Friends (FITS: an outfit per friend; dressed friends hang out in the café). S.shop = { decor: { own }, mugs: { own, on }, fits: { own } }.
+- The café scene (shop.js cafeScene) shows on home under the logo once she owns any café thing or outfit; tapping it opens the Café tab.
 - Brain Rage formula hint: 1 duck.
 
 ## Labels never spill

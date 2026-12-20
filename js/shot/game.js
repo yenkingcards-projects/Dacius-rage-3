@@ -6,15 +6,21 @@ import { N, P2, GOLD, tierAt, slide, canMove, spawn, topTier } from './engine.js
 import { iconPic, flamePic, beanPic, cupPic, tilePic, img } from '../art.js';
 import { sfx } from '../audio.js';
 import { toast, sheet, closeSheet, sheetOpen, fit, setFit } from '../ui.js';
-import { stormIn, stormOut, actorHtml, winCard, pick, wait, buyRage } from '../cafe.js';
+import { stormIn, stormOut, actorHtml, winCard, pick, wait, buyRage, won } from '../cafe.js';
+import { today } from '../save.js';
+import { rng, hash } from '../rng.js';
+import { dayLabel } from '../daily.js';
 
 const SAYS = ['GRR! Who left beans everywhere?!', 'RAAAGE! Counter cleared. Brew faster!', 'Hmph! Those beans are in the trash now.'];
 const ENDS = ['Out of counter space!', 'The counter is full!', 'No room for one more bean!'];
 const FIRST_DUCK_TIER = 6; // Mocha: every tier from here up earns a duck when the game ends
+// The daily brew: brew a Frappe. Every new bean lands in the same place for everyone that day.
+export const DAY_GOAL = 7;
+const dayRand = c => rng(hash(`dr3-daily:shot:${c.daily}:${c.moves}`));
 
 let root = null, goHome = null, el = {}, cur = null, busy = false, tiles = new Map(), touch = null;
 
-// Save shape: S.shot = { cur, best (score), top (biggest tier ever), games }
+// Save shape: S.shot = { cur, best (score), top (biggest tier ever), games, day (today's daily) }
 function G() {
   const g = S.shot || (S.shot = {});
   if (typeof g.best !== 'number') g.best = 0;
@@ -29,9 +35,16 @@ export function hasShot() { const c = G().cur; return !!(c && !c.over); }
 export function shotInfo() { const c = G().cur; return `Score ${c.score} · ${tierAt(topTier(c.grid)).name}`; }
 export const tierPic = (t, size = 40) => t === 1 ? beanPic(size) : cupPic(tierAt(t).c, size, t >= GOLD);
 
-export function openShot(container, home) {
+export function openShot(container, home, opts = {}) {
   root = container; goHome = home;
-  if (hasShot()) show(); else start();
+  if (opts.daily) { const d = G().day; if (d && d.daily === today() && !d.over) show(d); else startDay(); }
+  else if (hasShot()) show(); else start();
+}
+function startDay() {
+  const c = { endless: true, daily: today(), grid: new Array(N * N).fill(null), nextId: 1, moves: 0, score: 0, used: false, over: false, beat: true };
+  spawn(c.grid, c.nextId++, 0, dayRand(c)); c.moves = -1; spawn(c.grid, c.nextId++, 0, dayRand(c)); c.moves = 0;
+  G().day = c;
+  show(c);
 }
 function start() {
   const grid = new Array(N * N).fill(null);
@@ -40,8 +53,8 @@ function start() {
   const g = G(); g.cur = c; g.games++;
   show();
 }
-function show() {
-  cur = G().cur; S.last = 'shot'; save();
+function show(c = G().cur) {
+  cur = c; if (!cur.daily) S.last = 'shot'; save();
   busy = false; build(); draw(true);
 }
 
@@ -50,7 +63,7 @@ function build() {
   <div class="scr shot">
     <header class="top">
       <button class="ib" data-a="back" aria-label="Back">${img(iconPic('back'), 26, 26)}</button>
-      <h1>Espresso Yourself <small>Endless</small></h1>
+      <h1>Espresso Yourself <small>${cur.daily ? `Daily, ${dayLabel(cur.daily)}` : 'Endless'}</small></h1>
       <button class="ib" data-a="menu" aria-label="Menu">${img(iconPic('dots'), 26, 26)}</button>
     </header>
     <div class="goal sgoal"><span class="bigc"></span><span><small>Biggest coffee</small><b class="bign"></b></span>
@@ -59,7 +72,7 @@ function build() {
       <div class="sboard" style="--n:${N}">${'<i class="slot"></i>'.repeat(N * N)}</div>
       ${actorHtml}
     </div>
-    <p class="tip">Swipe to slide. Two of the same make the next coffee.</p>
+    <p class="tip">${cur.daily ? `Brew a ${tierAt(DAY_GOAL).name} to finish today's daily.` : 'Swipe to slide. Two of the same make the next coffee.'}</p>
     <div class="tools t3">
       <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>New game</span></button>
       <button class="tb" data-a="ladder">${img(iconPic('cup'), 26, 26)}<span>Menu board</span></button>
@@ -133,7 +146,7 @@ export function move(dir) {
   setTimeout(() => {
     cur.grid.forEach(c => { if (c && r.merged.includes(c.id)) { const t = tiles.get(c.id); if (t) { face(t, c.t); t.classList.remove('pop'); t.offsetWidth; t.classList.add('pop'); } } });
   }, 110);
-  const at = spawn(cur.grid, cur.nextId++, P2);
+  const at = spawn(cur.grid, cur.nextId++, P2, cur.daily ? dayRand(cur) : Math.random);
   if (at >= 0) makeTile(cur.grid[at], at, true);
   if (r.merged.length) sfx.place(); else sfx.tap();
   // a coffee bigger than any you have ever brewed
@@ -144,6 +157,7 @@ export function move(dir) {
   }
   if (!cur.beat && g.best > 0 && cur.score > g.best) { cur.beat = true; toast('New best score! Keep brewing.', 2200); }
   draw(); save();
+  if (cur.daily && topTier(cur.grid) >= DAY_GOAL) { dayWin(); return true; }
   if (!canMove(cur.grid, N)) {
     if (!cur.used) { toast('The counter is full! Tap Rage and Dacius will clear the beans.', 3200); el.rage.classList.add('pop'); }
     else end();
@@ -181,12 +195,13 @@ function menu() {
   sfx.tap();
   const g = G();
   sheet(`<h2>Espresso Yourself <small class="sub">Best score ${g.best} · Biggest ${g.top ? tierAt(g.top).name : 'none yet'}</small></h2>
-    <button class="big ghost" data-m="restart">Start a new game</button>`, sh => {
-    sh.querySelector('[data-m=restart]').onclick = () => { closeSheet(true); sfx.tap(); start(); };
+    <button class="big ghost" data-m="restart">${cur.daily ? 'Start the daily over' : 'Start a new game'}</button>`, sh => {
+    sh.querySelector('[data-m=restart]').onclick = () => { closeSheet(true); sfx.tap(); if (cur.daily) startDay(); else start(); };
   });
 }
 function restartAsk() {
   sfx.tap();
+  if (cur.daily) { startDay(); return; }
   if (cur.moves < 10) { start(); return; }
   sheet(`<h2>Start a new game? <small class="sub">This one is at ${cur.score} points</small></h2>
     <button class="big" data-m="yes">New game</button>
@@ -196,13 +211,27 @@ function restartAsk() {
   });
 }
 
+async function dayWin() {
+  cur.over = true; busy = true; save();
+  const top = topTier(cur.grid), moves = cur.moves, ducks = 1;
+  S.ducks += ducks;
+  won('shot', { beans: 3, rage: cur.used, daily: cur.daily, score: cur.score, top, ducks });
+  await wait(600); busy = false;
+  if (!el.board.isConnected) return;
+  winCard(root, { title: 'Daily brew done!', line: `${tierAt(top).name} brewed in ${moves} moves`, beans: 0, ducks, home: () => goHome() });
+}
 async function end() {
   cur.over = true;
+  if (cur.daily) {
+    save(); await wait(400); if (!el.board.isConnected) return;
+    return winCard(root, { title: pick(ENDS), line: `Today's goal is a ${tierAt(DAY_GOAL).name}. The beans land in the same spots each try.`, beans: 0, ducks: 0, again: () => startDay(), home: () => goHome() });
+  }
   const g = G(), top = topTier(cur.grid), record = cur.score > g.best;
   if (record) g.best = cur.score;
   const ducks = Math.max(0, top - FIRST_DUCK_TIER + 1);
   S.ducks += ducks;
   g.cur = null; save();
+  won('shot', { beans: 0, rage: cur.used, score: cur.score, top, ducks });
   await wait(400);
   if (!el.board.isConnected) return;
   winCard(root, {

@@ -6,7 +6,8 @@ import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
 import { charge } from '../rage.js';
-import { flash as flashStage, buyRage } from '../cafe.js';
+import { flash as flashStage, buyRage, won, nextDaily, holdCur, HOOK } from '../cafe.js';
+import { dailyLine } from '../daily.js';
 
 const RAGE_MAX = 3, EARN_EVERY = 9, HIST_MAX = 400;
 const LEVEL_LINE = { chill: 'Relaxing. Just the basics.', warm: 'A little more thinking.', spicy: 'Needs a few tricks.', rage: 'Bring snacks.' };
@@ -61,7 +62,7 @@ function startGame(level, opts = {}) {
 export function openSudoku(container, home, opts = {}) {
   goHome = home;
   root = container;
-  if (opts.daily) startGame('warm', { daily: opts.daily });
+  if (opts.daily) { const c0 = S.sudoku.cur; if (!(c0 && c0.daily === opts.daily && !c0.won)) { holdCur(S.sudoku); startGame('warm', { daily: opts.daily }); } }
   else if (opts.level) startGame(opts.level);
   cur = S.sudoku.cur;
   if (!cur) { root.innerHTML = ''; pickLevel(true); return; }
@@ -379,16 +380,17 @@ function fmt(s) { return `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; }
 function win() {
   cur.won = true;
   const L = levelById(cur.level);
-  let ducks = L.ducks + (cur.used ? 0 : 1) + (cur.daily ? 2 : 0);
+  let ducks = L.ducks + (cur.used ? 0 : 1);
   S.ducks += ducks;
   const st = S.sudoku.stats[L.id] || (S.sudoku.stats[L.id] = { done: 0, best: 0 });
   st.done++; const best = !st.best || cur.time < st.best; if (best) st.best = cur.time;
-  if (cur.daily) {
-    S.sudoku.daily[cur.daily] = true;
-    const sk = S.sudoku.streak, y = today(new Date(Date.now() - 864e5));
-    sk.n = sk.last === y ? sk.n + 1 : sk.last === cur.daily ? sk.n : 1; sk.last = cur.daily;
-  }
+  if (cur.daily) S.sudoku.daily[cur.daily] = true;
+  const dr = won('sudoku', { beans: cur.mistakes ? 2 : 3, rage: !!cur.used, daily: cur.daily, ducks, card: false });
+  if (dr) ducks += dr.ducks;
+  const nd = cur.daily && nextDaily('sudoku'), wasDaily = !!cur.daily;
+  const h = wasDaily ? S.sudoku.held : null; delete S.sudoku.held;
   sel = -1; save(); paint();
+  if (h) { S.sudoku.cur = h; save(); } // her own puzzle comes back after a daily
   sfx.win(); buzz([40, 60, 40]);
   const ov = document.createElement('div');
   ov.className = 'win';
@@ -396,13 +398,19 @@ function win() {
       <img class="dance" src="${heroPic('dacius', 'happy')}" width="96" height="126" alt="">
       <h2>Solved!</h2>
       <p>${cur.daily ? 'Daily puzzle' : L.name} in ${fmt(cur.time)}${best ? ' · new best' : ''}</p>
+      ${dr ? `<p class="dline">${dr.all ? 'Every daily done today!' : dailyLine(dr)}</p>` : ''}
       <p class="gain">${img(duckPic(30), 30, 30)} +${ducks}${cur.used ? '' : ' <small>no Rage bonus</small>'}</p>
-      <button class="big" data-w="next">Next puzzle</button>
+      <button class="big" data-w="next">${nd ? 'Next daily' : h ? 'Back to my puzzle' : 'Next puzzle'}</button>
       <button class="big ghost" data-w="home">Home</button>
     </div>`;
   root.querySelector('.scr').appendChild(ov);
   let f = 0; const dance = setInterval(() => { const im = ov.querySelector('.dance'); if (!im) return clearInterval(dance); im.src = heroPic('dacius', f++ % 2 ? 'happy' : 'rage'); }, 420);
-  ov.querySelector('[data-w=next]').onclick = () => { clearInterval(dance); openSudoku(root, goHome, { level: cur.daily ? 'warm' : cur.level }); };
+  ov.querySelector('[data-w=next]').onclick = () => {
+    clearInterval(dance);
+    if (nd && HOOK.open) return HOOK.open(nd, { daily: true });
+    if (h) return openSudoku(root, goHome);
+    openSudoku(root, goHome, { level: cur.daily ? 'warm' : cur.level });
+  };
   ov.querySelector('[data-w=home]').onclick = () => { clearInterval(dance); closeSudoku(); goHome(); };
 }
 

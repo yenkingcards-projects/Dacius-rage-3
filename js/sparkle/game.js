@@ -5,7 +5,7 @@ import { makeLevel, cfg, leftOf, rageColour } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, fit as fitLabel } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, levelHead, levelMenu, pick, wait, admire, buyRage } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, levelHead, levelMenu, pick, wait, admire, buyRage, lvName } from '../cafe.js';
 
 const LINES = { decaf: 'The squares you need glow, and a hint of colour', drip: 'The squares you need glow', double: 'Numbers only, 2 slips for the bonus bean', rage: 'Numbers only, no slips for the bonus bean' };
 const WINS = ['Dazzling!', 'Sparkle rage!', 'Shiny and done!', 'Bedazzled!'];
@@ -15,7 +15,7 @@ let root = null, goHome = null, el = {}, cur = null, L = null, C = null, busy = 
 const G = () => store('sparkle');
 
 export function hasSparkle() { const c = S.sparkle && S.sparkle.cur; return !!(c && !c.won); }
-export function sparkleInfo() { const c = S.sparkle.cur, l = makeLevel(c.d, c.lv), n = c.placed.filter(Boolean).length; return `${diffById(c.d).name} · Level ${c.lv} · ${l.name} · ${Math.round(n * 100 / l.cells.length)}%`; }
+export function sparkleInfo() { const c = S.sparkle.cur, l = makeLevel(c.d, c.lv), n = c.placed.filter(Boolean).length; return `${diffById(c.d).name} · ${lvName(c.lv)} · ${l.name} · ${Math.round(n * 100 / l.cells.length)}%`; }
 
 export function openSparkle(container, home, opts = {}) {
   root = container; goHome = home;

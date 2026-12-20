@@ -6,7 +6,7 @@ import { RANKS, SPOTS, COVERS, makeLevel, near, open as isOpen } from './engine.
 import { iconPic, flamePic, beanPic, cupPic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
 const LINES = { decaf: 'King and Ace connect, extra stock', drip: 'King and Ace connect', double: 'No wrapping from King to Ace', rage: 'No wrapping, a thin stock' };
 const WINS = ['Peaks cleared!', 'Summit of rage!', 'Mountain of beans, gone!', 'Top of the mug!'];
@@ -20,7 +20,7 @@ let root = null, goHome = null, el = {}, cur = null, busy = false, cards = [];
 const G = () => store('peaks');
 
 export function hasPeaks() { const c = S.peaks && S.peaks.cur; return !!(c && !c.won); }
-export function peaksInfo() { const c = S.peaks.cur; return `${diffById(c.d).name} · Level ${c.lv} · ${28 - c.gone.filter(Boolean).length} cards left`; }
+export function peaksInfo() { const c = S.peaks.cur; return `${diffById(c.d).name} · ${lvName(c.lv)} · ${28 - c.gone.filter(Boolean).length} cards left`; }
 
 export function openPeaks(container, home, opts = {}) {
   root = container; goHome = home;
@@ -49,7 +49,8 @@ function build() {
       <div class="pile card up"></div>
     </div>
     <p class="tip">Tap a card one higher or one lower than the pile.</p>
-    <div class="tools t2">
+    <div class="tools t3">
+      ${undoTool()}
       <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
       <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips"><b></b></i></button>
     </div>
@@ -71,6 +72,7 @@ function build() {
     const a = b.dataset.a;
     if (a === 'back') { save(); goHome(); }
     else if (a === 'menu') levelMenu('Rage Peaks', pickPeaks, restart);
+    else if (a === 'undo') undo();
     else if (a === 'restart') restart();
     else if (a === 'draw') drawStock();
     else if (a === 'rage') rage();
@@ -90,7 +92,9 @@ function paint() {
   el.pile.classList.toggle('wild', cur.wild);
   el.rage.classList.toggle('empty', cur.used);
   el.pip.classList.toggle('on', !cur.used);
+  paintUndo(root, cur);
 }
+const KEYS = ['gone', 'si', 'top', 'chain', 'wild', 'wild2'];
 const moves = () => cur.gone.some((g, i) => isOpen(cur.gone, i) && near(cur.L.peaks[i].rank, cur.top.rank, cur.L.wrap));
 
 // Tap peak card i. Exported for the tests.
@@ -103,6 +107,7 @@ export function playCard(i) {
     return false;
   }
   el.tip.classList.add('gone');
+  snapUndo(cur, KEYS);
   cur.gone[i] = true; cur.top = c; cur.wild = !!cur.wild2 && cur.wild; cur.wild2 = false; cur.chain++;
   sfx.good();
   if (cur.chain > 1 && cur.chain % 5 === 0) toast(`${pick(CHAINS)} ${cur.chain} in a row`, 1000);
@@ -114,6 +119,7 @@ export function drawStock() {
   if (busy || cur.won) return false;
   if (cur.si >= cur.L.stock.length) { toast('The stock is empty.'); return false; }
   el.tip.classList.add('gone');
+  snapUndo(cur, KEYS);
   cur.top = cur.L.stock[cur.si++]; cur.chain = 0; cur.wild = false; cur.wild2 = false;
   sfx.tap();
   save(); paint(); check();
@@ -128,12 +134,18 @@ function check() {
     setTimeout(() => el.board.isConnected && loseCard(root, 'Out of cards!', `${n} card${n === 1 ? '' : 's'} still on the peaks.`, () => start(cur.d, cur.lv), () => goHome()), 500);
   }
 }
+// Undo the last card played or drawn.
+export function undo() {
+  if (busy || cur.won) return;
+  if (!popUndo(cur)) { sfx.tap(); toast('Nothing to undo yet.', 1400); return; }
+  sfx.tap(); save(); paint();
+}
 function restart() { if (busy) return; sfx.tap(); start(cur.d, cur.lv); }
 // Rage: Dacius makes the pile wild, so the next open card you tap fits no matter what.
 async function rage() {
   if (busy || cur.won) return;
   if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
-  busy = true; cur.used = true;
+  busy = true; cur.used = true; cur.hist = [];
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
     cur.wild = true; cur.wild2 = full; sfx.stomp(); // FULL RAGE: two wild cards in a row

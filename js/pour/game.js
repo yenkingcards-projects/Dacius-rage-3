@@ -5,7 +5,8 @@ import { CAP, FLAVOURS, canPour, pour, topRun, mugDone, solved, moves, makeLevel
 import { iconPic, flamePic, tilePic, img } from '../art.js';
 import { sfx } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, pick, buyRage } from '../cafe.js';
+import { mugSkin } from '../shop.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, pick, buyRage, lvName } from '../cafe.js';
 
 const LINES = { decaf: '3 to 5 drinks, lots of room', drip: '5 to 7 drinks', double: '7 to 9 drinks', rage: 'Hidden layers until you pour' };
 const ORDERS = ['Order up!', 'Fresh brew!', 'Barista of the year!', 'Latte la la!', 'Sip sip hooray!'];
@@ -15,7 +16,7 @@ let root = null, goHome = null, el = {}, cur = null, sel = -1, busy = false, sho
 const G = () => store('pour');
 
 export function hasPour() { const c = S.pour && S.pour.cur; return !!(c && !c.won); }
-export function pourInfo() { const c = S.pour.cur; return `${diffById(c.d).name} · Level ${c.lv}`; }
+export function pourInfo() { const c = S.pour.cur; return `${diffById(c.d).name} · ${lvName(c.lv)}`; }
 
 export function openPour(container, home, opts = {}) {
   root = container; goHome = home;
@@ -42,10 +43,10 @@ function show() {
 
 function build() {
   root.innerHTML = `
-  <div class="scr pour">
+  <div class="scr pour" style="--cup:${mugSkin().c};--rim:${mugSkin().rim || '#20140c'}">
     <header class="top">
       <button class="ib" data-a="back" aria-label="Back">${img(iconPic('back'), 26, 26)}</button>
-      <h1>Pour Decisions <small>${diffById(cur.d).name} · Level ${cur.lv}</small></h1>
+      <h1>Pour Decisions <small>${diffById(cur.d).name} · ${lvName(cur.lv)}</small></h1>
       <button class="ib" data-a="menu" aria-label="Menu">${img(iconPic('dots'), 26, 26)}</button>
     </header>
     <div class="pstage mstage"><div class="mugs"></div>${actorHtml}</div>

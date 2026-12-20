@@ -18,7 +18,7 @@ export function sheet(html, bind, close) {
   const sh = $('#sheet'), shade = $('#shade');
   sh.innerHTML = html; sh.classList.remove('hidden'); shade.classList.remove('hidden');
   onClose = close || null;
-  shade.onclick = closeSheet;
+  shade.onclick = () => closeSheet(); // not closeSheet itself: the click event would skip the close callback
   if (bind) bind(sh);
 }
 export function closeSheet(skipCallback = false) {

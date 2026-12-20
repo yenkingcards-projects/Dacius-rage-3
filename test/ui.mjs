@@ -30,8 +30,8 @@ await import('../js/main.js');
 (await import('../js/rage.js')).RAGE.ms = 60; // the tap-to-charge window, shortened for tests
 const { S } = w.__dr3 || {};
 ok($('.home') && $$('.tile').length >= 8 && $$('.shelf').length === 3, `home shows ${$$('.tile').length} ready games on 3 shelves`);
-ok($('.cont') && /Daily puzzle/.test($('.cont').textContent), 'continue card offers the daily puzzle');
-ok($$('.home button:not(.tile)').length <= 3, `home has few buttons besides the game tiles: Continue, Duck Shop, Settings (${$$('.home button:not(.tile)').length})`);
+ok($('.cont.dcard') && /Today's dailies/.test($('.cont').textContent) && !$('.cafe'), 'with nothing in progress, the big card is the dailies, and no café yet');
+ok($$('.home button:not(.tile)').length <= 4, `home has few buttons besides the game tiles: Dailies, Duck Shop, Trophies, Settings (${$$('.home button:not(.tile)').length})`);
 
 // open Rage Doku from its tile: level picker
 $('[data-game="sudoku"]').click();
@@ -63,7 +63,7 @@ ok(cur.board[a] === cur.sol[a], 'tapping the right guess places it');
 
 // notes mode, then placing clears matching notes in peers
 const b = empties.find(i => i !== a && !cur.board[i]);
-tool('notes'); tapCell(b); key(cur.sol[b]); key(5);
+tool("notes"); tapCell(b); key(cur.sol[b]); key(cur.sol[b] === 5 ? 6 : 5); // a second note that is not the answer
 ok(cur.notes[b] & (1 << (cur.sol[b] - 1)), 'note added in notes mode');
 tool('notes');
 const peer = empties.find(i => i !== b && !cur.board[i] && (Math.floor(i / 9) === Math.floor(b / 9)));

@@ -6,7 +6,7 @@ import { LEVELS, NEED, load, pull, tick, result, raccoons, rageCool, isPin, sett
 import { iconPic, flamePic, kingPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, fit } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
 const LINES = { decaf: 'The king wants half the gold', drip: 'The king wants most of the gold', double: 'Three quarters of the gold', rage: 'Nearly every gold bean' };
 const IDLE = ['Help! My royal tub has NO gold in it!', 'Is it hot in here? It feels hot. Save me!', 'A king should not have to wait like this!', 'Somebody pull something! Anything! Wait, not that!'];
@@ -21,7 +21,7 @@ let root = null, goHome = null, el = {}, cur = null, st = null, ctx = null, cs =
 const G = () => store('pin');
 
 export function hasPin() { const c = S.pin && S.pin.cur; return !!(c && !c.won); }
-export function pinInfo() { const c = S.pin.cur; return `${diffById(c.d).name} · Level ${c.lv} · ${LEVELS[(c.lv - 1) % LEVELS.length].name}`; }
+export function pinInfo() { const c = S.pin.cur; return `${diffById(c.d).name} · ${lvName(c.lv)} · ${LEVELS[(c.lv - 1) % LEVELS.length].name}`; }
 
 export function openPin(container, home, opts = {}) {
   root = container; goHome = home;

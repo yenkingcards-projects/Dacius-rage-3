@@ -5,7 +5,7 @@ import { W, H, MUG, COLS, makeLevel, free, drop, startState, loose } from './eng
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, dropUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
 const LINES = { decaf: '3 colours, a roomy tray', drip: '4 colours', double: '5 colours, more panels', rage: '6 colours, a big pile' };
 const ORDERS = ['Unscrewed!', 'Machine stripped!', 'Screw-pendous!', 'Nuts and bolts and beans!', 'Taken apart!'];
@@ -16,7 +16,7 @@ let root = null, goHome = null, el = {}, cur = null, busy = false;
 const G = () => store('screw');
 
 export function hasScrew() { const c = S.screw && S.screw.cur; return !!(c && !c.won); }
-export function screwInfo() { const c = S.screw.cur, left = c.L.screws.length - c.gone.screws.filter(Boolean).length; return `${diffById(c.d).name} · Level ${c.lv} · ${left} screws left`; }
+export function screwInfo() { const c = S.screw.cur, left = c.L.screws.length - c.gone.screws.filter(Boolean).length; return `${diffById(c.d).name} · ${lvName(c.lv)} · ${left} screws left`; }
 
 export function openScrew(container, home, opts = {}) {
   root = container; goHome = home;
@@ -41,7 +41,8 @@ function build() {
     <div class="stray"></div>
     <div class="pstage sstage"><div class="sframe" style="--w:${W};--h:${H}">${panels.map((p, k) => cur.gone.panels[k] ? '' : `<div class="pl" data-p="${k}" style="left:${p.x / W * 100}%;top:${p.y / H * 100}%;width:${p.w / W * 100}%;height:${p.h / H * 100}%;z-index:${k + 1};--t:${TONES[p.tone]}">${screws.map((s, i) => s.p !== k || cur.gone.screws[i] ? '' : `<button class="bolt" data-s="${i}" style="left:${(s.x - p.x + .5) / p.w * 100}%;top:${(s.y - p.y + .5) / p.h * 100}%;--c:${COLS[s.col].c}" aria-label="${COLS[s.col].name} screw"></button>`).join('')}</div>`).join('')}</div>${actorHtml}</div>
     <p class="tip">Tap a screw that nothing covers.</p>
-    <div class="tools t2">
+    <div class="tools t3">
+      ${undoTool()}
       <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
       <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips"><b></b></i></button>
     </div>
@@ -57,6 +58,7 @@ function build() {
     const a = b.dataset.a;
     if (a === 'back') { save(); goHome(); }
     else if (a === 'menu') levelMenu('Screw Loose', pickScrew, restart);
+    else if (a === 'undo') undo();
     else if (a === 'restart') restart();
     else if (a === 'rage') rage();
   });
@@ -71,6 +73,7 @@ function paint() {
   el.frame.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('free', free(cur.L, cur.gone, +b.dataset.s)));
   el.rage.classList.toggle('empty', cur.used);
   el.pip.classList.toggle('on', !cur.used);
+  paintUndo(root, cur);
 }
 function stuck(pl) { sfx.tap(); pl.classList.remove('wob'); pl.offsetWidth; pl.classList.add('wob'); }
 // Tap screw s. Exported for the tests.
@@ -87,6 +90,7 @@ export function tap(s) {
     setTimeout(() => el.frame.isConnected && loseCard(root, 'The tray overflowed!', 'Too many screws, not enough mugs.', () => start(cur.d, cur.lv), () => goHome()), 400);
     return;
   }
+  snapUndo(cur, ['gone', 'st']);
   const r = drop(st, col);
   cur.gone.screws[s] = true; cur.peak = Math.max(cur.peak, st.tray.length);
   if (b) { fly(b, col, r.to); b.classList.add('out'); setTimeout(() => b.remove(), 260); }
@@ -101,9 +105,15 @@ export function tap(s) {
   save(); paint();
   if (cur.gone.screws.filter(Boolean).length === cur.L.screws.length) win();
 }
+// Undo the last screw: it goes back in, and its panel comes back if it fell.
+export function undo() {
+  if (busy || cur.won) return;
+  if (!popUndo(cur)) { sfx.tap(); toast('Nothing to undo yet.', 1400); return; }
+  swing.clear(); sfx.tap(); save(); build(); paint(); hangAll();
+}
 function restart() {
   if (busy) return;
-  Object.assign(cur, { gone: { screws: [], panels: [] }, st: startState(cur.L), peak: 0, won: false });
+  Object.assign(cur, { gone: { screws: [], panels: [] }, st: startState(cur.L), peak: 0, won: false, hist: [] });
   cur.cap = cur.L.tray + (cur.used ? 2 : 0);
   sfx.tap(); save(); build(); paint(); hangAll();
 }

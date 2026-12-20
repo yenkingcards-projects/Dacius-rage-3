@@ -6,7 +6,7 @@ import { N, makeLevel, fresh, score, carve, rageTrim, beansFor } from './engine.
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, fit } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
 const VW = 360, VH = 420, CX = 180, TOP = 70, BOT = 340, RP = 130, ROW = (BOT - TOP) / N;
 const LINES = { decaf: 'Simple shapes, a wide rib', drip: 'A curve or two', double: 'Waists and bellies', rage: 'Fancy shapes, a thin rib' };
@@ -18,7 +18,7 @@ let root = null, goHome = null, el = {}, cur = null, L = null, ctx = null, raf =
 const G = () => store('mug');
 
 export function hasMug() { const c = S.mug && S.mug.cur; return !!(c && !c.won); }
-export function mugInfo() { const c = S.mug.cur, l = makeLevel(c.d, c.lv); return `${diffById(c.d).name} · Level ${c.lv} · ${l.name} · ${pct(score(c.clay, l.target))} match`; }
+export function mugInfo() { const c = S.mug.cur, l = makeLevel(c.d, c.lv); return `${diffById(c.d).name} · ${lvName(c.lv)} · ${l.name} · ${pct(score(c.clay, l.target))} match`; }
 const pct = s => `${Math.round(s * 100)}%`;
 
 export function openMug(container, home, opts = {}) {

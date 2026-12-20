@@ -161,11 +161,21 @@ function drawHat(g, h) { // head centred x=16, hair top at y 0; keep the top at 
   }
 }
 
-export function heroPic(id = 'dacius', pose = 'idle', hatArg) {
-  const hat = id === 'dacius' ? (hatArg === undefined ? HAT : hatArg) : null;
-  const key = `hero:${id}:${pose}${hat ? ':' + hat : ''}`;
+// Outfits for Dacius's friends from the Duck Shop: a new set of armour colours each.
+// A friend whose outfit she bought visits her café wearing it.
+export const FITS = {
+  twobeard: { name: 'Holiday sweater', cost: 15, pal: { a: '#c8302a', aHi: '#f0604a', aLo: '#8a1a14', t: '#f6f0e0', tHi: '#ffffff', tLo: '#2a8a3a', core: '#3ae07a' } },
+  wheresscuba: { name: 'Scuba suit', cost: 15, pal: { a: '#1a7a9a', aHi: '#3ac0e0', aLo: '#0e4a60', t: '#ffcf3a', tHi: '#fff0a0', tLo: '#a07a10', boots: '#ffcf3a' } },
+  barnold: { name: 'Tuxedo', cost: 18, pal: { a: '#26262e', aHi: '#50505c', aLo: '#121216', t: '#f4f4f4', tHi: '#ffffff', tLo: '#9a9aa6' } },
+  thrillhouse: { name: 'Racing suit', cost: 18, pal: { a: '#e8402a', aHi: '#ff7a5a', aLo: '#a0200e', t: '#ffe23a', tHi: '#fff6b0', tLo: '#a08a10', core: '#2a2a2a' } },
+  bbear: { name: 'Cozy pajamas', cost: 20, pal: { a: '#f08ac0', aHi: '#ffc0e0', aLo: '#c0508a', t: '#fff4fa', tHi: '#ffffff', tLo: '#d8a0c0' } },
+  queenl: { name: 'Royal gold', cost: 25, pal: { a: '#e0a020', aHi: '#ffd060', aLo: '#a06a10', t: '#7a3ab0', tHi: '#a86ae0', tLo: '#4a1a7a' } },
+};
+export function heroPic(id = 'dacius', pose = 'idle', hatArg, fit = false) {
+  const hat = id === 'dacius' ? (hatArg === undefined ? HAT : hatArg) : null, dress = fit && FITS[id];
+  const key = `hero:${id}:${pose}${hat ? ':' + hat : ''}${dress ? ':fit' : ''}`;
   if (cache.has(key)) return cache.get(key);
-  const K = HEROES[id] || HEROES.dacius, P = mk(34, 40), g = P.getContext('2d', { willReadFrequently: true });
+  const K = dress ? { ...HEROES[id], ...dress.pal } : HEROES[id] || HEROES.dacius, P = mk(34, 40), g = P.getContext('2d', { willReadFrequently: true });
   const rage = pose === 'rage', happy = pose === 'happy', f = pose === 'walk1' ? 1 : pose === 'walk2' ? 2 : 0;
   g.translate(1, 3 + (f ? -1 : 0)); // room for the outline, the crown and a little walk bob
   if (K.wings) champWings(g, f);
@@ -233,7 +243,26 @@ const ICONS = {
   cup: g => { g.beginPath(); g.arc(20, 15, 4.5, -Math.PI / 2, Math.PI / 2); g.strokeStyle = IC; g.lineWidth = 3; g.stroke(); rrect(g, 5, 8, 15, 15, [2, 2, 6, 6], IC, null); line(g, [[9, 6], [10, 3]], IC, 2); line(g, [[14, 6], [15, 3]], IC, 2); },
   bulb: g => { circ(g, 14, 11, 8, '#ffd84a', null); g.fillStyle = '#ffd84a'; g.fillRect(10, 14, 8, 5); rrect(g, 9.5, 19, 9, 3, 1, IC, null); rrect(g, 11, 23, 6, 2.6, 1, IC, null); circ(g, 11, 9, 2.4, '#fff6c8', null); },
   grid: g => { for (const x of [4, 15]) for (const y of [4, 15]) rrect(g, x, y, 9, 9, 2, IC, null); },
+  trophy: g => { for (const sx of [-1, 1]) circ(g, 14 + sx * 7.5, 8.5, 3.4, null, '#ffd23a', 2.4); g.beginPath(); g.moveTo(7, 4); g.lineTo(21, 4); g.lineTo(20, 12); g.quadraticCurveTo(14, 19, 8, 12); g.closePath(); g.fillStyle = '#ffd23a'; g.fill(); g.fillStyle = '#ffd23a'; g.fillRect(12.5, 15, 3, 5); rrect(g, 8, 20, 12, 5, 1.5, IC, null); g.fillStyle = '#fff6c8'; g.fillRect(10, 6, 2, 5); },
+  sun: g => { circ(g, 14, 14, 6, '#ffd23a', null); g.strokeStyle = '#ffd23a'; g.lineWidth = 2.6; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(14 + Math.cos(a) * 9, 14 + Math.sin(a) * 9); g.lineTo(14 + Math.cos(a) * 12.5, 14 + Math.sin(a) * 12.5); g.stroke(); } },
+  chart: g => { for (const [x, h] of [[5, 8], [12, 14], [19, 19]]) rrect(g, x, 24 - h, 5, h, 1.5, IC, null); },
 };
+// Trophies for the trophy shelf: bronze, silver or gold; locked ones are a dim shadow.
+const METAL = { 1: ['#e8a060', '#b0642a', '#7a3e14'], 2: ['#eef2f6', '#a8b2bc', '#5e6872'], 3: ['#fff0a0', '#f2b632', '#9a6a10'] };
+export function trophyPic(tier = 1, size = 48, locked = false) {
+  return snap(`trophy:${tier}:${size}:${locked ? 1 : 0}`, size, size, g => {
+    g.scale(size / 48, size / 48);
+    const [hi, mid, lo] = locked ? ['#5a4a40', '#4a3c34', '#3a2e28'] : METAL[tier] || METAL[1], ink = locked ? '#2a1e18' : INK;
+    rrect(g, 13, 38, 22, 7, 2, lo, ink, 2.4); rrect(g, 17, 33, 14, 6, 2, mid, ink, 2.4);
+    g.beginPath(); g.moveTo(10, 6); g.lineTo(38, 6); g.lineTo(36, 18); g.quadraticCurveTo(24, 34, 12, 18); g.closePath();
+    const gr = g.createLinearGradient(10, 0, 38, 0); gr.addColorStop(0, hi); gr.addColorStop(.6, mid); gr.addColorStop(1, lo);
+    g.fillStyle = gr; g.fill(); g.strokeStyle = ink; g.lineWidth = 2.6; g.stroke();
+    for (const sx of [-1, 1]) { g.beginPath(); g.arc(24 + sx * 15, 13, 5.5, 0, Math.PI * 2); g.strokeStyle = ink; g.lineWidth = 5; g.stroke(); g.strokeStyle = mid; g.lineWidth = 2.6; g.stroke(); }
+    g.fillStyle = mid; g.fillRect(21.5, 27, 5, 7); g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(21.5, 27, 5, 7);
+    if (!locked) { g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(15, 9, 3, 9); }
+    else { g.fillStyle = '#8a7a6a'; g.font = '900 15px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 24, 16); }
+  });
+}
 export function iconPic(name, size = 28) {
   return snap('icon:' + name + size, size, size, g => { g.scale(size / 28, size / 28); (ICONS[name] || ICONS.dots)(g); });
 }
@@ -395,4 +424,94 @@ export function cupPic(fill, size = 40, gold = false) {
 
 export function tilePic(id) {
   return snap('tile:' + id, 120, 84, g => (TILES[id] || TILES.sudoku)(g));
+}
+
+// ---- the café: a little room that fills up with what she buys in the Duck Shop ----
+// Drawn at 360x140. Friends and Dacius stand in it as <img> tags on top (see shop.js).
+export const DECOR = [
+  { id: 'plant', name: 'Potted plant', cost: 8 },
+  { id: 'clock', name: 'Wall clock', cost: 10 },
+  { id: 'rug', name: 'Cozy rug', cost: 12 },
+  { id: 'lights', name: 'String lights', cost: 14 },
+  { id: 'board', name: 'Chalkboard menu', cost: 16 },
+  { id: 'shelf', name: 'Duck shelf', cost: 20 },
+  { id: 'neon', name: 'Neon RAGE sign', cost: 25 },
+  { id: 'machine', name: 'Golden espresso machine', cost: 30 },
+];
+const DRAW_DECOR = {
+  plant: g => {
+    for (const [a, l] of [[-1.1, 22], [-0.6, 26], [0, 28], [0.6, 25], [1.1, 21]]) ell(g, 215 + Math.sin(a) * l * .55, 84 - Math.cos(a) * l * .7, 5, 11, '#3aa030', INK, 1.6, a);
+    ell(g, 214, 72, 4, 9, '#6ad050', null, 0, -0.3);
+    g.beginPath(); g.moveTo(204, 86); g.lineTo(226, 86); g.lineTo(222, 106); g.lineTo(208, 106); g.closePath(); g.fillStyle = '#d8643a'; g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+    rrect(g, 202, 83, 26, 6, 2, '#e8784a');
+  },
+  clock: g => { circ(g, 122, 30, 13, '#fff8ec', INK, 2.4); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; line(g, [[122 + Math.cos(a) * 10, 30 + Math.sin(a) * 10], [122 + Math.cos(a) * 11.5, 30 + Math.sin(a) * 11.5]], INK, 1.4); } line(g, [[122, 30], [122, 22]], INK, 2); line(g, [[122, 30], [128, 33]], '#e8402a', 2); },
+  rug: g => { ell(g, 120, 124, 82, 12, '#c0402a', INK, 2); ell(g, 120, 124, 66, 8, '#f2c03a', null); ell(g, 120, 124, 50, 5.5, '#c0402a', null); },
+  lights: g => {
+    g.beginPath(); g.moveTo(0, 6); for (let x = 0; x <= 360; x += 40) g.quadraticCurveTo(x + 20, 18, x + 40, 6); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
+    const cols = ['#ffe23a', '#ff6ab0', '#5ad8ff', '#8ae070', '#ff9a3a'];
+    for (let x = 10, k = 0; x < 360; x += 20, k++) { const y = 6 + 12 * Math.sin(((x % 40) / 40) * Math.PI) * .75 + 3; circ(g, x, y, 5, 'rgba(255,240,180,.25)', null); ell(g, x, y, 2.6, 3.6, cols[k % 5], INK, 1.2); }
+  },
+  board: g => { rrect(g, 148, 20, 52, 42, 3, '#2a4a3a', '#7a5032', 4); g.fillStyle = '#fff8ec'; g.font = '900 11px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('MENU', 174, 33); for (const [y, w] of [[41, 34], [48, 28], [55, 32]]) line(g, [[174 - w / 2, y], [174 + w / 2, y]], 'rgba(255,248,236,.75)', 1.6); },
+  shelf: g => { rrect(g, 96, 64, 50, 5, 1.5, '#8a5a32'); for (const x of [100, 116, 132]) { g.save(); g.translate(x, 50); drawDuck(g, 15, x === 116 ? 'pink' : x === 132 ? false : true); g.restore(); } },
+  neon: g => {
+    rrect(g, 252, 18, 92, 34, 8, 'rgba(20,6,10,.55)', INK, 2);
+    g.font = '900 22px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 6; g.strokeStyle = 'rgba(255,80,140,.35)'; g.strokeText('RAGE', 298, 36);
+    g.lineWidth = 2.4; g.strokeStyle = '#ff5a9a'; g.strokeText('RAGE', 298, 36); g.fillStyle = '#ffd0e4'; g.fillText('RAGE', 298, 36);
+  },
+  machine: g => { rrect(g, 300, 58, 40, 26, 4, '#f2c03a', INK, 2); rrect(g, 306, 62, 28, 9, 2, '#ffe9a0', INK, 1.4); rrect(g, 316, 72, 8, 6, 1, '#4a2614', INK, 1.2); circ(g, 335, 66, 2.4, '#e8402a', null); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(303, 60, 3, 20); },
+};
+function cafeRoom(g) {
+  g.fillStyle = '#7a5440'; g.fillRect(0, 0, 360, 104);
+  for (let x = 0; x < 360; x += 24) { g.fillStyle = x % 48 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.04)'; g.fillRect(x, 0, 24, 78); }
+  g.fillStyle = '#5a3a2a'; g.fillRect(0, 78, 360, 26); g.fillStyle = '#4a2e20'; g.fillRect(0, 78, 360, 3);
+  g.fillStyle = '#8a5a3a'; g.fillRect(0, 104, 360, 36);
+  for (let x = -20; x < 380; x += 36) line(g, [[x, 104], [x - 14, 140]], 'rgba(0,0,0,.18)', 1.4);
+  line(g, [[0, 104], [360, 104]], INK, 2);
+  rrect(g, 18, 18, 70, 52, 4, '#2a3a5a', '#e8d4b4', 4);
+  g.fillStyle = '#ffe27a'; for (const [x, y] of [[30, 30], [62, 26], [74, 44], [44, 50]]) g.fillRect(x, y, 2, 2);
+  circ(g, 72, 32, 6, '#fff6c8', null);
+  line(g, [[53, 18], [53, 70]], '#e8d4b4', 3); line(g, [[18, 44], [88, 44]], '#e8d4b4', 3);
+  rrect(g, 268, 84, 86, 40, 4, '#6a3a22', INK, 2); rrect(g, 264, 80, 94, 7, 2, '#c08a5a', INK, 2);
+  rrect(g, 276, 94, 70, 22, 3, '#7a4a2e', null);
+}
+export function cafePic(own = []) {
+  const key = 'cafe:' + DECOR.filter(d => own.includes(d.id)).map(d => d.id).join(',');
+  return snap(key, 360, 140, g => {
+    cafeRoom(g);
+    for (const d of ['rug', 'clock', 'board', 'shelf', 'plant', 'neon', 'machine', 'lights']) if (own.includes(d)) DRAW_DECOR[d](g);
+  });
+}
+// One decor item on its own, for its shop button (a window onto that corner of the café).
+const DECOR_BOX = { plant: [190, 54, 50, 56], clock: [100, 10, 44, 40], rug: [30, 100, 180, 40], lights: [0, 0, 120, 30], board: [140, 12, 68, 56], shelf: [90, 40, 62, 34], neon: [246, 12, 104, 46], machine: [292, 50, 56, 40] };
+export function decorPic(id, w = 72, h = 54) {
+  return snap(`decor:${id}:${w}`, w, h, g => {
+    const [x, y, bw, bh] = DECOR_BOX[id], k = Math.min(w / bw, h / bh);
+    g.fillStyle = '#7a5440'; g.fillRect(0, 0, w, h);
+    g.translate((w - bw * k) / 2, (h - bh * k) / 2); g.scale(k, k); g.translate(-x, -y);
+    if (id === 'rug') { g.fillStyle = '#8a5a3a'; g.fillRect(0, 100, 360, 40); }
+    DRAW_DECOR[id](g);
+  });
+}
+// Pour Decisions mug colours from the Duck Shop. All light, so every drink still stands out.
+export const MUGS = [
+  { id: 'cream', name: 'Classic cream', cost: 0, c: '#fff8ec' },
+  { id: 'mint', name: 'Mint', cost: 8, c: '#ddf6e8' },
+  { id: 'blush', name: 'Blush pink', cost: 8, c: '#ffe2ee' },
+  { id: 'sky', name: 'Sky blue', cost: 10, c: '#dcecff' },
+  { id: 'lemon', name: 'Lemon', cost: 10, c: '#fff4c2' },
+  { id: 'lilac', name: 'Lilac', cost: 12, c: '#ece2ff' },
+  { id: 'gold', name: 'Gold rim', cost: 20, c: '#fff3d0', rim: '#f2b632' },
+];
+export function mugPic(id, size = 54) {
+  const m = MUGS.find(x => x.id === id) || MUGS[0];
+  return snap(`mugskin:${id}:${size}`, size, size, g => {
+    g.scale(size / 54, size / 54);
+    g.beginPath(); g.arc(40, 28, 8, -Math.PI / 2, Math.PI / 2); g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.strokeStyle = m.c; g.lineWidth = 2.6; g.stroke();
+    rrect(g, 10, 10, 28, 36, [4, 4, 12, 12], m.c, m.rim || INK, 3);
+    rrect(g, 14, 30, 20, 12, [2, 2, 8, 8], '#8a4a24', null);
+    rrect(g, 14, 22, 20, 7, 2, '#f2b632', null);
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(13, 13, 3, 28);
+  });
 }

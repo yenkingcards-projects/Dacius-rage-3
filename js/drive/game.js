@@ -6,7 +6,7 @@ import { COLORS, makeLevel, cellsOf, blocker, free, left, bestTow, DIRS } from '
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage } from '../cafe.js';
+import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
 const LINES = { decaf: 'A small counter, lots of spare moves', drip: 'A few big mugs join in', double: 'A packed counter', rage: 'Rush hour, barely any spare moves' };
 const ORDERS = ['Large mocha to go!', 'One oat latte, extra rage!', 'Double espresso, step on it!', 'Iced caramel, extra whip!', 'Hot cocoa for the kids!', 'Pumpkin rage latte!'];
@@ -29,7 +29,7 @@ let root = null, goHome = null, el = {}, cur = null, busy = false, carEls = [];
 const G = () => store('drive');
 
 export function hasDrive() { const c = S.drive && S.drive.cur; return !!(c && !c.won); }
-export function driveInfo() { const c = S.drive.cur; return `${diffById(c.d).name} · Level ${c.lv} · ${left(c.L)} mugs left`; }
+export function driveInfo() { const c = S.drive.cur; return `${diffById(c.d).name} · ${lvName(c.lv)} · ${left(c.L)} mugs left`; }
 
 export function openDrive(container, home, opts = {}) {
   root = container; goHome = home;
@@ -53,7 +53,8 @@ function build() {
     <div class="goal"><span><small>Mugs on the counter</small><b class="dl">0</b></span><em><b class="dm">0</b><small>moves</small></em></div>
     <div class="pstage dstage"><div class="lot" style="aspect-ratio:${w} / ${h};--w:${w};--h:${h}"></div>${actorHtml}</div>
     <p class="tip">Tap a mug. A hand pulls it out the way its handle points.</p>
-    <div class="tools t2">
+    <div class="tools t3">
+      ${undoTool()}
       <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
       <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips"><b></b></i></button>
     </div>
@@ -78,6 +79,7 @@ function build() {
     const a = b.dataset.a;
     if (a === 'back') { save(); goHome(); }
     else if (a === 'menu') levelMenu('Drive-Thru Rage', pickDrive, restart);
+    else if (a === 'undo') undo();
     else if (a === 'restart') restart();
     else if (a === 'rage') rage();
   });
@@ -87,6 +89,7 @@ function paint() {
   el.moves.textContent = cur.moves;
   el.rage.classList.toggle('empty', cur.used);
   el.pip.classList.toggle('on', !cur.used);
+  paintUndo(root, cur);
 }
 // Take mug i off the counter. With a hand: it reaches in from the edge the handle points to,
 // grips the handle, then pulls the mug out. Without (Rage): the mug just flies off.
@@ -117,6 +120,7 @@ function zoom(i, hand = true) {
 export function tapCar(i) {
   if (busy || cur.won || !cur.L.cars[i] || cur.L.cars[i].gone) return false;
   el.tip.classList.add('gone');
+  snapUndo(cur, ['L', 'moves', 'bumps']);
   cur.moves--;
   const bl = blocker(cur.L, i);
   if (bl >= 0) {
@@ -139,13 +143,19 @@ function check() {
     setTimeout(() => el.lot.isConnected && loseCard(root, 'Out of moves!', `${left(cur.L)} mugs are still on the counter.`, () => start(cur.d, cur.lv), () => goHome()), 1000);
   }
 }
+// Undo the last tap: the mug comes back and the move is refunded.
+export function undo() {
+  if (busy || cur.won) return;
+  if (!popUndo(cur)) { sfx.tap(); toast('Nothing to undo yet.', 1400); return; }
+  sfx.tap(); save(); build(); paint(); el.tip.classList.add('gone');
+}
 function restart() { if (busy) return; sfx.tap(); start(cur.d, cur.lv); }
 // Rage: Dacius tosses the mug that frees up the most others, for free. Out of moves, he
 // also gets you two more.
 async function rage() {
   if (busy || cur.won) return;
   if (cur.used) { buyRage(() => { cur.used = false; save(); rage(); }); return; }
-  busy = true; cur.used = true;
+  busy = true; cur.used = true; cur.hist = [];
   try {
     const i = bestTow(cur.L);
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
