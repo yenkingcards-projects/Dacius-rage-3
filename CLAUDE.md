@@ -30,11 +30,12 @@ like these more than her other phone games.
 - `node test/contrast.mjs` game pieces stand out (Brick Rage, Pin Panic, Mug Shot palettes; cream rings on tiles and screws) + the Rage meter charges to FULL
 - `node test/labels.mjs` every tile, menu board and goal-bar name fits its box at every phone size (measured with a wide bold font)
 - `node test/extras.mjs` dailies (every level game builds a daily level for two months of days; streak math; a daily keeps her own level safe), undo in 6 games, trophies and stats, the bigger Duck Shop (café, mugs, outfits)
+- `node test/polish.mjs` Rage helpers (every game has a champion), press feedback, iPhone haptics clean up, win card rays/confetti (none on a loss), premium keyframes never animate layout, sw.js lists every js file
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
 
 ## Files
-- index.html, manifest.webmanifest, sw.js (network first, saved copy when offline; bump VERSION and add new files to FILES). main.js reloads the page once when a new sw.js takes over.
+- index.html, manifest.webmanifest, sw.js (saved copy first for instant opens, refreshed in the background; bump VERSION on every deploy and add new files to FILES). A new VERSION saves every file fresh and takes over; main.js reloads the page once when it does.
 - css/style.css: whole look (warm wood + cream)
 - js/main.js: home screen, game tiles, settings
 - js/art.js: heroes (DR1 champion pixel style: 32x36 sprite, crisp outline, scaled 4x), ducks, icons, tiles, flames
@@ -101,9 +102,13 @@ New cafe games plug into main.js CAFE (open, has, info) and use cafe.js levelHea
 ## Rage charge (every Rage in every game)
 When Dacius storms in, a meter pops up: tap fast to fill it before time runs out (RAGE.ms, RAGE.need taps; Ben asked for fewer taps, so it is 5). No taps still gives the normal Rage. FULL RAGE adds a bonus on top: Rage Doku and Picture Rage refund the charge (Rage Doku also stomps every wrong number, or shows only the right guess); Pour 2 to-go cups; 2048 also sweeps the next tier; Golden Grind 2 cups up; Sugar Cube 2 patches; Screw Loose 3 spots; Quackdown 2 colours; Brick Rage 10 s fire + 2 extra beans; Pin Panic gives Rage back; Drive-Thru tosses 2 mugs; Rage Peaks 2 wild cards; Hold Your Rage bigger boost + 12 s; Mug Shot trims twice; Sparkle 2 colours; Brain Rage refunds the charge.
 
+## Rage helpers (Ben asked, Dec 20 2026)
+The Dacius Rage 1 champions take turns storming in for Rage (cafe.js HELPERS, helperOf, helperName): Dacius (Rage Doku, Sugar Cube Smash, Mug Shot), Queen L (Picture Rage, Rage Peaks), BBear (Sparkle, Hold Your Rage), Twobeard (Brain Rage, Golden Grind, Pin Panic), Wheresscuba (Pour Decisions, Quackdown), Barnold (Espresso Yourself, Brick Rage), Thrillhouse (Screw Loose, Drive-Thru). walkIn finds the game from the screen class (scr pour ...), stores el.who, adds speed lines (.run), a landing squash (.land), a name tag (.tag, .named) and a FULL glow (.full); stormIn adds a shock ring. The Brain Rage fake-out timer is always Dacius. Win cards and the Duck Shop still show Dacius; buyRage shows the game's helper. Text that names the helper uses helperName(game), never a hard-coded name. Pronoun-free lines for helpers.
+
 ## Look and motion
 Every playable piece must stand out on a phone in daylight: light pieces on dark, dark on light, or a cream ring (--ring) around them. test/contrast.mjs checks it; add new palettes as an exported PAL and a check there.
-Motion uses springs (--spring, --soft in style.css): new things spring in, removed things pop out. Respect prefers-reduced-motion. Spring keyframes animate the separate `scale`/`rotate` properties, never `transform`, because many pieces keep their position in an inline transform (2048 tiles, dragged cups, screw panels). test/coffee.mjs guards this and swipes the 2048 board.
+Motion uses springs (--spring, --soft in style.css): new things spring in, removed things pop out.
+Premium feel (Dec 20 2026): main.js puts .prs on the button under a finger at pointerdown (iPhone shows :active late inside scrolling screens) and a no-op touchstart lets :active work at all; buttons dip with scale/translate and spring back. Add new button classes to PRESS in main.js and the two press rules in style.css. audio.js buzz gives iPhone haptics by clicking a hidden switch label (Safari 18+), Android uses vibrate; sfx.tap and sfx.place tick too. Every new .scr glides in (scrin); home tiles rise one after another (--i), and home refreshing itself (.still) skips it. Win cards: sun rays, title spring, beans land one by one with notes, confetti (cafe.js confetti, also on Rage Doku and Picture Rage wins); loseCard passes lose: true for a plain card. The "Premium motion" block only animates transform, scale, translate, rotate and opacity (test/polish.mjs checks). Sugar Cube's drag ghost moves by transform; Golden Grind cups lift (.lift) the moment a finger lands. Respect prefers-reduced-motion. Spring keyframes animate the separate `scale`/`rotate` properties, never `transform`, because many pieces keep their position in an inline transform (2048 tiles, dragged cups, screw panels). test/coffee.mjs guards this and swipes the 2048 board.
 
 ## Dailies (Ben asked, Dec 20 2026)
 - One daily per game per day (DAILY_GAMES, 16). Home shows a Today's dailies card (big when nothing is in progress, a slim strip under Continue otherwise) that opens the list.

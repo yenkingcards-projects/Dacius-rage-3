@@ -30,7 +30,12 @@ img { display: block; }
 
 /* ---- buttons ---- */
 .ib { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(var(--wood2), var(--wood)); border: 2.5px solid var(--ink); box-shadow: inset 0 -4px 0 rgba(0,0,0,.3), 0 2px 0 rgba(0,0,0,.4); }
-.ib:active, .tb:active, .k:active, .tile:active, .cont:active, .big:active, .lv:active { transform: translateY(2px) scale(.97); }
+/* Press feedback: .prs goes on at pointerdown (main.js), so the button dips the instant a finger
+   lands, even inside a scrolling screen where iPhone holds back :active. It springs back on release.
+   Uses the separate scale/translate properties so it never fights a piece's own transform. */
+:where(.ib, .tb, .k, .tile, .cont, .big, .lv, .ch, .dstrip, .dg, .cafe, .thumb, .ducks, .sb, .stock, .gem, .hat, .cpiece, .seg button, .guess button) { transition: scale .42s var(--spring), translate .42s var(--spring); }
+:is(.ib, .tb, .k, .tile, .cont, .big, .lv, .ch, .dstrip, .dg, .cafe, .thumb, .ducks, .sb, .stock, .gem, .hat, .cpiece, .seg button, .guess button):is(:active, .prs) { scale: .94; translate: 0 2px; transition-duration: .07s; }
+:is(.tile, .cont, .cafe, .dstrip):is(:active, .prs) { scale: .97; }
 .big { display: block; width: 100%; margin-top: 10px; padding: 15px; border-radius: 16px; font-size: 18px; font-weight: 900;
   background: radial-gradient(circle at 40% 30%, #8ae070, #3aa030 70%); border: 3px solid var(--ink); box-shadow: inset 0 -5px 0 rgba(0,0,0,.25), 0 3px 0 rgba(0,0,0,.4); text-shadow: 0 2px 0 rgba(0,0,0,.45); }
 .big.ghost { background: linear-gradient(var(--wood2), var(--wood)); }
@@ -213,7 +218,6 @@ img { display: block; }
 .thumb img { border-radius: 8px; border: 2px solid var(--ink); }
 .thumb small { font-size: 11px; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thumb.done { background: rgba(58,160,48,.35); }
-.thumb:active { transform: scale(.95); }
 
 /* ---- coffee games shared ---- */
 .tools.t3 { grid-template-columns: repeat(3, 1fr); }
@@ -291,7 +295,6 @@ img { display: block; }
 .ans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ch { min-height: 58px; padding: 8px; border-radius: 16px; font-size: 19px; font-weight: 900; color: var(--ink); background: var(--paper);
   border: 3px solid var(--ink); box-shadow: inset 0 -4px 0 rgba(0,0,0,.15), 0 3px 0 rgba(0,0,0,.4); touch-action: manipulation; }
-.ch:active { transform: translateY(2px) scale(.97); }
 .ch.right { background: #9ae07a; } .ch.wrong { background: #ffb4a4; animation: shake .35s; }
 .ch.out { opacity: .25; text-decoration: line-through; pointer-events: none; }
 .kd { height: 48px; margin-bottom: 6px; border-radius: 14px; display: grid; place-items: center; background: var(--paper); color: var(--ink);
@@ -405,7 +408,7 @@ img { display: block; }
 .cpiece.sel { box-shadow: 0 0 0 3px #ffe27a; } .cpiece.lift .mini { opacity: .25; } .cpiece.nofit .mini { opacity: .35; filter: grayscale(.8); }
 .mini { --cs: 15px; display: grid; grid-template-columns: repeat(var(--w), var(--cs)); grid-template-rows: repeat(var(--h), var(--cs)); gap: 2px; pointer-events: none; }
 .mini i { border-radius: 3px; border-width: 1.5px; }
-.cghost { position: fixed; z-index: 40; pointer-events: none; opacity: .9; }
+.cghost { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; opacity: .9; will-change: transform; }
 .cghost .mini { gap: 3px; grid-template-columns: repeat(var(--w), calc(var(--cs) - 3px)); grid-template-rows: repeat(var(--h), calc(var(--cs) - 3px)); }
 
 /* ---- Screw Loose ---- */
@@ -592,7 +595,8 @@ img { display: block; }
 @keyframes tilepop { 0% { scale: 1; } 45% { scale: 1.16; } 100% { scale: 1; } }
 .st.gone { transition: transform .12s cubic-bezier(.25,.8,.35,1), opacity .1s .08s; }
 /* Golden Grind */
-.gc i { transition: transform .25s var(--spring), box-shadow .2s; }
+.gc i { transition: transform .25s var(--spring), box-shadow .2s, scale .2s var(--spring); }
+.gc i.lift { scale: 1.08; }
 .gc i.new { animation: springin .42s both; } .gc i.pop { animation: pop .36s; } .gc i.gold { animation: pop .6s; }
 /* Quackdown */
 .qc { transition: transform .26s var(--spring); }
@@ -638,6 +642,69 @@ img { display: block; }
 /* Contrast: cream pads behind every duck, light rings around tiles (see test/contrast.mjs) */
 .sc.on { box-shadow: inset 0 0 0 1.5px rgba(255,248,236,.7), inset 0 0 0 3px rgba(0,0,0,.35); }
 
+/* ---- Premium motion (Ben asked, Dec 20 2026) ----
+   Everything here moves only transform, scale, translate, rotate and opacity, so the phone's
+   graphics chip does the work and the page never re-lays out mid-animation. */
+/* every new screen glides up into place; home refreshing itself (shop, settings) stays still */
+#app > .scr { animation: scrin .34s var(--soft) backwards; }
+#app > .scr.still { animation: none; }
+@keyframes scrin { from { opacity: 0; translate: 0 14px; } }
+/* home: logo springs, the big card rises, tiles pop up one after another */
+.home:not(.still) .logo { animation: logoin .6s var(--spring) .04s backwards; }
+.home:not(.still) :is(.cont, .dstrip, .cafe) { animation: risein .48s var(--soft) .1s backwards; }
+.home:not(.still) .shelf { animation: fadein .4s ease .16s backwards; }
+.home:not(.still) .tile { animation: tilerise .5s var(--spring) backwards; animation-delay: calc(.16s + var(--i, 0) * 26ms); }
+.logo b em { display: inline-block; animation: three 3.6s ease-in-out 1s infinite; }
+@keyframes logoin { from { scale: .72; opacity: 0; } }
+@keyframes risein { from { opacity: 0; translate: 0 18px; } }
+@keyframes fadein { from { opacity: 0; } }
+@keyframes tilerise { from { opacity: 0; translate: 0 24px; scale: .88; } }
+@keyframes three { 0%, 84%, 100% { rotate: 0deg; scale: 1; } 88% { rotate: -10deg; scale: 1.18; } 92% { rotate: 8deg; scale: 1.12; } 96% { rotate: -3deg; scale: 1.04; } }
+
+/* the Rage helper: speed lines while running, a squash on landing, a name tag, a glow at FULL */
+.actor.run::after { content: ''; position: absolute; left: 62%; top: 34%; width: 52px; height: 36px; pointer-events: none;
+  background: repeating-linear-gradient(transparent 0 6px, rgba(255,248,236,.9) 6px 9px); border-radius: 3px;
+  -webkit-mask: linear-gradient(90deg, #000, transparent); mask: linear-gradient(90deg, #000, transparent); animation: lines .12s linear infinite alternate; }
+@keyframes lines { from { translate: 0 0; opacity: .9; } to { translate: 8px 0; opacity: .5; } }
+.actor.land .dac { animation: land .38s var(--spring); }
+@keyframes land { 0% { scale: 1.18 .78; } 55% { scale: .94 1.08; } 100% { scale: 1 1; } }
+.actor .tag { position: absolute; left: 50%; top: calc(100% + 2px); translate: -50% 0; padding: 2px 8px; border-radius: 9px; background: var(--ink); color: #ffe27a;
+  border: 1.5px solid #ffe27a; font-size: 11px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; scale: 0; transition: scale .3s var(--spring); }
+.actor.named .tag { scale: 1; }
+.actor.full .dac { filter: drop-shadow(0 0 6px #ffb02a) drop-shadow(0 3px 0 rgba(0,0,0,.3)); }
+.shock { position: absolute; z-index: 3; width: 120px; height: 40px; margin: -20px 0 0 -60px; border-radius: 50%; border: 4px solid #ffe27a; pointer-events: none;
+  box-shadow: 0 0 0 3px rgba(32,20,12,.5); animation: shock .55s var(--soft) forwards; }
+@keyframes shock { from { scale: .1; opacity: 1; } to { scale: 1.6; opacity: 0; } }
+
+/* win card: sun rays behind the hero, the title springs, beans land one by one, confetti */
+.win .card { position: relative; }
+.win .rays { position: absolute; left: 50%; top: -6px; width: 230px; height: 230px; margin: -115px 0 0 -115px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(rgba(255,226,122,.34) 0 10deg, transparent 10deg 22deg);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); animation: rays 9s linear infinite, fadein .6s ease; }
+.win .card > :not(.rays) { position: relative; }
+@keyframes rays { to { rotate: 360deg; } }
+.win h2 { animation: titlein .62s var(--spring) .12s backwards; }
+@keyframes titlein { from { scale: .3; opacity: 0; rotate: -8deg; } }
+.win .beans img { animation: beanin .5s var(--spring) backwards; }
+.win .beans img:nth-child(2) { animation-delay: .51s; } .win .beans img:nth-child(3) { animation-delay: .69s; }
+.win .beans img:nth-child(1) { animation-delay: .33s; }
+.win .beans img.got { filter: drop-shadow(0 0 5px rgba(255,210,90,.75)); }
+@keyframes beanin { 0% { scale: 0; rotate: -50deg; opacity: 0; } 60% { scale: 1.32; rotate: 10deg; opacity: 1; } 100% { scale: 1; rotate: 0deg; } }
+.win .gain { animation: risein .45s var(--spring) .86s backwards; }
+.win .card .big { animation: risein .4s var(--soft) .22s backwards; }
+.win.lose .card { animation: springin .4s; }
+.win.lose h2 { animation: none; }
+.confetti { position: absolute; inset: 0; z-index: 11; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; left: 50%; top: 36%; animation: cfx var(--d) cubic-bezier(.12,.7,.35,1) forwards; }
+.confetti b { display: block; width: 9px; height: 14px; margin: -7px 0 0 -4px; background: var(--c); border: 1.5px solid var(--ink); border-radius: 2px; animation: cfy var(--d) forwards; }
+.confetti b.o { width: 11px; height: 11px; border-radius: 50%; }
+@keyframes cfx { to { translate: var(--dx) 0; } }
+@keyframes cfy {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; animation-timing-function: cubic-bezier(.15,.75,.4,1); }
+  32% { transform: translateY(var(--up)) rotate(calc(var(--r) * .35)); animation-timing-function: cubic-bezier(.55,0,.9,.55); }
+  85% { opacity: 1; }
+  100% { transform: translateY(72vh) rotate(var(--r)); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
@@ -672,7 +739,6 @@ img { display: block; }
   background: rgba(20,12,6,.55); border: 2px solid var(--ink); }
 .dstrip b { display: block; font-size: 15px; font-weight: 900; }
 .dstrip em { display: block; font-style: normal; font-size: 13px; color: #e8d4b4; }
-.dstrip:active, .dg:active, .cafe:active { scale: .97; }
 .dnote { margin: 0 0 10px; font-size: 14px; line-height: 1.35; color: #e8d4b4; text-align: center; }
 .dgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .dg { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px 8px; border-radius: 14px; min-width: 0;

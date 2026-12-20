@@ -6,7 +6,7 @@ import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
 import { charge } from '../rage.js';
-import { flash as flashStage, buyRage, won, nextDaily, holdCur, HOOK } from '../cafe.js';
+import { flash as flashStage, walkIn, shock, confetti, buyRage, won, nextDaily, holdCur, HOOK } from '../cafe.js';
 import { dailyLine } from '../daily.js';
 
 const RAGE_MAX = 3, EARN_EVERY = 9, HIST_MAX = 400;
@@ -242,20 +242,12 @@ async function walkTo(i, line) {
   // stand below the box (or above it near the bottom)
   const below = p.top + p.w + H < p.sh + 40;
   const tx = Math.max(0, Math.min(p.sw - W, p.x - W / 2)), ty = below ? p.top + p.w * .6 : p.top - H + p.w * .4;
-  a.style.transition = 'none';
-  a.style.transform = `translate(${p.sw + 10}px, ${ty}px)`;
-  a.offsetWidth; // start the walk from off the right edge
-  a.style.transition = 'transform .7s cubic-bezier(.3,.7,.4,1)';
-  a.style.transform = `translate(${tx}px, ${ty}px)`;
-  let f = 0;
-  const step = setInterval(() => { el.dac.src = heroPic('dacius', f++ % 2 ? 'walk1' : 'walk2'); }, 110);
-  el.say.classList.remove('show');
   sfx.grr();
-  await wait(720);
-  clearInterval(step);
+  await walkIn(el, tx, ty, 'dacius');
   el.dac.src = heroPic('dacius', 'rage');
   const r = await charge(el.stage, el.dac);
-  el.stage.classList.add(r.full ? 'quake' : 'shake'); sfx.stomp(); if (r.full) { sfx.win(); flashStage(el.stage); }
+  el.stage.classList.add(r.full ? 'quake' : 'shake'); sfx.stomp(); if (r.full) { sfx.win(); flashStage(el.stage); a.classList.add('full'); }
+  shock(el.stage, tx + W / 2, ty + H - 4);
   setTimeout(() => el.stage.classList.remove('shake', 'quake'), r.full ? 620 : 380);
   el.say.textContent = r.full ? 'FULL RAGE! ' + line : line;
   el.say.classList.toggle('left', tx > p.sw / 2);
@@ -274,6 +266,7 @@ async function leave(delay = 1800) {
   await wait(delay);
   el.dac.src = heroPic('dacius', 'idle');
   el.say.classList.remove('show');
+  el.actor.classList.remove('named', 'full');
   el.actor.classList.add('leave');
   await wait(450);
   el.actor.classList.add('hidden');
@@ -395,6 +388,7 @@ function win() {
   const ov = document.createElement('div');
   ov.className = 'win';
   ov.innerHTML = `<div class="card">
+      <i class="rays"></i>
       <img class="dance" src="${heroPic('dacius', 'happy')}" width="96" height="126" alt="">
       <h2>Solved!</h2>
       <p>${cur.daily ? 'Daily puzzle' : L.name} in ${fmt(cur.time)}${best ? ' · new best' : ''}</p>
@@ -403,7 +397,7 @@ function win() {
       <button class="big" data-w="next">${nd ? 'Next daily' : h ? 'Back to my puzzle' : 'Next puzzle'}</button>
       <button class="big ghost" data-w="home">Home</button>
     </div>`;
-  root.querySelector('.scr').appendChild(ov);
+  root.querySelector('.scr').appendChild(ov); confetti(root.querySelector('.scr'));
   let f = 0; const dance = setInterval(() => { const im = ov.querySelector('.dance'); if (!im) return clearInterval(dance); im.src = heroPic('dacius', f++ % 2 ? 'happy' : 'rage'); }, 420);
   ov.querySelector('[data-w=next]').onclick = () => {
     clearInterval(dance);

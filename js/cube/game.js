@@ -92,7 +92,7 @@ function move(e) {
   }
   if (!drag.on) return;
   const a = anchor(e.clientX, e.clientY);
-  drag.ghost.style.cssText = `left:${a.gx}px;top:${a.gy}px;--cs:${a.cs}px`;
+  drag.ghost.style.cssText = `transform:translate3d(${a.gx}px,${a.gy}px,0);--cs:${a.cs}px`; // moved on the graphics chip, no re-layout
   preview(drag.k, a.r, a.c);
 }
 function up(e) {

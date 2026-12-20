@@ -6,7 +6,7 @@ import { iconPic, flamePic, beanPic, tilePic, duckPic, heroPic, img } from '../a
 import { hintFor, hintHtml, HINT_COST } from './hints.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
-import { stormIn, stormOut, walkIn, flash, actorHtml, winCard, pick, wait, buyRage, won, holdCur, unholdCur } from '../cafe.js';
+import { stormIn, stormOut, walkIn, flash, actorHtml, helperName, winCard, pick, wait, buyRage, won, holdCur, unholdCur } from '../cafe.js';
 import { daySeed, dayNum, dayLabel } from '../daily.js';
 import { rng } from '../rng.js';
 import { today } from '../save.js';
@@ -197,7 +197,7 @@ async function rage() {
   const q = cur.qs[cur.i];
   if (cur.picked !== null) { toast('Save Rage for the next question.'); return; }
   if (!cur.rage) { buyRage(() => { cur.rage = 1; save(); el.rage.classList.remove('empty'); el.pips.forEach((p, k) => p.classList.toggle('on', k < cur.rage)); rage(); }); return; }
-  if (!q.key && cur.out.length) { toast('Dacius already helped here.'); return; }
+  if (!q.key && cur.out.length) { toast(`${helperName('brain')} already helped here.`); return; }
   busy = true; cur.rage--; cur.raged = true;
   try {
     const sw = el.stage.getBoundingClientRect().width || 360;
@@ -396,7 +396,7 @@ async function prank() {
     if (!card.isConnected) return;
     const sw = el.stage.getBoundingClientRect().width || 360;
     sfx.grr();
-    await walkIn(el, Math.max(0, sw - 90), 0);
+    await walkIn(el, Math.max(0, sw - 90), 0, 'dacius'); // the fake-out is always Dacius
     el.dac.src = heroPic('dacius', 'rage');
     el.say.textContent = 'Quick, hurry, do the maths!'; el.say.classList.add('left', 'show');
     await wait(2300);

@@ -138,12 +138,14 @@ function dropOldDailies() {
 }
 
 function home() {
+  const again = !!app.querySelector('.home'); // a refresh of home (shop, settings) skips the entrance
   closeSheet(true);
   dropOldDailies();
   const cont = contCard(), scene = cafeScene();
-  const tile = id => `<button class="tile" data-game="${id}"><img src="${tilePic(id)}" width="120" height="84" alt=""><b>${GAMES[id].name}</b></button>`;
+  let n = 0; // tiles rise in one after another
+  const tile = id => `<button class="tile" data-game="${id}" style="--i:${n++}"><img src="${tilePic(id)}" width="120" height="84" alt=""><b>${GAMES[id].name}</b></button>`;
   app.innerHTML = `
-  <div class="scr home">
+  <div class="scr home${again ? ' still' : ''}">
     <header class="hhead">
       <button class="ducks" data-go="shop" aria-label="Duck Shop">${img(duckPic(26), 26, 26)}<b>${S.ducks}</b><small>Shop</small></button>
       <span class="hbtns"><button class="ib" data-go="trophies" aria-label="Trophies and stats">${img(iconPic('trophy'), 26, 26)}</button>
@@ -191,6 +193,19 @@ function settings() {
 
 // Dacius wears the hat she picked in the Duck Shop.
 setHat(hats().on);
+
+// Press feedback: the button under the finger dips right away (CSS .prs), instead of waiting
+// for iPhone's late :active. A scroll or lift lets it spring back.
+const PRESS = '.ib, .tb, .k, .tile, .cont, .big, .lv, .ch, .dstrip, .dg, .cafe, .thumb, .ducks, .sb, .stock, .gem, .hat, .cpiece, .seg button, .guess button';
+let pressed = null;
+const unpress = () => { if (pressed) { pressed.classList.remove('prs'); pressed = null; } };
+document.addEventListener('pointerdown', e => {
+  unpress();
+  const b = e.target && e.target.closest ? e.target.closest(PRESS) : null;
+  if (b && !b.disabled) { pressed = b; b.classList.add('prs'); }
+}, { capture: true, passive: true });
+for (const t of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(t, unpress, { capture: true, passive: true });
+document.addEventListener('touchstart', () => {}, { passive: true }); // lets iPhone Safari show :active at all
 
 // first touch unlocks sound on iPhone
 window.addEventListener('pointerdown', unlock, { once: false, passive: true });

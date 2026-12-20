@@ -6,7 +6,7 @@ import { N, P2, GOLD, tierAt, slide, canMove, spawn, topTier } from './engine.js
 import { iconPic, flamePic, beanPic, cupPic, tilePic, img } from '../art.js';
 import { sfx } from '../audio.js';
 import { toast, sheet, closeSheet, sheetOpen, fit, setFit } from '../ui.js';
-import { stormIn, stormOut, actorHtml, winCard, pick, wait, buyRage, won } from '../cafe.js';
+import { helperName, stormIn, stormOut, actorHtml, winCard, pick, wait, buyRage, won } from '../cafe.js';
 import { today } from '../save.js';
 import { rng, hash } from '../rng.js';
 import { dayLabel } from '../daily.js';
@@ -159,7 +159,7 @@ export function move(dir) {
   draw(); save();
   if (cur.daily && topTier(cur.grid) >= DAY_GOAL) { dayWin(); return true; }
   if (!canMove(cur.grid, N)) {
-    if (!cur.used) { toast('The counter is full! Tap Rage and Dacius will clear the beans.', 3200); el.rage.classList.add('pop'); }
+    if (!cur.used) { toast(`The counter is full! Tap Rage and ${helperName('shot')} will clear the beans.`, 3200); el.rage.classList.add('pop'); }
     else end();
   }
   return true;
@@ -224,7 +224,7 @@ async function end() {
   cur.over = true;
   if (cur.daily) {
     save(); await wait(400); if (!el.board.isConnected) return;
-    return winCard(root, { title: pick(ENDS), line: `Today's goal is a ${tierAt(DAY_GOAL).name}. The beans land in the same spots each try.`, beans: 0, ducks: 0, again: () => startDay(), home: () => goHome() });
+    return winCard(root, { title: pick(ENDS), line: `Today's goal is a ${tierAt(DAY_GOAL).name}. The beans land in the same spots each try.`, beans: 0, ducks: 0, again: () => startDay(), home: () => goHome(), lose: true });
   }
   const g = G(), top = topTier(cur.grid), record = cur.score > g.best;
   if (record) g.best = cur.score;

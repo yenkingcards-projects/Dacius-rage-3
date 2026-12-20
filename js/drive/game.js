@@ -6,7 +6,7 @@ import { COLORS, makeLevel, cellsOf, blocker, free, left, bestTow, DIRS } from '
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
-import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
+import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
 const LINES = { decaf: 'A small counter, lots of spare moves', drip: 'A few big mugs join in', double: 'A packed counter', rage: 'Rush hour, barely any spare moves' };
 const ORDERS = ['Large mocha to go!', 'One oat latte, extra rage!', 'Double espresso, step on it!', 'Iced caramel, extra whip!', 'Hot cocoa for the kids!', 'Pumpkin rage latte!'];
@@ -138,7 +138,7 @@ export function tapCar(i) {
 function check() {
   if (!left(cur.L)) { win(); return; }
   if (cur.moves <= 0) {
-    if (!cur.used) { toast('Out of moves! Tap Rage and Dacius tosses a mug.', 3000); return; }
+    if (!cur.used) { toast(`Out of moves! Tap Rage and ${helperName('drive')} tosses a mug.`, 3000); return; }
     cur.won = true; save();
     setTimeout(() => el.lot.isConnected && loseCard(root, 'Out of moves!', `${left(cur.L)} mugs are still on the counter.`, () => start(cur.d, cur.lv), () => goHome()), 1000);
   }

@@ -74,20 +74,21 @@ function build() {
     const c = e.target.closest('.gc'); if (!c || busy || cur.won) return;
     const i = +c.dataset.i; if (cur.grid[i] <= 0) return;
     drag = { i, x: e.clientX, y: e.clientY, on: false, item: c.firstChild };
+    drag.item.classList.add('lift'); // the cup lifts the moment a finger lands
   });
   if (!bound) { bound = true; window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); }
 }
 function move(e) {
   if (!drag || !el.board.isConnected) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if (!drag.on && Math.hypot(dx, dy) > 10) { drag.on = true; drag.item.classList.add('drag'); }
+  if (!drag.on && Math.hypot(dx, dy) > 10) { drag.on = true; drag.item.classList.remove('lift'); drag.item.classList.add('drag'); }
   if (drag.on) drag.item.style.transform = `translate(${dx}px, ${dy}px) scale(1.12)`;
 }
 function up(e) {
   if (!drag) return;
   const d = drag; drag = null;
   if (!el.board.isConnected) return;
-  d.item.classList.remove('drag'); d.item.style.transform = '';
+  d.item.classList.remove('drag', 'lift'); d.item.style.transform = '';
   if (!d.on) return;
   skipClick = true; setTimeout(() => { skipClick = false; }, 60);
   const r = el.board.getBoundingClientRect();

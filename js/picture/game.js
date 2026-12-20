@@ -7,7 +7,7 @@ import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
 import { charge } from '../rage.js';
-import { flash as flashStage, admire, buyRage, won, nextDaily, HOOK } from '../cafe.js';
+import { flash as flashStage, walkIn, shock, confetti, admire, buyRage, won, nextDaily, HOOK } from '../cafe.js';
 import { daySeed, dailyLine } from '../daily.js';
 import { today } from '../save.js';
 
@@ -227,29 +227,27 @@ function undo() {
   sfx.tap(); save(); paint();
 }
 
-// ---- Rage: Dacius solves one line, fixes mistakes, or gives a square ----
+// ---- Rage: Queen L solves one line, fixes mistakes, or gives a square ----
 async function shout(kind, n, line) {
   const a = el.actor, s = el.stage.getBoundingClientRect();
   const ref = kind === 'row' ? el.rowClue[n] : el.colClue[n], r = ref.getBoundingClientRect();
   const Wd = 64, Hd = 84, sw = s.width || 360;
   const tx = kind === 'row' ? Math.max(0, r.left - s.left - 8) : Math.max(0, Math.min(sw - Wd, r.left - s.left + r.width / 2 - Wd / 2));
   const ty = kind === 'row' ? Math.max(0, r.top - s.top + r.height / 2 - Hd * .7) : Math.max(0, r.top - s.top - Hd * .4);
-  a.classList.remove('hidden', 'leave');
-  a.style.transition = 'none'; a.style.transform = `translate(${sw + 10}px, ${ty}px)`; a.offsetWidth;
-  a.style.transition = 'transform .6s cubic-bezier(.3,.7,.4,1)'; a.style.transform = `translate(${tx}px, ${ty}px)`;
-  let f = 0; const step = setInterval(() => { el.dac.src = heroPic('dacius', f++ % 2 ? 'walk1' : 'walk2'); }, 110);
-  el.say.classList.remove('show'); sfx.grr();
-  await wait(620); clearInterval(step);
-  el.dac.src = heroPic('dacius', 'rage');
+  sfx.grr();
+  await walkIn(el, tx, ty);
+  el.dac.src = heroPic(el.who, 'rage');
   const rg = await charge(el.stage, el.dac); fullNow = rg.full;
   sfx.stomp(); if (rg.full) { sfx.win(); flashStage(el.stage); }
+  if (rg.full) a.classList.add('full');
+  shock(el.stage, tx + 32, ty + 80);
   el.stage.classList.add(rg.full ? 'quake' : 'shake'); setTimeout(() => el.stage.classList.remove('shake', 'quake'), rg.full ? 620 : 380);
   el.say.textContent = rg.full ? 'FULL RAGE! ' + line : line; el.say.classList.toggle('left', tx > sw / 2); el.say.classList.add('show');
 }
 let fullNow = false;
 async function leave(delay = 1700) {
   await wait(delay);
-  el.dac.src = heroPic('dacius', 'idle'); el.say.classList.remove('show'); el.actor.classList.add('leave');
+  el.dac.src = heroPic(el.who || 'dacius', 'idle'); el.say.classList.remove('show'); el.actor.classList.remove('named', 'full'); el.actor.classList.add('leave');
   await wait(450); el.actor.classList.add('hidden');
 }
 function lit(list) { for (const i of list) { const c = el.cells[i]; c.classList.add('lit'); shown[i] = ''; setTimeout(() => c.classList.remove('lit'), 1600); } }
@@ -390,7 +388,7 @@ function win() {
         <button class="big" data-w="next">${nd ? 'Next daily' : 'Next picture'}</button>
         <button class="big ghost" data-w="album">Pick a picture</button>
       </div>`;
-    root.querySelector('.scr').appendChild(ov);
+    root.querySelector('.scr').appendChild(ov); confetti(root.querySelector('.scr'));
     ov.querySelector('[data-w=next]').onclick = () => { if (nd && HOOK.open) return HOOK.open(nd, { daily: true }); openPicture(root, goHome, S.picture.at ? {} : { id: nextPicture(pic.id).id }); };
     ov.querySelector('[data-w=album]').onclick = () => { ov.remove(); album(); };
   }, Math.min(1400, (W + H) * 22 + 500));

@@ -1,8 +1,8 @@
 // Shared pieces for the Rage Cafe coffee games: difficulty picker, beans, progress,
 // Dacius walking on, and the win card. Each game keeps S[game] = { diff, lv, best, cur }.
 import { S, save } from './save.js';
-import { heroPic, beanPic, duckPic, iconPic, img } from './art.js';
-import { sfx, buzz } from './audio.js';
+import { heroPic, beanPic, duckPic, iconPic, img, HEROES } from './art.js';
+import { sfx, buzz, tone } from './audio.js';
 import { sheet, closeSheet, toast } from './ui.js';
 import { charge } from './rage.js';
 import { DAILY_GAMES, markDaily, isDailyDone, isDailyLv, lvDay, dailyLine, dayLabel } from './daily.js';
@@ -40,38 +40,68 @@ export function diffSheet(title, game, lines, onPick) {
   sh => sh.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { sfx.tap(); closeSheet(true); g.diff = b.dataset.d; save(); onPick(b.dataset.d, g.lv[b.dataset.d]); }));
 }
 
-// Dacius storms on at (tx, ty) inside the stage and says his line, then leaves.
-// Dacius runs in from the right edge and stops at (tx, ty).
-export async function walkIn(el, tx, ty) {
+// Who storms in to Rage in each game: the Dacius Rage 1 champions take turns (Ben asked, Dec 20 2026).
+// Dacius keeps Rage Doku, Sugar Cube Smash and Mug Shot; the friends cover the rest.
+export const HELPERS = {
+  sudoku: 'dacius', cube: 'dacius', mug: 'dacius',
+  picture: 'queenl', peaks: 'queenl',
+  sparkle: 'bbear', hold: 'bbear',
+  brain: 'twobeard', grind: 'twobeard', pin: 'twobeard',
+  pour: 'wheresscuba', quack: 'wheresscuba',
+  shot: 'barnold', brick: 'barnold',
+  screw: 'thrillhouse', drive: 'thrillhouse',
+};
+export const helperOf = game => HELPERS[game] || 'dacius';
+export const helperName = game => HEROES[helperOf(game)].name;
+// the game a screen belongs to, from its class (scr pour, scr brick, ...)
+export function gameOf(node) {
+  const scr = node && node.closest ? node.closest('.scr') : document.querySelector('#app .scr');
+  return scr ? [...scr.classList].find(c => HELPERS[c]) || '' : '';
+}
+
+// A champion runs in from the right edge and stops at (tx, ty) inside the stage, with speed
+// lines behind, lands with a squash and shows a name tag. who: hero id (default: this game's).
+export async function walkIn(el, tx, ty, who) {
+  who = who || helperOf(gameOf(el.stage)); el.who = who;
   const a = el.actor, sw = el.stage.getBoundingClientRect().width || 360;
-  a.classList.remove('hidden', 'leave');
+  let tag = a.querySelector('.tag');
+  if (!tag) { tag = document.createElement('b'); tag.className = 'tag'; a.appendChild(tag); }
+  tag.textContent = HEROES[who].name;
+  a.classList.remove('hidden', 'leave', 'land', 'full', 'named'); a.classList.add('run');
   a.style.transition = 'none'; a.style.transform = `translate(${sw + 10}px, ${ty}px)`; a.offsetWidth;
-  a.style.transition = 'transform .6s cubic-bezier(.3,.7,.4,1)'; a.style.transform = `translate(${tx}px, ${ty}px)`;
-  let f = 0; const step = setInterval(() => { el.dac.src = heroPic('dacius', f++ % 2 ? 'walk1' : 'walk2'); }, 110);
+  a.style.transition = 'transform .55s cubic-bezier(.2,.8,.3,1)'; a.style.transform = `translate(${tx}px, ${ty}px)`;
+  let f = 0; el.dac.src = heroPic(who, 'walk1'); const step = setInterval(() => { el.dac.src = heroPic(who, f++ % 2 ? 'walk1' : 'walk2'); }, 95);
   el.say.classList.remove('show');
-  await wait(620); clearInterval(step);
+  await wait(560); clearInterval(step);
+  a.classList.remove('run'); a.classList.add('land', 'named'); buzz(10);
 }
 export async function stormIn(el, tx, ty, line) {
   const sw = el.stage.getBoundingClientRect().width || 360;
   sfx.grr();
   await walkIn(el, tx, ty);
-  el.dac.src = heroPic('dacius', 'rage');
+  el.dac.src = heroPic(el.who, 'rage');
   // tap tap tap: wind him up for a FULL RAGE
   const r = await charge(el.stage, el.dac);
-  sfx.stomp(); if (r.full) { sfx.win(); buzz([30, 30, 60]); }
+  sfx.stomp(); if (r.full) { sfx.win(); buzz([30, 30, 60]); el.actor.classList.add('full'); }
   el.stage.classList.add(r.full ? 'quake' : 'shake'); setTimeout(() => el.stage.classList.remove('shake', 'quake'), r.full ? 620 : 380);
   if (r.full) flash(el.stage);
+  shock(el.stage, tx + 32, ty + 80);
   el.say.textContent = r.full ? 'FULL RAGE! ' + line : line; el.say.classList.toggle('left', tx > sw / 2); el.say.classList.add('show');
   return r;
 }
-// a bright burst behind Dacius for a FULL RAGE
+// a bright burst behind the hero for a FULL RAGE
 export function flash(stage) {
   const f = document.createElement('div'); f.className = 'rflash'; stage.appendChild(f);
   setTimeout(() => f.remove(), 700);
 }
+// a ring that bursts out under the hero when the Rage lands
+export function shock(stage, x, y) {
+  const r = document.createElement('i'); r.className = 'shock'; r.style.left = x + 'px'; r.style.top = y + 'px';
+  stage.appendChild(r); setTimeout(() => r.remove(), 600);
+}
 export async function stormOut(el, delay = 1600) {
   await wait(delay);
-  el.dac.src = heroPic('dacius', 'idle'); el.say.classList.remove('show'); el.actor.classList.add('leave');
+  el.dac.src = heroPic(el.who || 'dacius', 'idle'); el.say.classList.remove('show'); el.actor.classList.remove('named', 'full'); el.actor.classList.add('leave');
   await wait(450); el.actor.classList.add('hidden');
 }
 export const actorHtml = '<div class="actor hidden"><div class="say"></div><img class="dac" alt="" draggable="false"></div>';
@@ -82,9 +112,10 @@ export const actorHtml = '<div class="actor hidden"><div class="say"></div><img 
 export const RAGE_COST = 2;
 export function buyRage(onBuy) {
   sfx.tap();
+  const who = helperOf(gameOf()), name = HEROES[who].name;
   if (S.ducks < RAGE_COST) { toast(`Rage is used up. Another one costs ${RAGE_COST} ducks, and you have ${S.ducks}.`, 2800); return; }
   sheet(`<h2>Rage again? <small class="sub">You have ${S.ducks} duck${S.ducks === 1 ? '' : 's'}</small></h2>
-    <div class="buyrage">${img(heroPic('dacius', 'rage'), 64, 84)}<p>Dacius is tired, but ducks wake him right up.</p></div>
+    <div class="buyrage">${img(heroPic(who, 'rage'), 64, 84)}<p>${name} is worn out. A couple of ducks gets the Rage going again.</p></div>
     <button class="big" data-m="buy">${img(duckPic(22), 22, 22)} Rage again for ${RAGE_COST} ducks</button>
     <button class="big ghost" data-m="no">Not now</button>`, sh => {
     sh.querySelector('[data-m=buy]').onclick = () => {
@@ -158,8 +189,27 @@ export function popUndo(cur) { const s = cur.hist && cur.hist.pop(); if (!s) ret
 export const undoTool = () => `<button class="tb" data-a="undo">${img(iconPic('undo'), 26, 26)}<span>Undo</span></button>`;
 export function paintUndo(root, cur) { const b = root.querySelector('[data-a=undo]'); if (b) b.classList.toggle('off', !(cur.hist && cur.hist.length)); }
 
-export function winCard(root, { title, line, beans, ducks, next, home, again, nextLabel, againLabel }) {
-  sfx.win(); buzz([40, 60, 40]);
+// Confetti for a win: a burst of paper bits that fly up and tumble down. Pure CSS motion
+// (transform and opacity only), removed after two seconds.
+const CONF = ['#e8402a', '#f2c03a', '#3aa030', '#2a8ad8', '#ff8ac0', '#fff8ec', '#a86ae0'];
+export function confetti(host, n = 30) {
+  if (!host || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const R = (a, b) => a + Math.random() * (b - a);
+  let h = '';
+  for (let k = 0; k < n; k++) {
+    const side = k % 2 ? 1 : -1;
+    h += `<i style="--dx:${(side * R(8, 48)).toFixed(1)}vw;--up:${(-R(16, 40)).toFixed(1)}vh;--r:${R(-540, 540).toFixed(0)}deg;--d:${R(1.15, 1.8).toFixed(2)}s"><b style="--c:${CONF[k % CONF.length]}"${k % 3 ? '' : ' class="o"'}></b></i>`;
+  }
+  const box = document.createElement('div'); box.className = 'confetti'; box.innerHTML = h;
+  host.appendChild(box); setTimeout(() => box.remove(), 2000);
+}
+// The beans on a win card land one by one, each with a rising note.
+function beanNotes(ov, beans) {
+  for (let k = 0; k < beans; k++) setTimeout(() => { if (ov.isConnected) { tone(660 + k * 220, .12, 'triangle', .09); buzz(8); } }, 330 + k * 180);
+}
+
+export function winCard(root, { title, line, beans, ducks, next, home, again, nextLabel, againLabel, lose = false }) {
+  if (lose) sfx.wrong(); else { sfx.win(); buzz([40, 60, 40]); }
   // a daily: show the streak, count the bonus, and offer the next daily (or her own levels)
   const L = LAST; LAST = null;
   let dline = '';
@@ -171,19 +221,21 @@ export function winCard(root, { title, line, beans, ducks, next, home, again, ne
     if (L.r.all) dline = 'Every daily done today!';
   }
   const ov = document.createElement('div');
-  ov.className = 'win';
+  ov.className = 'win' + (lose ? ' lose' : '');
   ov.innerHTML = `<div class="card">
+      ${lose ? '' : '<i class="rays"></i>'}
       <img class="dance" src="${heroPic('dacius', beans ? 'happy' : 'rage')}" width="64" height="84" alt="">
       <h2>${title}</h2>
       ${line ? `<p>${line}</p>` : ''}
       ${dline ? `<p class="dline">${dline}</p>` : ''}
-      ${beans ? `<p class="beans">${[1, 2, 3].map(k => img(beanPic(34, k <= beans), 34, 34)).join('')}</p>` : ''}
+      ${beans ? `<p class="beans">${[1, 2, 3].map(k => img(beanPic(34, k <= beans), 34, 34, k <= beans ? 'got' : '')).join('')}</p>` : ''}
       ${ducks ? `<p class="gain">${img(duckPic(30), 30, 30)} +${ducks}</p>` : ''}
       ${next ? `<button class="big" data-w="next">${nextLabel || 'Next level'}</button>` : ''}
       ${again ? `<button class="big${next ? ' ghost' : ''}" data-w="again">${againLabel || 'Try again'}</button>` : ''}
       <button class="big ghost" data-w="home">Home</button>
     </div>`;
-  root.querySelector('.scr').appendChild(ov);
+  const scr = root.querySelector('.scr'); scr.appendChild(ov);
+  if (!lose) { confetti(scr); beanNotes(ov, beans || 0); }
   const on = (k, f) => { const b = ov.querySelector(`[data-w=${k}]`); if (b && f) b.onclick = () => { sfx.tap(); ov.remove(); f(); }; };
   on('next', next); on('again', again); on('home', home);
   return ov;
@@ -210,6 +262,5 @@ export function levelMenu(title, onDiff, onRestart) {
 }
 // Out of moves: a card with Try again and Home, no beans.
 export function loseCard(root, title, line, again, home) {
-  sfx.wrong();
-  return winCard(root, { title, line, beans: 0, ducks: 0, again, home });
+  return winCard(root, { title, line, beans: 0, ducks: 0, again, home, lose: true });
 }
