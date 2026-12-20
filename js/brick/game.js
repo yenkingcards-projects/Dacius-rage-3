@@ -205,3 +205,6 @@ export function brickSim(sec, auto = true, rand) {
   return { left: left(g), lives: g.lives, won: cur.won, fire: g.fire };
 }
 export const brickGame = () => g;
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openBrick, has: hasBrick, info: brickInfo };

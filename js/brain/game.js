@@ -487,3 +487,6 @@ async function finish() {
 
 export const brainThumb = () => tilePic('brain');
 
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openBrain, has: hasBrain, info: brainInfo };

@@ -242,3 +242,7 @@ async function end() {
 }
 
 export const shotThumb = () => tilePic('shot');
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+// The daily game lives in S.shot.day; one left from an earlier day is dropped on home.
+export default { open: openShot, has: hasShot, info: shotInfo, dropOld: d => { const g = S.shot; if (g && g.day && g.day.daily !== d) g.day = null; } };

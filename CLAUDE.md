@@ -27,17 +27,19 @@ like these more than her other phone games.
 - `node test/road.mjs` Drive-Thru Rage, Rage Peaks, Hold Your Rage, Mug Shot: every lot, deal, hill run and order checked + play-through
 - `node test/sparkle.mjs` Picture Rage Sparkle: every picture and level checked + play-through
 - `node test/coffee.mjs` Pour Decisions levels all solvable + 2048 slide rules + play-through of both coffee games
-- `node test/contrast.mjs` game pieces stand out (Brick Rage, Pin Panic, Mug Shot palettes; cream rings on tiles and screws) + the Rage meter charges to FULL
+- `node test/contrast.mjs` game pieces stand out (Brick Rage, Pin Panic, Mug Shot, Drive-Thru, Rage Peaks palettes; cream rings on tiles and screws) + the Rage meter charges to FULL
 - `node test/labels.mjs` every tile, menu board and goal-bar name fits its box at every phone size (measured with a wide bold font)
 - `node test/extras.mjs` dailies (every level game builds a daily level for two months of days; streak math; a daily keeps her own level safe), undo in 6 games, trophies and stats, the bigger Duck Shop (café, mugs, outfits)
 - `node test/polish.mjs` Rage helpers (every game has a champion), press feedback, iPhone haptics clean up, win card rays/confetti (none on a loss), premium keyframes never animate layout, sw.js lists every js file
+- `node test/structure.mjs` every game in js/games.js has its file, helper, tile, contract and offline copy; games don't import each other; game styles don't touch shared pieces; a broken game (file fails, bad save, open throws) leaves home and the other games working
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
 
 ## Files
 - index.html, manifest.webmanifest, sw.js (saved copy first for instant opens, refreshed in the background; bump VERSION on every deploy and add new files to FILES). A new VERSION saves every file fresh and takes over; main.js reloads the page once when it does.
-- css/style.css: whole look (warm wood + cream)
-- js/main.js: home screen, game tiles, settings
+- css/style.css: shared look (warm wood + cream) and most games; css/games/<id>.css: a game's own look, loaded at start for games with `css: true` (Rage Peaks so far). `.pstage` is the shared play area.
+- js/games.js: the game list. Order, shelf, helper, trophy words and how each game loads. Imports nothing.
+- js/main.js: home screen, game tiles, settings. Loads each game on its own (import()); one that fails to load is left off home, and every call into a game goes through run(), so a game that throws goes home with a toast instead of blanking the app
 - js/art.js: heroes (DR1 champion pixel style: 32x36 sprite, crisp outline, scaled 4x), ducks, icons, tiles, flames
 - js/rage.js: the Rage charge meter (tap fast while Dacius storms in; fill it for FULL RAGE)
 - js/save.js: localStorage `dr3-save-v1`
@@ -58,7 +60,7 @@ like these more than her other phone games.
 - js/brick/: Brick Rage (canvas brick breaker in a 360x540 box: saucer, coffee bean ball, sugar cubes, 2-hit cups, tin cans; drops: big saucer, triple bean)
 - js/pin/: Pin Panic (hand-made grid levels: walls, pins, gold, hot coffee, cream, raccoon, King Quackers' tub; cream + coffee = foam; coffee scares the raccoon; every second lap is mirrored; difficulty = share of gold the king wants)
 - js/drive/: Drive-Thru Rage (mug jam on a dark espresso counter: each mug slides the way its handle points; tapping a free mug sends a barista hand in to grip the handle and pull it off (Ben asked for this, Dec 2026); Rage tosses mugs with no hand; engine still calls them cars; levels built backwards so the reverse order clears them; moves = mugs + spare)
-- js/peaks/: Rage Peaks (three-peaks solitaire, coffee suits: bean, cup, flame, duck; a solver checks every deal; Decaf/Drip wrap King to Ace)
+- js/peaks/: Rage Peaks (three-peaks solitaire, coffee suits: bean, cup, flame, duck; a solver checks every deal; Decaf/Drip wrap King to Ace). Full-screen felt table (css/games/peaks.css): the board scales to the space with container units (--W, --cw), cards are `.pk` (never `.card`, which is the shared win card), J/Q/K show Wheresscuba, Queen L and Dacius, played and drawn cards fly to the pile (WAAPI, skipped for reduced motion), newly opened cards flip, clearing a peak tips gets a "Peak!" burst. PAL is exported for test/contrast.mjs.
 - js/hold/: Hold Your Rage (canvas glider: hold to dive, let go to fly, land on downhills; time limit measured against holding all the time, never tighter than the autopilot)
 - js/sparkle/: Picture Rage Sparkle (gem-by-number: pick a numbered gem, tap or drag its squares; wrong taps are slips, wrong squares while dragging are skipped)
 - js/mug/: Mug Shot (pottery wheel: carve-only clay rows vs an order slip; match = overlap over union; carving too far ruins the piece)
@@ -66,6 +68,14 @@ like these more than her other phone games.
 
 Home screen: games sit on shelves (Brain Brews, Sort and Merge, Quick Rage). Only ready games show; an empty shelf hides.
 Coffee games: each level gives 1-3 beans (finish, under par, no Rage). 3 beans = +1 duck.
+
+## Adding a game
+1. Make `js/<id>/game.js` (plus engine.js if it has levels). Import only shared files (../cafe.js, ../ui.js, ../art.js ...), never another game's folder.
+2. Export a default contract: `export default { open, has, info }`. open(app, home, opts) builds the screen (opts.daily, opts.d = difficulty); has() says a game is in progress; info() is the Continue card line. Optional: cont() { pic, w } for the Continue picture, daily(app, home), mine(app, home), dropOld(day), idle().
+3. Add one entry to GAMES in js/games.js: id, name, shelf, helper (a DR1 champion in art.js HEROES), word/daily/third if they differ from the defaults, css: true if it has its own style file, load: () => import('./<id>/game.js'). Saves, dailies, trophies, stats, the Rage helper and home all read from it.
+4. Add its tile to TILES in js/art.js, its files to FILES in sw.js, and bump VERSION.
+5. Own styles go in css/games/<id>.css under `.scr.<id>`. Use new class names for pieces; never style a shared class (card, win, sheet, toast, actor, say, confetti ...) inside the game.
+6. Add a play-through test, new button classes to PRESS in main.js, and run every test (test/structure.mjs checks steps 1 to 5).
 
 ## Rage Doku Rage button (3 charges, +1 every 9 correct numbers)
 1. Wrong number on board: Dacius stomps it off.

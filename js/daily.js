@@ -3,14 +3,15 @@
 // also pays a streak bonus. Save: S.daily = { done: { 'YYYY-MM-DD': [game ids] }, streak: { last, n, best }, total }
 import { S, save, today } from './save.js';
 import { hash } from './rng.js';
+import { IDS } from './games.js';
 
 export const DAILY = {
   base: 1000,         // cafe dailies are level base + day number: its own seed, never a normal level
   ducks: 2,           // bonus ducks for every daily
   keep: 40,           // days of history to keep in the save
 };
-// Every game has a daily, in the order the Daily sheet lists them.
-export const DAILY_GAMES = ['sudoku', 'picture', 'sparkle', 'brain', 'pour', 'shot', 'grind', 'screw', 'cube', 'quack', 'brick', 'pin', 'drive', 'peaks', 'hold', 'mug'];
+// Every game has a daily, in the order games.js lists them.
+export const DAILY_GAMES = IDS;
 
 const DAY = 864e5;
 export const yesterday = (d = today()) => today(new Date(new Date(d + 'T12:00:00').getTime() - DAY));

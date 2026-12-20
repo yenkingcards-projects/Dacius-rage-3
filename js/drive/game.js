@@ -176,3 +176,6 @@ function win() {
   }, 1000);
 }
 export { free };
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openDrive, has: hasDrive, info: driveInfo };

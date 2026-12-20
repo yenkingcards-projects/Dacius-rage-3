@@ -154,3 +154,6 @@ async function win() {
   if (!el.grid.isConnected) return;
   winCard(root, { title: pick(WINS), line: slips ? `${slips} slip${slips === 1 ? '' : 's'}` : 'Not a single slip', beans, ducks, next: () => start(d, lv + 1), home: () => goHome() });
 }
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openSparkle, has: hasSparkle, info: sparkleInfo };

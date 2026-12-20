@@ -195,3 +195,6 @@ function win() {
     winCard(root, { title: pick(ORDERS), line: `${placed} pieces${beans === 3 ? ' · perfect lump' : ''}`, beans, ducks, next: () => start(d, lv + 1), home: () => goHome() });
   }, 600);
 }
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openCube, has: hasCube, info: cubeInfo };

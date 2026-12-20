@@ -191,3 +191,6 @@ function win() {
   }, 500);
 }
 export const duckNames = NAMES;
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openQuack, has: hasQuack, info: quackInfo };

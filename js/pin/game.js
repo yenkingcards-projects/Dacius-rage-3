@@ -201,3 +201,6 @@ function win() {
 }
 export const pinLevels = LEVELS.length;
 export { NEED };
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openPin, has: hasPin, info: pinInfo };

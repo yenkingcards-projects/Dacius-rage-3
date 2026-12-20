@@ -424,3 +424,13 @@ export function miniBoard(c = S.sudoku.cur, size = 84) {
   return cv.toDataURL();
 }
 export { digits };
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+// Rage Doku makes its own daily; its Continue card shows the board itself.
+export default {
+  open: (app, home, opts = {}) => opts.daily ? openSudoku(app, home, { daily: today() }) : hasGame() ? openSudoku(app, home) : pickLevel(true, app, home),
+  has: hasGame,
+  info: () => { const c = S.sudoku.cur; return `${c.daily ? 'Daily' : levelById(c.level).name} · ${progress(c)}% done`; },
+  cont: () => ({ pic: miniBoard(S.sudoku.cur), w: 84 }),
+  idle: refillQueue,
+};

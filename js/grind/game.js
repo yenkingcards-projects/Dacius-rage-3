@@ -199,3 +199,6 @@ function win() {
     });
   }, 600);
 }
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openGrind, has: hasGrind, info: grindInfo };

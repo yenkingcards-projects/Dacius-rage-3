@@ -393,3 +393,13 @@ function win() {
     ov.querySelector('[data-w=album]').onclick = () => { ov.remove(); album(); };
   }, Math.min(1400, (W + H) * 22 + 500));
 }
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+// Picture Rage makes its own daily; a daily left from an earlier day is dropped on home.
+export default {
+  open: (app, home, opts = {}) => opts.daily ? openPicture(app, home, { daily: true }) : hasPicture() ? openPicture(app, home) : album(app, home),
+  has: hasPicture,
+  info: () => `Mystery picture · ${pictureProgress()}% done`,
+  cont: () => ({ pic: thumbPic(S.picture.at, 84), w: 84 }),
+  dropOld: d => { const pg = S.picture.games; for (const k of Object.keys(pg)) if (pg[k].daily && pg[k].daily !== d) delete pg[k].daily; },
+};

@@ -278,7 +278,7 @@ export function flamePic(size = 40) {
 }
 
 // ---- game tile pictures, 120x84 ----
-const TILES = {
+export const TILES = {
   sudoku: g => {
     rrect(g, 24, 6, 72, 72, 6, '#fff8ec');
     g.strokeStyle = 'rgba(32,20,12,.35)'; g.lineWidth = 1;

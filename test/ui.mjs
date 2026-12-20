@@ -119,7 +119,7 @@ ok(S.sudoku.cur && !S.sudoku.cur.won && S.sudoku.cur.level === 'chill' && !$('.w
 // back home: continue card shows progress
 tool('back');
 ok($('.home') && /Continue/.test($('.cont').textContent), 'home shows Continue for the game in progress');
-$('[data-go="continue"]').click();
+$('[data-go="sudoku"]').click();
 ok($('.sudoku'), 'Continue opens the game again');
 tool('back');
 

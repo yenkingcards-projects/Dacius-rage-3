@@ -6,6 +6,7 @@ import { sfx } from './audio.js';
 import { sheet } from './ui.js';
 import { TROPHIES, NAMES, statsState, gameStats, totalWins, favorite, progressOf, hasTrophy } from './stats.js';
 import { DAILY_GAMES, dailyState, streakNow } from './daily.js';
+import { byId } from './games.js';
 
 const num = n => Number(n || 0).toLocaleString('en-US');
 const short = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -41,8 +42,8 @@ function statsTab() {
     </div>
     <div class="fav">${fav ? `${img(tilePic(fav), 60, 42)}<span><small>Favorite game</small><b>${NAMES[fav]}</b></span>` : '<span><small>Favorite game</small><b>Win a level to find out</b></span>'}</div>
     ${played.length ? `<h3 class="tgrp">Every game</h3><div class="gstats">${played.map(id => {
-      const g = gameStats(id);
-      return `<div><b>${NAMES[id]}</b><span>${id === 'shot' ? `Best ${num(g.best)}` : `${num(g.won)} won`}</span><span>${id === 'shot' ? `${num(g.won)} games` : `${num(g.perfect)} perfect`}</span></div>`;
+      const g = gameStats(id), score = byId[id].third === 'score';
+      return `<div><b>${NAMES[id]}</b><span>${score ? `Best ${num(g.best)}` : `${num(g.won)} won`}</span><span>${score ? `${num(g.won)} games` : `${num(g.perfect)} perfect`}</span></div>`;
     }).join('')}</div>` : ''}`;
 }
 

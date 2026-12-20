@@ -7,6 +7,7 @@ import { sheet, closeSheet, toast } from './ui.js';
 import { charge } from './rage.js';
 import { DAILY_GAMES, markDaily, isDailyDone, isDailyLv, lvDay, dailyLine, dayLabel } from './daily.js';
 import { record, earned } from './stats.js';
+import { HELPERS } from './games.js';
 
 // main.js fills these in, so a win card can jump to another game (the next daily).
 export const HOOK = { open: null, mine: null };
@@ -41,16 +42,8 @@ export function diffSheet(title, game, lines, onPick) {
 }
 
 // Who storms in to Rage in each game: the Dacius Rage 1 champions take turns (Ben asked, Dec 20 2026).
-// Dacius keeps Rage Doku, Sugar Cube Smash and Mug Shot; the friends cover the rest.
-export const HELPERS = {
-  sudoku: 'dacius', cube: 'dacius', mug: 'dacius',
-  picture: 'queenl', peaks: 'queenl',
-  sparkle: 'bbear', hold: 'bbear',
-  brain: 'twobeard', grind: 'twobeard', pin: 'twobeard',
-  pour: 'wheresscuba', quack: 'wheresscuba',
-  shot: 'barnold', brick: 'barnold',
-  screw: 'thrillhouse', drive: 'thrillhouse',
-};
+// Each game's helper is set in games.js.
+export { HELPERS };
 export const helperOf = game => HELPERS[game] || 'dacius';
 export const helperName = game => HEROES[helperOf(game)].name;
 // the game a screen belongs to, from its class (scr pour, scr brick, ...)

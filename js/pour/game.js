@@ -185,3 +185,6 @@ function win() {
 }
 
 export const pourThumb = () => tilePic('pour');
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openPour, has: hasPour, info: pourInfo };

@@ -209,3 +209,6 @@ function fire() {
     winCard(root, { title: pick(WINS), line: `${pct(s)} match with the ${L.name}`, beans, ducks, next: () => { stop(); start(d, lv + 1); }, home: () => { stop(); goHome(); } });
   }, 1300);
 }
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openMug, has: hasMug, info: mugInfo };

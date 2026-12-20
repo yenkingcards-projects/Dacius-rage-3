@@ -205,3 +205,6 @@ function win() {
     winCard(root, { title: pick(ORDERS), line: `${L.screws.length} screws out${beans === 3 ? ' · tidy tray' : ''}`, beans, ducks, next: () => start(d, lv + 1), home: () => goHome() });
   }, 700);
 }
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openScrew, has: hasScrew, info: screwInfo };

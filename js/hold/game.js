@@ -205,3 +205,6 @@ function win() {
     winCard(root, { title: pick(WINS), line: `${p} perfect slide${p === 1 ? '' : 's'} · ${spare}s to spare`, beans, ducks, next: () => start(d, lv + 1), home: () => goHome() });
   }, 500);
 }
+
+// The game contract main.js uses (see games.js and CLAUDE.md "Adding a game").
+export default { open: openHold, has: hasHold, info: holdInfo };

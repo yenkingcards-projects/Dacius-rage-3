@@ -34,6 +34,13 @@ need('Drive-Thru Rage', drv.crema, drv.coffee, 3, 'the crema ring');
 need('Drive-Thru Rage', drv.skin, drv.counter, 7, 'the grabbing hand');
 need('Drive-Thru Rage', drv.sleeve, drv.counter, 3, 'the sleeve');
 
+const pk = (await import('../js/peaks/game.js')).PAL;
+need('Rage Peaks', pk.face, pk.felt, 7, 'a card face on the felt');
+need('Rage Peaks', pk.ring, pk.felt, 7, 'the cream ring on a card back');
+need('Rage Peaks', pk.ink, pk.face, 7, 'a black rank');
+need('Rage Peaks', pk.red, pk.face, 4.5, 'a red rank');
+need('Rage Peaks', pk.gold, pk.felt, 4.5, 'the gold draw count');
+
 const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
 ok(/\.st::before[^}]*box-shadow:\s*0 0 0 2px var\(--ring\)/.test(css), '2048 tiles carry a cream ring');
 ok(/\.bolt[^{]*\{[^}]*box-shadow:[^}]*var\(--ring\)/.test(css), 'screws carry a cream ring');

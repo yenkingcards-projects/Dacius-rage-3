@@ -1,11 +1,13 @@
 // Everything she has done, kept in localStorage after every move.
+import { IDS } from './games.js';
 const KEY = 'dr3-save-v1';
 const fresh = () => ({
   v: 1, ducks: 0, last: null, hats: { own: [], on: null },
   settings: { sound: true, vib: true, mistakes: true, big: false },
   sudoku: { cur: null, queue: {}, stats: {}, daily: {}, streak: { last: null, n: 0 } },
   picture: { at: null, games: {}, done: {} },
-  pour: null, shot: null, brain: null, grind: null, cube: null, screw: null, quack: null, brick: null, pin: null, drive: null, peaks: null, hold: null, mug: null, sparkle: null,
+  // every other game keeps its own slot S[id] (cafe.js store fills it in)
+  ...Object.fromEntries(IDS.filter(id => id !== 'sudoku' && id !== 'picture').map(id => [id, null])),
 });
 function load() {
   try {

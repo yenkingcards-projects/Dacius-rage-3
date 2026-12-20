@@ -1,0 +1,43 @@
+// The one list of games. Everything that needs "every game" (home shelves, dailies, trophies,
+// stats, Rage helpers, the save) reads it from here, so adding a game is one entry here plus
+// its own folder. This file imports nothing, so any shared file can use it.
+//
+// Each entry:
+//   id      folder name in js/ and the class on its screen (.scr <id>); also its save slot S[id]
+//   name    the name on its tile, dailies and trophies
+//   shelf   which home shelf (index into SHELVES)
+//   helper  the Dacius Rage 1 champion who storms in for its Rage (art.js HEROES)
+//   word    what one win is called in trophies: 'levels' (default), 'puzzles', 'rounds'
+//   daily   'level' (default): a daily is a seeded level number (cafe.js store/diff/lv)
+//           'own': the game makes its own daily when opened with { daily: true }
+//   third   its third trophy: 'perfect' (default, 3 beans 10 times), 'master' (win 50), 'score'
+//   css     true: the game brings its own css/games/<id>.css (loaded at boot)
+//   load    () => import of its game.js. Its default export is the game's contract:
+//           { open(app, home, opts), has(), info(), cont?(), daily?(app, home), mine?(app, home), dropOld?(day) }
+//           See CLAUDE.md "Adding a game".
+export const SHELVES = ['Brain Brews', 'Sort and Merge', 'Quick Rage'];
+
+export const GAMES = [
+  { id: 'sudoku', name: 'Rage Doku', shelf: 0, helper: 'dacius', word: 'puzzles', daily: 'own', third: 'master', load: () => import('./sudoku/game.js') },
+  { id: 'picture', name: 'Picture Rage', shelf: 0, helper: 'queenl', word: 'puzzles', daily: 'own', third: 'master', load: () => import('./picture/game.js') },
+  { id: 'sparkle', name: 'Picture Rage Sparkle', shelf: 0, helper: 'bbear', word: 'puzzles', load: () => import('./sparkle/game.js') },
+  { id: 'brain', name: 'Brain Rage', shelf: 0, helper: 'twobeard', word: 'rounds', daily: 'own', load: () => import('./brain/game.js') },
+  { id: 'pour', name: 'Pour Decisions', shelf: 1, helper: 'wheresscuba', load: () => import('./pour/game.js') },
+  { id: 'shot', name: 'Espresso Yourself', shelf: 1, helper: 'barnold', daily: 'own', third: 'score', load: () => import('./shot/game.js') },
+  { id: 'grind', name: 'Golden Grind', shelf: 1, helper: 'twobeard', load: () => import('./grind/game.js') },
+  { id: 'screw', name: 'Screw Loose', shelf: 1, helper: 'thrillhouse', load: () => import('./screw/game.js') },
+  { id: 'cube', name: 'Sugar Cube Smash', shelf: 2, helper: 'dacius', load: () => import('./cube/game.js') },
+  { id: 'quack', name: 'Quackdown', shelf: 2, helper: 'wheresscuba', load: () => import('./quack/game.js') },
+  { id: 'brick', name: 'Brick Rage', shelf: 2, helper: 'barnold', load: () => import('./brick/game.js') },
+  { id: 'pin', name: 'Pin Panic', shelf: 2, helper: 'twobeard', load: () => import('./pin/game.js') },
+  { id: 'drive', name: 'Drive-Thru Rage', shelf: 2, helper: 'thrillhouse', load: () => import('./drive/game.js') },
+  { id: 'peaks', name: 'Rage Peaks', shelf: 2, helper: 'queenl', css: true, load: () => import('./peaks/game.js') },
+  { id: 'hold', name: 'Hold Your Rage', shelf: 2, helper: 'bbear', load: () => import('./hold/game.js') },
+  { id: 'mug', name: 'Mug Shot', shelf: 2, helper: 'dacius', load: () => import('./mug/game.js') },
+];
+for (const g of GAMES) { g.word = g.word || 'levels'; g.daily = g.daily || 'level'; g.third = g.third || 'perfect'; }
+
+export const IDS = GAMES.map(g => g.id);
+export const byId = Object.fromEntries(GAMES.map(g => [g.id, g]));
+export const NAMES = Object.fromEntries(GAMES.map(g => [g.id, g.name]));
+export const HELPERS = Object.fromEntries(GAMES.map(g => [g.id, g.helper]));

@@ -5,14 +5,10 @@ import { S, save, today } from './save.js';
 import { dailyState, streakNow, DAILY_GAMES } from './daily.js';
 import { toast } from './ui.js';
 import { sfx } from './audio.js';
+import { NAMES, byId } from './games.js';
 
-// Game names, the same as the home tiles (main.js reads these too).
-export const NAMES = {
-  sudoku: 'Rage Doku', picture: 'Picture Rage', sparkle: 'Picture Rage Sparkle', brain: 'Brain Rage',
-  pour: 'Pour Decisions', shot: 'Espresso Yourself', grind: 'Golden Grind', screw: 'Screw Loose',
-  cube: 'Sugar Cube Smash', quack: 'Quackdown', brick: 'Brick Rage', pin: 'Pin Panic',
-  drive: 'Drive-Thru Rage', peaks: 'Rage Peaks', hold: 'Hold Your Rage', mug: 'Mug Shot',
-};
+// Game names come from games.js (shelf.js reads them from here).
+export { NAMES };
 const blank = () => ({ won: 0, perfect: 0, calm: 0, daily: 0, best: 0, top: 0 });
 
 export function statsState() {
@@ -95,19 +91,18 @@ export const TROPHIES = [
   T_('shop10', 'Big Spender', 'Own 10 things from the Duck Shop', 2, () => [shopCount(), 10]),
   T_('days7', 'Cafe Regular', 'Play on 7 different days', 1, () => [statsState().days, 7]),
 ];
-// Three small goals for every game.
+// Three small goals for every game (games.js: word names a win, third picks the last trophy).
 for (const id of DAILY_GAMES) {
-  const g = () => gameStats(id), nm = NAMES[id];
-  if (id === 'shot') {
-    TROPHIES.push(T_('shot-frappe', 'Frappe Fan', 'Brew a Frappe in Espresso Yourself', 1, () => [g().top >= 7 ? 1 : 0, 1], id));
-    TROPHIES.push(T_('shot-gold', 'Golden Mug', 'Brew the Golden Rage Mug', 3, () => [g().top >= 11 ? 1 : 0, 1], id));
-    TROPHIES.push(T_('shot-5k', 'Five Thousand Sips', 'Score 5,000 in one game', 2, () => [g().best, 5000], id));
+  const g = () => gameStats(id), nm = NAMES[id], { word, third } = byId[id];
+  if (third === 'score') {
+    TROPHIES.push(T_(id + '-frappe', 'Frappe Fan', `Brew a Frappe in ${nm}`, 1, () => [g().top >= 7 ? 1 : 0, 1], id));
+    TROPHIES.push(T_(id + '-gold', 'Golden Mug', 'Brew the Golden Rage Mug', 3, () => [g().top >= 11 ? 1 : 0, 1], id));
+    TROPHIES.push(T_(id + '-5k', 'Five Thousand Sips', 'Score 5,000 in one game', 2, () => [g().best, 5000], id));
     continue;
   }
-  const word = id === 'brain' ? 'rounds' : id === 'sudoku' || id === 'picture' || id === 'sparkle' ? 'puzzles' : 'levels';
   TROPHIES.push(T_(id + '-10', `${nm} Fan`, `Win 10 ${word} of ${nm}`, 1, () => [g().won, 10], id));
   TROPHIES.push(T_(id + '-calm', `Cool Head: ${nm}`, `Win 10 ${word} with no Rage`, 2, () => [g().calm, 10], id));
-  if (id === 'sudoku' || id === 'picture') TROPHIES.push(T_(id + '-50', `${nm} Master`, `Win 50 ${word}`, 3, () => [g().won, 50], id));
+  if (third === 'master') TROPHIES.push(T_(id + '-50', `${nm} Master`, `Win 50 ${word}`, 3, () => [g().won, 50], id));
   else TROPHIES.push(T_(id + '-perfect', `Perfect ${nm}`, `Get 3 beans 10 times`, 3, () => [g().perfect, 10], id));
 }
 export const hasTrophy = id => !!(statsState(), S.trophies[id]);

@@ -81,6 +81,9 @@ img { display: block; }
 .top h1 { margin: 0; font-size: 22px; font-weight: 900; color: #ffe27a; text-align: center; }
 .top h1 small { display: block; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #e8d4b4; text-shadow: none; }
 
+/* the shared play area most games put their board in (.pstage + the game's own stage class) */
+.pstage { position: relative; flex: 1; width: 100%; display: grid; place-items: center; margin: 6px 0; }
+
 /* ---- Rage Doku ---- */
 .sudoku { justify-content: space-between; }
 .stage { position: relative; width: min(96vw, calc(100dvh - var(--st) - var(--sb) - 270px), 560px); margin: 6px 0; }
@@ -184,7 +187,6 @@ img { display: block; }
 
 /* ---- Picture Rage ---- */
 .picture { justify-content: space-between; }
-.pstage { position: relative; flex: 1; width: 100%; display: grid; place-items: center; margin: 6px 0; }
 .pgrid { --cs: 28px; display: grid; touch-action: none; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: 4px; box-shadow: 0 5px 0 rgba(0,0,0,.35); }
 .clue { display: flex; gap: 0; font-weight: 900; line-height: 1; color: #4a3626; transition: opacity .2s, background .12s; border-radius: 6px; }
 .clue b { display: grid; place-items: center; width: var(--cs); height: var(--cs); }
@@ -504,32 +506,7 @@ img { display: block; }
 .dmug.d-d .dhand { left: 50%; top: calc(100% - var(--k) * .21); rotate: 90deg; }
 .dmug.d-u .dhand { left: 50%; top: calc(var(--k) * .21); rotate: -90deg; }
 @keyframes bump { 40% { transform: translate(var(--bx), var(--by)); } }
-/* Rage Peaks */
-.peaksb { position: relative; width: min(96vw, 440px); aspect-ratio: 10 / 3.71; margin: 6px auto 0; }
-.peaks .card { position: absolute; width: 10%; height: 37.7%; padding: 0; border: 2px solid var(--ink); border-radius: 6px; background: #fff8ec;
-  box-shadow: 0 2px 0 rgba(0,0,0,.35); transition: opacity .3s, transform .3s; }
-.peaks .card .f { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-.peaks .card .cr { font: 900 clamp(11px, 3.6vw, 16px)/1 Georgia, serif; color: var(--ink); }
-.peaks .card .cr.red { color: #c0392b; }
-.peaks .card img { width: 62%; height: auto; }
-.peaks .card.down { background: #c0392b; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.18) 0 4px, transparent 4px 8px); }
-.peaks .card.down .f { visibility: hidden; }
-.peaks .card.gone { opacity: 0; transform: translateY(30px) scale(.6); pointer-events: none; }
-.peaks .card.nope { animation: shake .3s; }
-.deck { display: flex; justify-content: center; align-items: center; gap: 22px; margin: 14px 0 4px; }
-.stock { position: relative; width: 64px; height: 90px; padding: 0; border: 0; background: none; }
-.stock .back { position: absolute; inset: 0; border: 2.5px solid var(--ink); border-radius: 9px; background: #c0392b;
-  background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.18) 0 5px, transparent 5px 10px); box-shadow: 3px 3px 0 #7a2018, 0 5px 0 rgba(0,0,0,.35); }
-.stock b { position: relative; font: 900 24px/1 Georgia, serif; color: #fff8ec; -webkit-text-stroke: 1px var(--ink); }
-.stock small { position: absolute; left: 0; right: 0; bottom: -18px; font-weight: 800; color: var(--muted, #e8d8c0); }
-.stock.empty .back { background: transparent; box-shadow: none; border-style: dashed; opacity: .5; }
-.stock.empty b { opacity: .5; }
-.pile.card { position: relative; width: 64px; height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  border: 2.5px solid var(--ink); border-radius: 9px; background: #fff8ec; box-shadow: 0 5px 0 rgba(0,0,0,.35); }
-.pile .cr { font: 900 26px/1 Georgia, serif; color: var(--ink); } .pile .cr.red { color: #c0392b; }
-.pile img { width: 30px; height: 30px; }
-.pile.wild { box-shadow: 0 0 0 4px #ffd23a, 0 0 18px 6px rgba(255,120,30,.8); animation: wildg .6s infinite alternate; }
-@keyframes wildg { to { transform: rotate(-4deg) scale(1.06); } }
+/* Rage Peaks: its own look lives in css/games/peaks.css */
 /* Hold Your Rage */
 .hstage { touch-action: none; -webkit-user-select: none; user-select: none; }
 .hills { width: min(96vw, calc((100dvh - var(--st) - var(--sb) - 300px) * 360 / 420), 460px); aspect-ratio: 360 / 420; display: block;
@@ -609,8 +586,6 @@ img { display: block; }
 .mug.fill .cup { animation: pop .38s; }
 /* Drive-Thru: mugs ease away; bumps spring back */
 @keyframes bump { 35% { transform: translate(var(--bx), var(--by)); } 65% { transform: translate(calc(var(--bx) * -.3), calc(var(--by) * -.3)); } }
-/* Rage Peaks */
-.peaks .card { transition: opacity .3s, transform .38s var(--spring); }
 /* Screw Loose: mugs and tray */
 .smug { animation: springin .4s; }
 .stray.grow { animation: pop .45s; }
