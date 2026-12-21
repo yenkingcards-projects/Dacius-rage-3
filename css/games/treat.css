@@ -1,0 +1,38 @@
+/* Triple Treat: café treats piled in layers on a dark counter, a 7-spot tray under it.
+   Loaded by main.js because games.js marks treat with css: true. Scoped to .scr.treat. */
+
+.ttstage { container-type: size; min-height: 0; flex: 1 1 0; border-radius: 22px; margin: 8px 0 4px;
+  background: radial-gradient(120% 80% at 50% 30%, #5a3a22 0%, #3a2618 60%, #2a1a0e 100%);
+  box-shadow: inset 0 0 0 3px #20140c, inset 0 10px 18px -8px rgba(0,0,0,.6); }
+.ttboard { --t: min(calc(200cqw / var(--w) * .94), calc(200cqh / (var(--h) + 1.2)), 76px);
+  position: relative; width: calc(var(--t) * var(--w) / 2); height: calc(var(--t) * var(--h) / 2 + 10px); }
+
+.tttile { position: absolute; left: calc(var(--x) * var(--t) / 2); top: calc(var(--y) * var(--t) / 2 + 10px - var(--z) * 5px);
+  width: calc(var(--t) - 2px); height: calc(var(--t) - 2px); display: grid; place-items: center; padding: 0;
+  border-radius: calc(var(--t) * .2); border: 2.5px solid #20140c;
+  background: linear-gradient(170deg, #fffdf6, #fff8ec 50%, #ecd8b4);
+  box-shadow: 0 4px 0 #b89a6e, 0 6px 0 #20140c, 0 8px 10px rgba(0,0,0,.35);
+  transition: opacity .18s, scale .3s var(--spring), translate .3s var(--spring), filter .25s; }
+.tttile img { width: 78%; height: auto; pointer-events: none; filter: drop-shadow(0 1px 0 rgba(0,0,0,.18)); }
+/* covered treats: dimmed, but the picture still reads so she can plan ahead */
+.tttile.ttcov { filter: brightness(.62) saturate(.7); }
+.tttile:not(.ttcov):not(.gone):is(:active, .prs) { translate: 0 3px; scale: .94; transition-duration: .07s; }
+.tttile.gone { opacity: 0; scale: .4; pointer-events: none; }
+.tttile.nope { animation: tshake .3s; }
+
+/* the tray: seven wooden spots */
+.tttray { width: min(96vw, 460px); display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 7px; margin-top: 4px;
+  border-radius: 18px; background: linear-gradient(#6a4428, #4a2e1a); border: 3px solid #20140c;
+  box-shadow: inset 0 -4px 0 rgba(0,0,0,.3), 0 3px 0 rgba(0,0,0,.4); transition: box-shadow .3s; }
+.tttray.tight { box-shadow: inset 0 -4px 0 rgba(0,0,0,.3), 0 3px 0 rgba(0,0,0,.4), 0 0 0 3px rgba(255,106,74,.7); }
+.tttray.nope { animation: tshake .35s; }
+.ttslot { aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; background: #2a1a0e; box-shadow: inset 0 3px 4px rgba(0,0,0,.5); }
+.ttslot img { width: 82%; height: auto; }
+.ttslot.ttin img { animation: springin .34s; }
+.ttslot.ttclr img { animation: qpop .3s forwards; }
+
+.ttfly { position: absolute; z-index: 20; display: grid; place-items: center; pointer-events: none; border-radius: 12px;
+  background: #fff8ec; border: 2.5px solid #20140c; box-shadow: 0 10px 16px rgba(0,0,0,.4); }
+.ttfly img { width: 78%; height: auto; }
+
+@media (prefers-reduced-motion: reduce) { .ttslot.ttin img, .ttslot.ttclr img, .tttile.nope, .tttray.nope { animation: none; } }

@@ -1,0 +1,17 @@
+/* Latte Lines: syrup cups on a dark café tray, ribbons of syrup between them.
+   Loaded by main.js because games.js marks lines with css: true. Scoped to .scr.lines. */
+
+.llstage { container-type: size; min-height: 0; flex: 1 1 0; margin: 8px 0 4px; }
+.llboard { --s: min(100cqw, 100cqh, 520px); position: relative; width: var(--s); height: var(--s); touch-action: none;
+  border-radius: 18px; overflow: hidden; border: 3px solid #20140c;
+  background: radial-gradient(130% 100% at 50% 20%, #5a3a22, #3a2618 70%); box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 0 0 3px #6a4428; }
+.llsvg { width: 100%; height: 100%; display: block; }
+.llgl { stroke: #2a1a0e; stroke-width: .04; fill: none; }
+.lltints path { opacity: .26; }
+.llrib { fill: none; stroke-width: .38; stroke-linecap: round; stroke-linejoin: round; }
+.llrib.lldone { stroke-width: .44; }
+.lldot circle { stroke: #20140c; stroke-width: .07; }
+.lldot { transform-box: fill-box; transform-origin: center; }
+.llboard.llwin .lldot { animation: tilepop .45s; }
+.llboard.llwin .lltints path { opacity: .42; transition: opacity .4s; }
+@media (prefers-reduced-motion: reduce) { .llboard.llwin .lldot { animation: none; } }

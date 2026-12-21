@@ -34,6 +34,23 @@ need('Drive-Thru Rage', drv.crema, drv.coffee, 3, 'the crema ring');
 need('Drive-Thru Rage', drv.skin, drv.counter, 7, 'the grabbing hand');
 need('Drive-Thru Rage', drv.sleeve, drv.counter, 3, 'the sleeve');
 
+const tt = (await import('../js/treat/game.js')).PAL;
+need('Triple Treat', tt.tile, tt.counter, 7, 'a treat tile on the counter');
+need('Triple Treat', tt.dim, tt.counter, 3, 'a covered treat');
+need('Triple Treat', tt.tile, tt.slot, 7, 'a treat in the tray');
+const wb = (await import('../js/word/game.js')).PAL;
+need('Word Brew', wb.ink, wb.paper, 7, 'the letters');
+for (const m of wb.marks) need('Word Brew', wb.ink, m, 7, `a letter under the ${m} marker`);
+const ll = (await import('../js/lines/game.js')).PAL;
+for (const c of ll.syrups) need('Latte Lines', c, ll.tray, 3.5, `a ${c} syrup ribbon`);
+const fp = (await import('../js/foam/game.js')).PAL;
+for (const c of fp.bubbles) need('Foam Pop', c, fp.cup, 3.5, `a ${c} bubble`);
+need('Foam Pop', fp.aim, fp.cup, 7, 'the aim dots');
+need('Foam Pop', fp.line, fp.cup, 3, 'the spill line');
+const mm = (await import('../js/memo/game.js')).PAL;
+need('Mug Memory', mm.face, mm.table, 7, 'a coaster face');
+need('Mug Memory', mm.ring, mm.back, 2.5, 'the gold ring on a coaster back');
+
 const pk = (await import('../js/peaks/game.js')).PAL;
 need('Rage Peaks', pk.face, pk.felt, 7, 'a card face on the felt');
 need('Rage Peaks', pk.ring, pk.felt, 7, 'the cream ring on a card back');

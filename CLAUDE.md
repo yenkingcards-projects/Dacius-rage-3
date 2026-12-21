@@ -32,12 +32,13 @@ like these more than her other phone games.
 - `node test/extras.mjs` dailies (every level game builds a daily level for two months of days; streak math; a daily keeps her own level safe), undo in 6 games, trophies and stats, the bigger Duck Shop (café, mugs, outfits)
 - `node test/polish.mjs` Rage helpers (every game has a champion), press feedback, iPhone haptics clean up, win card rays/confetti (none on a loss), premium keyframes never animate layout, sw.js lists every js file
 - `node test/structure.mjs` every game in js/games.js has its file, helper, tile, contract and offline copy; games don't import each other; game styles don't touch shared pieces; a broken game (file fails, bad save, open throws) leaves home and the other games working
+- `node test/five.mjs` Triple Treat, Word Brew, Latte Lines, Foam Pop, Mug Memory: every counter, grid, tray, cup and table checked (treat orders replayed, words readable and no rude filler, full-board line answers, foam autopilot clears every cup, exact memory pairs) + play-throughs with Rage and dailies
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
 
 ## Files
 - index.html, manifest.webmanifest, sw.js (saved copy first for instant opens, refreshed in the background; bump VERSION on every deploy and add new files to FILES). A new VERSION saves every file fresh and takes over; main.js reloads the page once when it does.
-- css/style.css: shared look (warm wood + cream) and most games; css/games/<id>.css: a game's own look, loaded at start for games with `css: true` (Rage Peaks so far). `.pstage` is the shared play area.
+- css/style.css: shared look (warm wood + cream) and most games; css/games/<id>.css: a game's own look, loaded at start for games with `css: true` (Rage Peaks and the five Dec 21 games). `.pstage` is the shared play area.
 - js/games.js: the game list. Order, shelf, helper, trophy words and how each game loads. Imports nothing.
 - js/main.js: home screen, game tiles, settings. Loads each game on its own (import()); one that fails to load is left off home, and every call into a game goes through run(), so a game that throws goes home with a toast instead of blanking the app
 - js/art.js: heroes (DR1 champion pixel style: 32x36 sprite, crisp outline, scaled 4x), ducks, icons, tiles, flames
@@ -64,6 +65,11 @@ like these more than her other phone games.
 - js/hold/: Hold Your Rage (canvas glider: hold to dive, let go to fly, land on downhills; time limit measured against holding all the time, never tighter than the autopilot)
 - js/sparkle/: Picture Rage Sparkle (gem-by-number: pick a numbered gem, tap or drag its squares; wrong taps are slips, wrong squares while dragging are skipped)
 - js/mug/: Mug Shot (pottery wheel: carve-only clay rows vs an order slip; match = overlap over union; carving too far ruins the piece)
+- js/treat/: Triple Treat (tile triples: café treats piled in layers, a treat is free when nothing higher overlaps it; 7-spot tray, three of a kind clear; levels built from a removal order and replayed by check(); Rage grabs the treats that finish a triple, even buried ones). Own css, classes tt*.
+- js/word/: Word Brew (word search: a themed menu of café words hidden in a letter grid; Decaf right and down, Full Rage any of 8 ways; filler is checked against a scrambled blocklist so no rude word appears; drag or tap first and last letter; Rage circles the longest word). Own css, classes wb*.
+- js/lines/: Latte Lines (connect pairs of syrup cups with ribbons that can't cross; levels cut from one random path through every square, kept in L.sol; drawing over a ribbon cuts it; full tray = bean; Rage lays a ribbon from the answer). Own css, classes ll*.
+- js/foam/: Foam Pop (canvas bubble shooter in a 360x540 cup: drag to aim, release to shoot, Swap button; 3+ pop, hanging foam drops; harder cups creep down after a few shots that pop nothing; the rAF loop runs only while something moves; Rage blasts the lowest rows). Own css, classes fp*.
+- js/memo/: Mug Memory (memory pairs on flip-over coasters showing the DR1 champions and café things; Rage peeks at every coaster and matches a pair). Own css, classes mm*.
 - js/shot/engine.js, js/shot/game.js: Espresso Yourself (coffee 2048): endless, no levels or difficulty; score, best score, biggest coffee ever; tiers keep going past the Golden Rage Mug
 
 Home screen: games sit on shelves (Brain Brews, Sort and Merge, Quick Rage). Only ready games show; an empty shelf hides.
@@ -113,7 +119,7 @@ New cafe games plug into main.js CAFE (open, has, info) and use cafe.js levelHea
 When Dacius storms in, a meter pops up: tap fast to fill it before time runs out (RAGE.ms, RAGE.need taps; Ben asked for fewer taps, so it is 5). No taps still gives the normal Rage. FULL RAGE adds a bonus on top: Rage Doku and Picture Rage refund the charge (Rage Doku also stomps every wrong number, or shows only the right guess); Pour 2 to-go cups; 2048 also sweeps the next tier; Golden Grind 2 cups up; Sugar Cube 2 patches; Screw Loose 3 spots; Quackdown 2 colours; Brick Rage 10 s fire + 2 extra beans; Pin Panic gives Rage back; Drive-Thru tosses 2 mugs; Rage Peaks 2 wild cards; Hold Your Rage bigger boost + 12 s; Mug Shot trims twice; Sparkle 2 colours; Brain Rage refunds the charge.
 
 ## Rage helpers (Ben asked, Dec 20 2026)
-The Dacius Rage 1 champions take turns storming in for Rage (cafe.js HELPERS, helperOf, helperName): Dacius (Rage Doku, Sugar Cube Smash, Mug Shot), Queen L (Picture Rage, Rage Peaks), BBear (Sparkle, Hold Your Rage), Twobeard (Brain Rage, Golden Grind, Pin Panic), Wheresscuba (Pour Decisions, Quackdown), Barnold (Espresso Yourself, Brick Rage), Thrillhouse (Screw Loose, Drive-Thru). walkIn finds the game from the screen class (scr pour ...), stores el.who, adds speed lines (.run), a landing squash (.land), a name tag (.tag, .named) and a FULL glow (.full); stormIn adds a shock ring. The Brain Rage fake-out timer is always Dacius. Win cards and the Duck Shop still show Dacius; buyRage shows the game's helper. Text that names the helper uses helperName(game), never a hard-coded name. Pronoun-free lines for helpers.
+The Dacius Rage 1 champions take turns storming in for Rage (cafe.js HELPERS, helperOf, helperName): Dacius (Rage Doku, Sugar Cube Smash, Mug Shot), Queen L (Picture Rage, Rage Peaks), BBear (Sparkle, Hold Your Rage), Twobeard (Brain Rage, Golden Grind, Pin Panic), Wheresscuba (Pour Decisions, Quackdown), Barnold (Espresso Yourself, Brick Rage), Thrillhouse (Screw Loose, Drive-Thru, Foam Pop). Dec 21 games: Barnold (Triple Treat), Queen L (Word Brew), Wheresscuba (Latte Lines), BBear (Mug Memory). walkIn finds the game from the screen class (scr pour ...), stores el.who, adds speed lines (.run), a landing squash (.land), a name tag (.tag, .named) and a FULL glow (.full); stormIn adds a shock ring. The Brain Rage fake-out timer is always Dacius. Win cards and the Duck Shop still show Dacius; buyRage shows the game's helper. Text that names the helper uses helperName(game), never a hard-coded name. Pronoun-free lines for helpers.
 
 ## Look and motion
 Every playable piece must stand out on a phone in daylight: light pieces on dark, dark on light, or a cream ring (--ring) around them. test/contrast.mjs checks it; add new palettes as an exported PAL and a check there.
@@ -134,7 +140,7 @@ Undo button in Golden Grind, Screw Loose, Drive-Thru, Sugar Cube Smash, Rage Pea
 Trophy button on home opens one sheet with two tabs. 65 trophies (stats.js TROPHIES): 17 general (wins, streaks, dailies, ducks, shop, days played) + 3 per game. Bronze/silver/gold cups drawn in art.js trophyPic. "Almost there" lists the 3 closest. Stats tab: levels won, day streak, trophies, days played, best streak, dailies, ducks earned, favorite game, per-game rows.
 
 ## Next games
-Every game on Ben's list is built (Dec 18, 2026).
+Every game on Ben's list is built (Dec 18, 2026). Five more added Dec 21, 2026 (Triple Treat, Word Brew, Latte Lines, Foam Pop, Mug Memory), each with Rage, daily, trophies, stats; test/five.mjs.
 
 ## Spending ducks
 - Rage again: when a level's Rage is used up (or Rage Doku / Picture Rage / Brain Rage are out of charges), tapping Rage offers one more for RAGE_COST (2) ducks (cafe.js buyRage). It never brings back the no-Rage bean.

@@ -386,6 +386,47 @@ export const TILES = {
     rrect(g, 46, 62, 28, 14, 3, '#7ad0ff', INK, 1.5);
     g.save(); g.translate(46, 40); drawKing(g, 28); g.restore();
   },
+  treat: g => {
+    // three stacked treat tiles and a tray
+    const tt = (x, y, f) => { rrect(g, x, y + 3, 26, 26, 6, '#b89a6e'); rrect(g, x, y, 26, 26, 6, '#fff8ec'); f(x + 13, y + 13); };
+    const donut = (x, y) => { circ(g, x, y, 9, '#d08a4a'); ell(g, x, y - 1, 8, 6, '#ff7ab0', null); circ(g, x, y, 3, '#fff1d6'); };
+    const muffin = (x, y) => { rrect(g, x - 7, y - 1, 14, 9, 2, '#e88a3a'); ell(g, x, y - 2, 10, 6, '#7a3c1c'); };
+    const cookie = (x, y) => { circ(g, x, y, 9, '#e8b46a'); for (const [a, b] of [[-3, -3], [3, -1], [-1, 4]]) circ(g, x + a, y + b, 1.6, '#4a2410', null); };
+    tt(18, 30, donut); tt(46, 30, muffin); tt(74, 30, cookie); tt(32, 14, donut); tt(60, 14, cookie);
+    rrect(g, 14, 62, 92, 18, 6, '#6a4428'); for (let k = 0; k < 4; k++) rrect(g, 19 + k * 22, 65, 18, 12, 3, '#2a1a0e', null);
+    g.save(); g.translate(28, 71); g.scale(.6, .6); donut(0, 0); g.restore(); g.save(); g.translate(50, 71); g.scale(.6, .6); donut(0, 0); g.restore();
+  },
+  word: g => {
+    rrect(g, 22, 6, 76, 72, 8, '#fff8ec');
+    g.font = '900 13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const rows = ['MOCHA', 'ABREW', 'LATTE', 'TFOAM', 'ESHOT'];
+    line(g, [[33, 42], [87, 42]], 'rgba(255,207,90,.85)', 11);
+    line(g, [[33, 18], [33, 66]], 'rgba(138,224,112,.8)', 11);
+    rows.forEach((w, r) => [...w].forEach((ch, c) => { g.fillStyle = INK; g.fillText(ch, 33 + c * 13.5, 18 + r * 12); }));
+  },
+  lines: g => {
+    rrect(g, 24, 6, 72, 72, 8, '#3a2618');
+    const cell = 14.4, P = (c, r) => [24 + c * cell + cell / 2, 6 + r * cell + cell / 2];
+    const rib = (pts, col) => { line(g, pts.map(([c, r]) => P(c, r)), col, 7); };
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    rib([[0, 0], [0, 3], [2, 3]], '#ff6a4a'); rib([[1, 0], [4, 0], [4, 2]], '#ffd23a'); rib([[1, 1], [3, 1], [3, 2]], '#4ab0ff'); rib([[0, 4], [4, 4], [4, 3]], '#5ad06a');
+    for (const [c, r, col] of [[0, 0, '#ff6a4a'], [2, 3, '#ff6a4a'], [1, 0, '#ffd23a'], [4, 2, '#ffd23a'], [1, 1, '#4ab0ff'], [3, 2, '#4ab0ff'], [0, 4, '#5ad06a'], [4, 3, '#5ad06a']]) { const [x, y] = P(c, r); circ(g, x, y, 5.6, col); }
+  },
+  foam: g => {
+    rrect(g, 26, 4, 68, 76, 10, '#2a1a0e');
+    const C = ['#ff5a4a', '#ffd23a', '#5ad06a', '#4ab0ff', '#ff8ad0'];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) { circ(g, 33 + c * 11 + (r % 2 ? 5.5 : 0), 12 + r * 9.5, 5.2, C[(r * 3 + c * 2) % 5], INK, 1.5); }
+    g.setLineDash([3, 4]); line(g, [[60, 66], [76, 38]], 'rgba(255,241,214,.8)', 2); g.setLineDash([]);
+    g.beginPath(); g.moveTo(50, 66); g.lineTo(70, 66); g.lineTo(66, 78); g.lineTo(54, 78); g.closePath(); g.fillStyle = '#fff8ec'; g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+    circ(g, 60, 62, 5.2, '#4ab0ff', INK, 1.5);
+  },
+  memo: g => {
+    const back = (x, y) => { circ(g, x, y, 15, '#b8241a', INK, 2.5); circ(g, x, y, 11, null, '#f2c03a', 2); };
+    const face = (x, y) => { circ(g, x, y, 15, '#fff8ec', INK, 2.5); };
+    back(28, 24); face(60, 24); back(92, 24); face(28, 60); back(60, 60); back(92, 60);
+    g.save(); g.translate(48, 10); drawDuck(g, 24, true); g.restore();
+    g.save(); g.translate(16, 47); drawDuck(g, 24, true); g.restore();
+  },
   brain: g => {
     g.font = '900 46px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 5; g.strokeStyle = INK; g.strokeText('π', 44, 44); g.fillStyle = '#f2c03a'; g.fillText('π', 44, 44);

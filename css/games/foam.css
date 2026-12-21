@@ -1,0 +1,10 @@
+/* Foam Pop: a canvas cup of syrup bubbles and a frother at the bottom.
+   Loaded by main.js because games.js marks foam with css: true. Scoped to .scr.foam. */
+
+.fpstage { container-type: size; min-height: 0; flex: 1 1 0; margin: 8px 0 4px; }
+.fpcup { width: min(100cqw, calc(100cqh * 360 / 540)); aspect-ratio: 360 / 540; height: auto; touch-action: none;
+  border-radius: 22px; border: 3px solid #20140c; box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 0 0 3px #6a4428; }
+.fpcup.fpcreep { animation: hop .4s; }
+.fpnext { width: 26px; height: 26px; border-radius: 50%; background: var(--c, #fff8ec); border: 2.5px solid #20140c;
+  box-shadow: inset -3px -4px 0 rgba(0,0,0,.18), inset 3px 3px 0 rgba(255,255,255,.45); }
+@media (prefers-reduced-motion: reduce) { .fpcup.fpcreep { animation: none; } }

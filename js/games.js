@@ -21,11 +21,15 @@ export const GAMES = [
   { id: 'sudoku', name: 'Rage Doku', shelf: 0, helper: 'dacius', word: 'puzzles', daily: 'own', third: 'master', load: () => import('./sudoku/game.js') },
   { id: 'picture', name: 'Picture Rage', shelf: 0, helper: 'queenl', word: 'puzzles', daily: 'own', third: 'master', load: () => import('./picture/game.js') },
   { id: 'sparkle', name: 'Picture Rage Sparkle', shelf: 0, helper: 'bbear', word: 'puzzles', load: () => import('./sparkle/game.js') },
+  { id: 'word', name: 'Word Brew', shelf: 0, helper: 'queenl', word: 'puzzles', css: true, load: () => import('./word/game.js') },
+  { id: 'lines', name: 'Latte Lines', shelf: 0, helper: 'wheresscuba', word: 'puzzles', css: true, load: () => import('./lines/game.js') },
+  { id: 'memo', name: 'Mug Memory', shelf: 0, helper: 'bbear', css: true, load: () => import('./memo/game.js') },
   { id: 'brain', name: 'Brain Rage', shelf: 0, helper: 'twobeard', word: 'rounds', daily: 'own', load: () => import('./brain/game.js') },
   { id: 'pour', name: 'Pour Decisions', shelf: 1, helper: 'wheresscuba', load: () => import('./pour/game.js') },
   { id: 'shot', name: 'Espresso Yourself', shelf: 1, helper: 'barnold', daily: 'own', third: 'score', load: () => import('./shot/game.js') },
   { id: 'grind', name: 'Golden Grind', shelf: 1, helper: 'twobeard', load: () => import('./grind/game.js') },
   { id: 'screw', name: 'Screw Loose', shelf: 1, helper: 'thrillhouse', load: () => import('./screw/game.js') },
+  { id: 'treat', name: 'Triple Treat', shelf: 1, helper: 'barnold', css: true, load: () => import('./treat/game.js') },
   { id: 'cube', name: 'Sugar Cube Smash', shelf: 2, helper: 'dacius', load: () => import('./cube/game.js') },
   { id: 'quack', name: 'Quackdown', shelf: 2, helper: 'wheresscuba', load: () => import('./quack/game.js') },
   { id: 'brick', name: 'Brick Rage', shelf: 2, helper: 'barnold', load: () => import('./brick/game.js') },
@@ -34,6 +38,7 @@ export const GAMES = [
   { id: 'peaks', name: 'Rage Peaks', shelf: 2, helper: 'queenl', css: true, load: () => import('./peaks/game.js') },
   { id: 'hold', name: 'Hold Your Rage', shelf: 2, helper: 'bbear', load: () => import('./hold/game.js') },
   { id: 'mug', name: 'Mug Shot', shelf: 2, helper: 'dacius', load: () => import('./mug/game.js') },
+  { id: 'foam', name: 'Foam Pop', shelf: 2, helper: 'thrillhouse', css: true, load: () => import('./foam/game.js') },
 ];
 for (const g of GAMES) { g.word = g.word || 'levels'; g.daily = g.daily || 'level'; g.third = g.third || 'perfect'; }
 

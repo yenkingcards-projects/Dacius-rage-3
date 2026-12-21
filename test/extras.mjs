@@ -7,7 +7,7 @@ import { MUGS, DECOR, FITS } from '../js/art.js';
 
 // ---- daily levels: every level game makes a good level for each day, the same all day ----
 {
-  const ENG = ['brick', 'cube', 'drive', 'grind', 'hold', 'mug', 'peaks', 'pour', 'quack', 'screw', 'sparkle'];
+  const ENG = ['brick', 'cube', 'drive', 'foam', 'grind', 'hold', 'lines', 'memo', 'mug', 'peaks', 'pour', 'quack', 'screw', 'sparkle', 'treat', 'word'];
   const now = dayNum();
   let bad = [], same = true, differ = 0, n = 0;
   for (const g of ENG) {
@@ -25,7 +25,7 @@ import { MUGS, DECOR, FITS } from '../js/art.js';
   ok(!bad.length, `every level game builds a daily level for two months of days${bad.length ? ': ' + bad.slice(0, 3).join(', ') : ''}`);
   ok(same && differ / n > 0.9, `a daily level is the same all day and changes the next day (${differ}/${n})`);
   ok(isDailyLv(dailyLv()) && !isDailyLv(40) && lvDay(dailyLv()) === today() && dailyLv() >= DAILY.base, 'daily level numbers stay clear of normal levels and map back to the day');
-  ok(DAILY_GAMES.length === 16 && streakBonus(1) === 0 && streakBonus(3) === 1 && streakBonus(7) === 2, 'every game has a daily, and the streak bonus grows at 3 and 7 days');
+  ok(DAILY_GAMES.length === 21 && streakBonus(1) === 0 && streakBonus(3) === 1 && streakBonus(7) === 2, 'every game has a daily, and the streak bonus grows at 3 and 7 days');
 }
 // ---- mug colours are light, so every drink still shows ----
 {
@@ -72,9 +72,9 @@ const press = s => { const b = $(s); if (b) b.click(); return !!b; };
   ok($('.scr') && !$('.grind'), 'Next daily opens another game');
   ok(S.trophies.first && S.trophies.daily1, 'the first win and the first daily earn trophies');
   dr3.home();
-  ok(/1 of 16 done/.test($('.cont.dcard, .dstrip').textContent), 'home shows how many dailies are done');
+  ok(/1 of 21 done/.test($('.cont.dcard, .dstrip').textContent), 'home shows how many dailies are done');
   $('[data-go="dailies"]').click();
-  ok($$('#sheet .dg').length === 16 && $$('#sheet .dg.done').length === 1 && $('#sheet [data-d="grind"].done'), 'the dailies list shows every game with a check on the done one');
+  ok($$('#sheet .dg').length === 21 && $$('#sheet .dg.done').length === 1 && $('#sheet [data-d="grind"].done'), 'the dailies list shows every game with a check on the done one');
   $('#shade').click(); await wait(20);
 }
 

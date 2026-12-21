@@ -1,0 +1,22 @@
+/* Mug Memory: café coasters on a dark table that flip over to show champions and café things.
+   Loaded by main.js because games.js marks memo with css: true. Scoped to .scr.memo. */
+
+.mmstage { container-type: size; min-height: 0; flex: 1 1 0; margin: 8px 0 4px; }
+.mmtable { --s: min(calc((100cqw - 8px) / var(--c)), calc((100cqh - 8px) / var(--r)), 110px);
+  display: grid; grid-template-columns: repeat(var(--c), var(--s)); grid-template-rows: repeat(var(--r), var(--s)); gap: 0; padding: 4px; }
+.mmcard { position: relative; width: var(--s); height: var(--s); padding: calc(var(--s) * .05); perspective: 600px; }
+.mmin { position: absolute; inset: calc(var(--s) * .05); display: block; transform-style: preserve-3d;
+  transition: transform .38s var(--spring); }
+.mmcard.up .mmin { transform: rotateY(180deg); }
+.mmback, .mmface { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; backface-visibility: hidden;
+  border: 3px solid #20140c; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+.mmback { background: #b8241a repeating-radial-gradient(circle, rgba(255,255,255,.12) 0 3px, transparent 3px 7px);
+  box-shadow: 0 3px 0 rgba(0,0,0,.4), inset 0 0 0 3px #f2c03a, inset 0 0 0 5px #7a140c; }
+.mmback img { width: 42%; height: auto; }
+.mmface { transform: rotateY(180deg); background: radial-gradient(circle at 45% 35%, #fffdf6, #fff8ec 55%, #ecd8b4); }
+.mmface .mmhero { width: 62%; height: auto; image-rendering: pixelated; }
+.mmface .mmthing { width: 64%; height: auto; }
+.mmcard.mmgot .mmface { box-shadow: 0 3px 0 rgba(0,0,0,.4), inset 0 0 0 3px #8ae070; }
+.mmcard:not(.up):is(:active, .prs) { scale: .93; transition: scale .07s; }
+.mmcard.mmyes { animation: pop .42s; }
+@media (prefers-reduced-motion: reduce) { .mmin { transition: none; } .mmcard.mmyes { animation: none; } }
