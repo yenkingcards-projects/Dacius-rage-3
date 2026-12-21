@@ -6,12 +6,19 @@ import * as WE from '../js/word/engine.js';
 import * as LE from '../js/lines/engine.js';
 import * as FE from '../js/foam/engine.js';
 import * as ME from '../js/memo/engine.js';
+import { treatPic, TREAT_NAMES } from '../js/treat/pics.js';
+import { createRequire } from 'module';
 
 const D = ['decaf', 'drip', 'double', 'rage'];
 const LVS = [...Array(40).keys()].map(k => k + 1).concat([1000, 1350, 1700]); // normal levels and dailies
 
 // ---- Triple Treat ----
 {
+  // A picture with a mistake (like a doubled attribute) shows as a broken image in the browser.
+  const { JSDOM } = createRequire(import.meta.url)('jsdom');
+  const P = new new JSDOM('').window.DOMParser();
+  const bad = Object.keys(TREAT_NAMES).filter(k => P.parseFromString(decodeURIComponent(treatPic(k).split(',')[1]), 'image/svg+xml').querySelector('parsererror'));
+  ok(!bad.length, `every Triple Treat picture is valid SVG${bad.length ? ' (bad: ' + bad.join(', ') + ')' : ''}`);
   let good = true, n = 0, deep = 0;
   for (const d of D) for (const lv of LVS) { const L = TE.makeLevel(d, lv); n++; if (!TE.check(L) || L.tiles.length % 3 || L.tiles.length < 21) good = false; deep = Math.max(deep, ...L.tiles.map(t => t.z)); }
   ok(good, `all ${n} Triple Treat counters clear in their build order without the tray filling`);
