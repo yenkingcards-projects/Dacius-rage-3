@@ -1,0 +1,10 @@
+/* Grinder Gulp: a canvas café floor with the grinder hole on it.
+   Loaded by main.js because games.js marks gulp with css: true. Scoped to .scr.gulp. */
+
+.gystage { container-type: size; min-height: 0; flex: 1 1 0; margin: 8px 0 4px; }
+.gyfloor { width: min(100cqw, calc(100cqh * 360 / 540)); aspect-ratio: 360 / 540; height: auto; touch-action: none;
+  border-radius: 22px; border: 3px solid #20140c; box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 0 0 3px #8a5a34; }
+.gyclock b { transition: color .3s; }
+.gyclock.low b { color: #ff8a6a; animation: pop .5s infinite; }
+.gyclock.gyboost b { color: #ffd23a; }
+@media (prefers-reduced-motion: reduce) { .gyclock.low b { animation: none; } }

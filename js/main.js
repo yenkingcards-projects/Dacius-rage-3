@@ -165,7 +165,7 @@ setHat(hats().on);
 
 // Press feedback: the button under the finger dips right away (CSS .prs), instead of waiting
 // for iPhone's late :active. A scroll or lift lets it spring back.
-const PRESS = '.ib, .tb, .k, .tile, .cont, .big, .lv, .ch, .dstrip, .dg, .cafe, .thumb, .ducks, .sb, .stock, .gem, .hat, .cpiece, .seg button, .guess button, .peaksb .pk, .tttile, .mmcard';
+const PRESS = '.ib, .tb, .k, .tile, .cont, .big, .lv, .ch, .dstrip, .dg, .cafe, .thumb, .ducks, .sb, .stock, .gem, .hat, .cpiece, .seg button, .guess button, .peaksb .pk, .tttile, .mmcard, .mbm, .ssline, .ssslot, .sgpiece';
 let pressed = null;
 const unpress = () => { if (pressed) { pressed.classList.remove('prs'); pressed = null; } };
 document.addEventListener('pointerdown', e => {

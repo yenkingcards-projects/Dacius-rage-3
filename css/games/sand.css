@@ -1,0 +1,19 @@
+/* Sugar Sand: a canvas jar of coloured sugar grains and a tray of three blocks.
+   Loaded by main.js because games.js marks sand with css: true. Scoped to .scr.sand. */
+
+.sgstage { container-type: size; min-height: 0; flex: 1 1 0; margin: 8px 0 4px; }
+.sgjar { width: min(100cqw, calc(100cqh * 360 / 540)); aspect-ratio: 360 / 540; height: auto; touch-action: none;
+  border-radius: 14px 14px 30px 30px; border: 3px solid #20140c; box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 0 0 3px #6a4428; }
+.sgtray { width: min(96vw, 460px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; border-radius: 16px; touch-action: none;
+  background: linear-gradient(#6a4428, #4a2e1a); border: 3px solid #20140c; box-shadow: inset 0 -4px 0 rgba(0,0,0,.3); }
+.sgpiece { --s: 14px; height: calc(var(--s) * 4 + 12px); padding: 0; margin: 0; border: 0; position: relative; border-radius: 12px; background: #2a1a0e;
+  box-shadow: inset 0 3px 4px rgba(0,0,0,.5); touch-action: none; transition: scale .25s var(--spring), box-shadow .2s; }
+.sgpiece i { position: absolute; width: var(--s); height: var(--s); pointer-events: none;
+  left: calc(50% + (var(--x) - var(--bw) / 2) * var(--s)); top: calc(50% + (var(--y) - var(--bh) / 2) * var(--s));
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.45) 0 18%, transparent 20%), var(--c); border: 2px solid #20140c; border-radius: 3px; }
+.sgpiece.sgwild i { background: linear-gradient(135deg, #ff5a4a, #ffd23a, #5ad06a, #4ab0ff, #b48aff); }
+.sgpiece.sgsel { box-shadow: inset 0 3px 4px rgba(0,0,0,.5), 0 0 0 3px #ffd23a; }
+.sgpiece.sgheld { scale: 1.08; box-shadow: inset 0 3px 4px rgba(0,0,0,.5), 0 0 0 3px #fff1d6; }
+.sgpiece:is(:active, .prs) { scale: .95; transition-duration: .07s; }
+.sgpiece.sgnew i { animation: springin .4s; }
+@media (prefers-reduced-motion: reduce) { .sgpiece.sgnew i { animation: none; } }

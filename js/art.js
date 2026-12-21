@@ -420,6 +420,51 @@ export const TILES = {
     g.beginPath(); g.moveTo(50, 66); g.lineTo(70, 66); g.lineTo(66, 78); g.lineTo(54, 78); g.closePath(); g.fillStyle = '#fff8ec'; g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
     circ(g, 60, 62, 5.2, '#4ab0ff', INK, 1.5);
   },
+  blast: g => {
+    // a tray of macarons with a steam rocket
+    rrect(g, 18, 6, 84, 72, 10, '#3a2618');
+    const C = ['#ff5a4a', '#ffd23a', '#5ad06a', '#4ab0ff', '#ff8ad0'];
+    const mac = (x, y, c) => { ell(g, x, y + 3, 8, 5, c, INK, 1.5); rrect(g, x - 8, y - 1, 16, 3, 1.5, '#fff1d6', null); ell(g, x, y - 3, 8, 5, c, INK, 1.5); ell(g, x - 3, y - 4.5, 2.5, 1.2, 'rgba(255,255,255,.6)', null); };
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) if (!(r === 1 && c === 2)) mac(30 + c * 15, 18 + r * 16, C[(r * 2 + c * 3) % 5]);
+    rrect(g, 52, 28, 16, 11, 4, '#fff1d6', INK, 1.5); line(g, [[56, 33], [64, 33]], '#ff5a4a', 3);
+    ell(g, 72, 33, 4, 2.5, 'rgba(255,248,236,.8)', null); ell(g, 78, 32, 3, 2, 'rgba(255,248,236,.55)', null);
+  },
+  gulp: g => {
+    // the café floor with the grinder hole swallowing a cup
+    rrect(g, 10, 6, 100, 72, 10, '#6a4428');
+    for (let y = 18; y < 78; y += 12) line(g, [[11, y], [109, y]], '#5a3820', 1.5);
+    circ(g, 60, 46, 22, '#c8ccd4', INK, 2.5); circ(g, 60, 46, 19, '#120a04', null);
+    for (let a = 0; a < 3; a++) line(g, [[60, 46], [60 + Math.cos(a * 2.1) * 13, 46 + Math.sin(a * 2.1) * 13]], 'rgba(200,204,212,.45)', 3);
+    circ(g, 66, 40, 7, '#fff1d6', INK, 1.5); circ(g, 66, 40, 4.5, '#6a3a1a', null);
+    for (const [x, y] of [[24, 22], [96, 26], [30, 66], [92, 62], [20, 44]]) ell(g, x, y, 3, 4.2, '#3a2010', INK, 1);
+    ell(g, 96, 46, 9, 9, '#ff8ad0', INK, 1.5); circ(g, 96, 46, 3, '#6a4428', INK, 1);
+  },
+  sprinkle: g => {
+    // a sprinkle heart in a frame, a belt round it, a syrup bottle riding it
+    rrect(g, 22, 4, 76, 76, 6, '#4a3020');
+    rrect(g, 30, 12, 60, 60, 3, '#2a1a0e', null);
+    const heart = ['.XX.XX.', 'XPPXPPX', 'XPPPPPX', '.XPPPX.', '..XPX..', '...X...'];
+    heart.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== '.') rrect(g, 35 + c * 7.2, 20 + r * 7.2, 6, 6, 2, ch === 'X' ? '#ff5a4a' : '#ff8ad0', null); }));
+    rrect(g, 44, 63, 14, 15, 4, '#4ab0ff', INK, 1.5); rrect(g, 48, 58, 6, 6, 1, '#4ab0ff', INK, 1.5);
+    line(g, [[51, 62], [62, 50]], '#4ab0ff', 3);
+  },
+  push: g => {
+    // a counter with coloured doors and pastry boxes
+    rrect(g, 18, 8, 84, 68, 6, '#3a2618');
+    rrect(g, 40, 4, 24, 6, 2, '#ff5a4a', INK, 1.5); rrect(g, 98, 30, 6, 22, 2, '#4ab0ff', INK, 1.5); rrect(g, 24, 74, 22, 6, 2, '#5ad06a', INK, 1.5);
+    const bx = (x, y, w, h, c) => { rrect(g, x, y, w, h, 4, c, INK, 2); line(g, [[x + w / 2, y + 1], [x + w / 2, y + h - 1]], 'rgba(255,248,236,.85)', 2.5); line(g, [[x + 1, y + h / 2], [x + w - 1, y + h / 2]], 'rgba(255,248,236,.85)', 2.5); };
+    bx(24, 14, 30, 16, '#ff5a4a'); bx(58, 14, 16, 30, '#ffd23a'); bx(78, 30, 16, 16, '#4ab0ff'); bx(24, 34, 16, 34, '#5ad06a'); bx(44, 50, 30, 16, '#ffd23a');
+    rrect(g, 60, 52, 10, 12, 2, '#fff1d6', INK, 1);
+  },
+  sand: g => {
+    // a jar of coloured sugar with a block falling in
+    rrect(g, 30, 4, 60, 76, 10, '#2a1a0e');
+    const C = ['#ff5a4a', '#ffd23a', '#5ad06a', '#4ab0ff'];
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 13; x++) { const top = 44 + Math.abs(6 - x) * .8; const py = 44 + y * 4.4; if (py < top) continue; g.fillStyle = C[((y >> 1) + (x > 6 ? 1 : 0)) % 4]; g.fillRect(32 + x * 4.4, py, 4.4, 4.4); }
+    g.setLineDash([3, 3]); line(g, [[32, 26], [88, 26]], '#ff6a4a', 1.5); g.setLineDash([]);
+    for (const [x, y] of [[0, 0], [1, 0], [1, 1]]) rrect(g, 52 + x * 8, 8 + y * 8, 8, 8, 1.5, '#ff8ad0', INK, 1.2);
+    for (let k = 0; k < 6; k++) { g.fillStyle = '#ff8ad0'; g.fillRect(56 + (k % 3) * 3, 30 + k * 2.4, 2, 2); }
+  },
   memo: g => {
     const back = (x, y) => { circ(g, x, y, 15, '#b8241a', INK, 2.5); circ(g, x, y, 11, null, '#f2c03a', 2); };
     const face = (x, y) => { circ(g, x, y, 15, '#fff8ec', INK, 2.5); };

@@ -1,0 +1,39 @@
+/* Pastry Push: a counter of pastry boxes with coloured doors in its edge.
+   Loaded by main.js because games.js marks push with css: true. Scoped to .scr.push. */
+
+.ppstage { container-type: size; min-height: 0; flex: 1 1 0; margin: 10px 0 4px; }
+.ppboard { --t: min(calc((100cqw - 24px) / var(--w)), calc((100cqh - 24px) / var(--h)), 62px);
+  position: relative; width: calc(var(--t) * var(--w)); height: calc(var(--t) * var(--h)); touch-action: none;
+  border-radius: 10px; background: repeating-conic-gradient(#4a3020 0 25%, #3a2618 0 50%) 0 0 / calc(var(--t) * 2) calc(var(--t) * 2);
+  box-shadow: 0 0 0 4px #20140c, 0 0 0 9px #6a4428, 0 0 0 11px #20140c, 0 6px 0 11px rgba(0,0,0,.4); }
+.pppost { position: absolute; left: calc(var(--x) * var(--t)); top: calc(var(--y) * var(--t)); width: var(--t); height: var(--t);
+  border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4a3020, #1a0e06 70%); box-shadow: inset 0 0 0 3px #20140c; scale: .8; }
+/* doors sit in the counter's rim */
+.ppdoor { position: absolute; background: var(--c); border: 2px solid #20140c; border-radius: 5px; box-shadow: 0 0 10px var(--c); }
+.ppdoor.pptop, .ppdoor.ppbottom { left: calc(var(--at) * var(--t) + 3px); width: calc(var(--len) * var(--t) - 6px); height: 9px; }
+.ppdoor.ppleft, .ppdoor.ppright { top: calc(var(--at) * var(--t) + 3px); height: calc(var(--len) * var(--t) - 6px); width: 9px; }
+.ppdoor.pptop { top: -11px; } .ppdoor.ppbottom { bottom: -11px; } .ppdoor.ppleft { left: -11px; } .ppdoor.ppright { right: -11px; }
+/* a pastry box: a coloured box tied with a cream ribbon */
+.ppbox { position: absolute; left: 0; top: 0; width: calc(var(--w) * var(--t)); height: calc(var(--h) * var(--t)); padding: 3px; margin: 0; border: 0; background: none;
+  transform: translate(calc(var(--x) * var(--t)), calc(var(--y) * var(--t))); transition: transform .12s ease-out, scale .25s var(--spring), opacity .3s; z-index: 2; touch-action: none; }
+.ppbox::before { content: ''; position: absolute; inset: 3px; border-radius: 9px; background: radial-gradient(circle at 25% 20%, rgba(255,255,255,.4) 0 10%, transparent 11%), var(--c);
+  border: 2.5px solid #20140c; box-shadow: inset 0 -5px 0 rgba(0,0,0,.2), 0 4px 0 rgba(0,0,0,.4); }
+.ppribbon { position: absolute; inset: 3px; pointer-events: none; border-radius: 9px;
+  background: linear-gradient(90deg, transparent calc(50% - 3px), rgba(255,248,236,.9) calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)),
+    linear-gradient(transparent calc(50% - 3px), rgba(255,248,236,.9) calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)); }
+.ppbox.ppheld { scale: 1.06; z-index: 3; }
+.ppbox.ppheld::before { box-shadow: inset 0 -5px 0 rgba(0,0,0,.2), 0 8px 10px rgba(0,0,0,.45); }
+.ppbox.ppno { animation: tshake .3s; }
+.pptape { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(80%, 42px); height: 18px; display: grid; place-items: center; pointer-events: none;
+  background: repeating-linear-gradient(45deg, #fff1d6 0 5px, #e8d0a0 5px 10px); border: 2px solid #20140c; border-radius: 3px; rotate: -12deg; transition: opacity .3s, scale .3s var(--spring); }
+.pptape u { text-decoration: none; font-weight: 900; font-size: 13px; color: #20140c; }
+.pptape.off { opacity: 0; scale: 1.6; }
+/* leaving through a door, or carried off by the helper */
+.ppbox.ppgo { transition: transform .4s cubic-bezier(.55, 0, .75, .45), opacity .4s; opacity: 0; pointer-events: none; }
+.ppbox.pptopgo { transform: translate(calc(var(--x) * var(--t)), calc((var(--y) - var(--h) - 1) * var(--t))); }
+.ppbox.ppbottomgo { transform: translate(calc(var(--x) * var(--t)), calc((var(--y) + var(--h) + 1) * var(--t))); }
+.ppbox.ppleftgo { transform: translate(calc((var(--x) - var(--w) - 1) * var(--t)), calc(var(--y) * var(--t))); }
+.ppbox.pprightgo { transform: translate(calc((var(--x) + var(--w) + 1) * var(--t)), calc(var(--y) * var(--t))); }
+.ppbox.ppcarry { animation: ppcarry .42s forwards; pointer-events: none; }
+@keyframes ppcarry { 30% { scale: 1.2; rotate: -8deg; } 100% { scale: .2; rotate: 30deg; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ppbox, .ppbox.ppgo { transition: opacity .2s; } .ppbox.ppcarry { animation: fade .2s reverse forwards; } }
