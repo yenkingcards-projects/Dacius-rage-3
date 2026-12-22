@@ -7,7 +7,7 @@ import { sfx, buzz, tone } from '../audio.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
-const LINES = { decaf: '12 coasters, 6 pairs', drip: '16 coasters, 8 pairs', double: '20 coasters, 10 pairs', rage: '24 coasters, 12 pairs' };
+const LINES = { decaf: 'Starts with 6 pairs, then 8', drip: '8 pairs, then coasters swap', double: '10 pairs, coasters swap sooner', rage: '12 pairs, coasters keep swapping' };
 const WINS = ['Every pair found!', 'Memory of an elephant!', 'Coasters cleared!', 'Sharp as espresso!'];
 const SAYS = ['GRR! I remember everything!', 'RAAAGE! Peek time!', 'Hmph! They were right there.'];
 const STREAK = ['Two in a row!', 'On fire!', 'Streak!', 'Can\'t miss!'];
@@ -51,7 +51,7 @@ function build() {
     <div class="pstage mmstage"><div class="mmtable" style="--c:${cols};--r:${rows}">
       ${cards.map((f, i) => `<button class="mmcard" data-i="${i}" aria-label="Coaster"><i class="mmin"><i class="mmback">${img(flamePic(34), 34, 34)}</i><i class="mmface">${facePic(f)}</i></i></button>`).join('')}
     </div>${actorHtml}</div>
-    <p class="tip">Flip two coasters. Find the matching pairs.</p>
+    <p class="tip">${cur.L.swap ? `Find the pairs. Every ${cur.L.swap} misses, two coasters swap places.` : 'Flip two coasters. Find the matching pairs.'}</p>
     <div class="tools t2">
       <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
       <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips"><b></b></i></button>
@@ -84,7 +84,28 @@ function paint(peek = false) {
   el.pip.classList.toggle('on', !cur.used);
 }
 // Two wrong coasters wait face up for a moment; a new tap turns them back at once.
-function turnBack() { clearTimeout(backT); backT = 0; if (cur.open.length === 2) { cur.open = []; paint(); } }
+function turnBack() { clearTimeout(backT); backT = 0; if (cur.open.length === 2) { cur.open = []; paint(); shuffleSome(); } }
+// Later levels: every few misses, two face-down coasters slide into each other's places.
+// Exported for the tests. Returns the two spots that swapped, or null.
+export function shuffleSome(force = false) {
+  const n = cur.L.swap;
+  if (!n || cur.won || (!force && (!cur.swapDue))) return null;
+  cur.swapDue = false;
+  const down = cur.got.map((g, i) => i).filter(i => !cur.got[i] && !cur.open.includes(i));
+  if (down.length < 4) return null;
+  const a = down[(Math.random() * down.length) | 0];
+  let b = a; while (b === a || cur.L.cards[b] === cur.L.cards[a]) b = down[(Math.random() * down.length) | 0];
+  [cur.L.cards[a], cur.L.cards[b]] = [cur.L.cards[b], cur.L.cards[a]];
+  for (const k of [a, b]) {
+    const c = cardEls[k]; if (!c) continue;
+    c.querySelector('.mmface').innerHTML = facePic(cur.L.cards[k]);
+    c.classList.remove('mmswap'); c.offsetWidth; c.classList.add('mmswap');
+  }
+  sfx.place(); buzz([6, 30, 6]);
+  toast('Two coasters swapped places!', 1100);
+  save();
+  return [a, b];
+}
 // Flip coaster i. Exported for the tests.
 export function flipCard(i) {
   if (busy || cur.won || cur.got[i] || cur.open.includes(i)) return false;
@@ -102,6 +123,7 @@ export function flipCard(i) {
       else if (cur.run >= 2 && pairsLeft(cur)) toast(pick(STREAK), 800);
     } else {
       cur.miss++; cur.run = 0;
+      if (cur.L.swap && cur.miss % cur.L.swap === 0) cur.swapDue = true;
       backT = setTimeout(() => { if (el.table.isConnected) turnBack(); }, 850);
     }
   }

@@ -2,6 +2,7 @@
 // Hold to get heavy and dive, let go to fly. Land smoothly on a downhill to speed up.
 // World units are pixels, y points down. Every level is checked by a simple autopilot.
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const VW = 360, VH = 420, BASE = 300;
 const CFG = {
@@ -13,9 +14,10 @@ const CFG = {
 const AIR = 650, HEAVY = 2300, MINV = 150, MAXV = 1500;
 
 // Hills: key points alternate valley and peak; the ground curves smoothly between them.
+const HARD = { decaf: { len: 14400, amp: [65, 105], wid: [640, 940], slack: 1.05 }, drip: { len: 17600, amp: [80, 125], wid: [600, 900], slack: 0.95 }, double: { len: 20800, amp: [95, 145], wid: [560, 860], slack: 0.85 }, rage: { len: 24000, amp: [110, 165], wid: [520, 820], slack: 0.8 } };
 export function makeHills(d, lv) {
-  const C = CFG[d] || CFG.decaf, r = rng(hash(`hold:${d}:${lv}`));
-  const len = Math.min(C.len + lv * 200, C.len * 1.6), pts = [{ x: -400, y: BASE - 40 }, { x: 200, y: BASE - 60 }];
+  const C = tune(CFG, HARD, d, lv), r = rng(hash(`hold:${d}:${lv}`));
+  const len = C.len, pts = [{ x: -400, y: BASE - 40 }, { x: 200, y: BASE - 60 }];
   let x = 200, up = false;
   while (x < len + 1200) {
     const w = C.wid[0] + r() * (C.wid[1] - C.wid[0]), a = C.amp[0] + r() * (C.amp[1] - C.amp[0]);
@@ -78,6 +80,6 @@ export function botTime(H, pilot = auto, limit = 150) {
 export function makeLevel(d, lv) {
   // The limit is measured against just holding all the time (easy levels allow that, hard ones
   // need real diving and flying) but never tighter than the autopilot needs.
-  const C = CFG[d] || CFG.decaf, H = makeHills(d, lv), bt = botTime(H), heavy = botTime(H, () => true);
+  const C = tune(CFG, HARD, d, lv), H = makeHills(d, lv), bt = botTime(H), heavy = botTime(H, () => true);
   return { H, time: Math.ceil(Math.max(heavy * C.slack, bt * 1.1)), bot: bt, heavy };
 }

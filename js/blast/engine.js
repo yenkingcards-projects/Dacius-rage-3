@@ -5,6 +5,7 @@
 // New macarons come from a counter (k) in the save, so a level and its refills are the same
 // every time and Undo can roll the counter back.
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const W = 7, H = 8;
 export const COLORS = ['#ff5a4a', '#ffd23a', '#5ad06a', '#4ab0ff', '#ff8ad0', '#b48aff'];
@@ -20,7 +21,14 @@ const CFG = {
   double: { k: 5, goals: 3, need: [12, 16], crates: 6, max: 30 },
   rage: { k: 6, goals: 3, need: [12, 16], crates: 8, max: 34 },
 };
-export const cfg = d => CFG[d] || CFG.decaf;
+// Level 30: more colours, more crates in the way, bigger orders for not many more moves.
+const HARD = {
+  decaf: { k: 5, goals: 2, need: [16, 20], crates: 4, max: 24 },
+  drip: { k: 5, goals: 3, need: [14, 18], crates: 8, max: 27 },
+  double: { k: 6, goals: 3, need: [14, 18], crates: 10, max: 30 },
+  rage: { k: 6, goals: 3, need: [16, 20], crates: 12, max: 32 },
+};
+export const cfg = (d, lv = 1) => tune(CFG, HARD, d, lv);
 export const at = (x, y) => y * W + x;
 
 // The colour of the n-th macaron to drop into this level.
@@ -159,7 +167,7 @@ export function simulate(L) {
 }
 
 export function makeLevel(d, lv) {
-  const C = cfg(d);
+  const C = cfg(d, lv);
   for (let tryN = 0; ; tryN++) {
     const seed = hash(`blast:${d}:${lv}:${tryN}`), r = rng(seed);
     const grid = []; let n0 = 0;

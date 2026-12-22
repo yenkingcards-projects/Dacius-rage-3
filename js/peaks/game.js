@@ -9,7 +9,7 @@ import { sfx, buzz, tone } from '../audio.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo, shock } from '../cafe.js';
 
-const LINES = { decaf: 'King and Ace connect, extra stock', drip: 'King and Ace connect', double: 'No wrapping from King to Ace', rage: 'No wrapping, a thin stock' };
+const LINES = { decaf: 'King and Ace connect, extra stock', drip: 'King and Ace connect, at first', double: 'No wrapping from King to Ace', rage: 'No wrapping, a thin stock' };
 const WINS = ['Peaks cleared!', 'Summit of rage!', 'Mountain of beans, gone!', 'Top of the mug!'];
 const SAYS = ['GRR! That card fits now. Because I said so.', 'RAAAGE! Wild card!', 'Hmph! Rules are for decaf drinkers.'];
 const CHAINS = ['Chain!', 'Hot streak!', 'Brewing!', 'On a roll!'];

@@ -4,6 +4,7 @@
 // handed out along that order with only a few kinds "open" at once, so playing that order never
 // needs more than 6 tray spots. check() replays it to prove every level can be won.
 import { rng, hash, shuffle } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const TRAY = 7;
 export const KINDS = ['croissant', 'donut', 'muffin', 'cookie', 'macaron', 'cupcake', 'roll', 'cake', 'pretzel', 'cherry', 'bean', 'duck'];
@@ -13,7 +14,14 @@ const CFG = {
   double: { cols: 6, rows: 6, layers: 3, fill: 0.85, kinds: 10, open: 3, n: 54 },
   rage: { cols: 6, rows: 7, layers: 4, fill: 0.8, kinds: 12, open: 3, n: 66 },
 };
-export const cfg = d => CFG[d] || CFG.decaf;
+// Level 30: deeper stacks, more kinds of treat, so the tray fills up unless you plan ahead.
+const HARD = {
+  decaf: { cols: 6, rows: 6, layers: 3, kinds: 9, n: 51 },
+  drip: { cols: 6, rows: 7, layers: 4, kinds: 11, n: 69 },
+  double: { cols: 7, rows: 7, layers: 4, kinds: 12, n: 81 },
+  rage: { cols: 7, rows: 8, layers: 5, kinds: 12, n: 93 },
+};
+export const cfg = (d, lv = 1) => tune(CFG, HARD, d, lv);
 
 // Tile A sits over tile B when it is higher and the two squares overlap (positions in half tiles).
 export const over = (a, b) => a.z > b.z && Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2;
@@ -30,9 +38,8 @@ export function addTray(tray, k) {
 }
 
 export function makeLevel(d, lv) {
-  const C = cfg(d), r = rng(hash(`treat:${d}:${lv}`));
-  const grow = Math.min(9, Math.floor(lv / 6)) * 3; // a few more treats as levels go up
-  const want = C.n + grow;
+  const C = cfg(d, lv), r = rng(hash(`treat:${d}:${lv}`));
+  const want = C.n;
   // spots on each layer: layer z sits half a tile in on odd layers, so stacks look like little hills
   let tiles = [];
   for (let z = 0; z < C.layers; z++) {

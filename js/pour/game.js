@@ -8,7 +8,7 @@ import { toast, sheet, closeSheet } from '../ui.js';
 import { mugSkin } from '../shop.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, pick, buyRage, lvName } from '../cafe.js';
 
-const LINES = { decaf: '3 to 5 drinks, lots of room', drip: '5 to 7 drinks', double: '7 to 9 drinks', rage: 'Hidden layers until you pour' };
+const LINES = { decaf: '3 drinks, up to 6', drip: '5 drinks, up to 8, then hidden', double: '7 to 9 drinks, hidden layers soon', rage: 'Hidden layers until you pour' };
 const ORDERS = ['Order up!', 'Fresh brew!', 'Barista of the year!', 'Latte la la!', 'Sip sip hooray!'];
 const SAYS = ['GRR! Fine, have my to-go cup!', 'RAAAGE! One more mug. Do not spill it.', 'Hmph! Extra cup. Coffee waits for no one.'];
 

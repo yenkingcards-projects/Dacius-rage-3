@@ -2,6 +2,7 @@
 // then tap or drag the squares with that colour's number. The palette is numbered from the
 // most used colour down. Every second lap through the pictures is mirrored.
 import { COLORS } from '../picture/pics.js';
+import { tune } from '../ramp.js';
 
 export const GEMS = { ...COLORS, c: '#fff1d6', l: '#bfe0ff', h: '#c8ecac', e: '#ffd6e2', v: '#fffdf8' };
 export const SPARKS = [
@@ -23,7 +24,9 @@ export const CFG = {
   double: { glow: false, tint: false, slips: 2 },
   rage: { glow: false, tint: false, slips: 0 },
 };
-export const cfg = d => CFG[d] || CFG.decaf;
+// Level 30: fewer slips allowed, and Drip stops tinting the colours.
+const HARD = { decaf: { slips: 4 }, drip: { slips: 2 }, double: { slips: 1 }, rage: { slips: 0 } };
+export const cfg = (d, lv = 1) => tune(CFG, HARD, d, lv);
 
 export function makeLevel(d, lv) {
   const n = SPARKS.length, k = (lv - 1 + D.indexOf(d) * 2) % n, lap = Math.floor((lv - 1) / n);

@@ -5,6 +5,7 @@
 // Everything is in a 360 x 540 box. Rows of bubbles sit in a honeycomb: every other row is set
 // in by half a bubble (which rows depends on how often the foam has crept down).
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const FW = 360, FH = 540, R = 16, COLS = 11, TOP = 6, RH = R * Math.sqrt(3), SX = FW / 2, SY = FH - 44;
 export const LINE = FH - 100;           // foam past this line spills the cup
@@ -16,7 +17,8 @@ const CFG = {
   double: { rows: 7, colors: 5, drop: 8 },
   rage: { rows: 8, colors: 6, drop: 7 },
 };
-export const cfg = d => CFG[d] || CFG.decaf;
+const HARD = { decaf: { rows: 7, colors: 5 }, drip: { rows: 8, drop: 8 }, double: { rows: 9, colors: 6, drop: 6 }, rage: { rows: 9, drop: 5 } };
+export const cfg = (d, lv = 1) => tune(CFG, HARD, d, lv);
 
 export const inset = (g, r) => (r + g.shift) % 2 === 1;
 export const rowLen = (g, r) => inset(g, r) ? COLS - 1 : COLS;
@@ -29,8 +31,8 @@ export const count = g => g.grid.reduce((a, row) => a + row.filter(v => v >= 0).
 export const colorsLeft = g => [...new Set(g.grid.flat().filter(v => v >= 0))];
 
 export function makeLevel(d, lv) {
-  const C = cfg(d), r = rng(hash(`foam:${d}:${lv}`)), colors = Math.min(COLORS.length, C.colors + (lv > 30 ? 1 : 0));
-  const rows = Math.min(MAXR - 4, C.rows + Math.min(3, Math.floor(lv / 12)));
+  const C = cfg(d, lv), r = rng(hash(`foam:${d}:${lv}`)), colors = Math.min(COLORS.length, C.colors);
+  const rows = Math.min(MAXR - 4, C.rows);
   const g = { shift: 0, grid: [] };
   for (let y = 0; y < MAXR; y++) {
     const row = new Array(rowLen(g, y)).fill(-1);

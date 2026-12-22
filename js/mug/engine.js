@@ -2,6 +2,7 @@
 // slip. The clay is N rows from top to bottom, each a radius from 0 to 1. You can only take
 // clay away, so go gently.
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const N = 48;
 export const NAMES = ['Rage Mug', 'Latte Bowl', 'Espresso Vase', 'Mocha Jar', 'Cold Brew Jug', 'Cappuccino Cup', 'Duck Pot', 'Bean Urn', 'Grumpy Goblet', 'Steam Flask', 'Foam Flute', 'Roast Pitcher'];
@@ -11,12 +12,19 @@ const CFG = {
   double: { k: 5, lo: 0.3, hi: 0.82, brush: 4, pass: [0.8, 0.9, 0.95] },
   rage: { k: 7, lo: 0.26, hi: 0.84, brush: 3.5, pass: [0.82, 0.91, 0.96] },
 };
-export const cfg = d => CFG[d] || CFG.decaf;
+// Level 30: more patches to paint, a thinner brush, and a closer match needed.
+const HARD = {
+  decaf: { k: 4, brush: 4.5, pass: [0.78, 0.88, 0.94] },
+  drip: { k: 5, brush: 4, pass: [0.8, 0.9, 0.95] },
+  double: { k: 6, brush: 3.6, pass: [0.82, 0.91, 0.96] },
+  rage: { k: 8, brush: 3.2, pass: [0.84, 0.92, 0.965] },
+};
+export const cfg = (d, lv = 1) => tune(CFG, HARD, d, lv);
 const ease = t => (1 - Math.cos(Math.PI * t)) / 2;
 
 // The order slip: a smooth outline through k control points, with a flat foot at the bottom.
 export function makeLevel(d, lv) {
-  const C = cfg(d), r = rng(hash(`mug:${d}:${lv}`));
+  const C = cfg(d, lv), r = rng(hash(`mug:${d}:${lv}`));
   const pts = Array.from({ length: C.k }, () => C.lo + r() * (C.hi - C.lo));
   if (C.k >= 4) for (let i = 1; i < C.k; i += 2) pts[i] = Math.max(C.lo, pts[i] - 0.12); // some waists
   const target = Array.from({ length: N }, (_, j) => {

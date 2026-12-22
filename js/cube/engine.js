@@ -1,6 +1,7 @@
 // Sugar Cube Smash engine: an 8x8 tray. Drop sugar-cube pieces in; a full row or column
 // dissolves. Clear enough lines to win. Cells hold 0 (empty) or a flavour number 1..6.
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const N = 8, FLAVS = 6;
 // shapes as [row, col] cells, smallest first
@@ -25,18 +26,19 @@ const CFG = {
   double: { goal: 12, big: 0.08, mid: 0.5, junk: 7, per: 2.5 },
   rage: { goal: 14, big: 0.12, mid: 0.55, junk: 9, per: 2.4 },
 };
+const HARD = { decaf: { goal: 12, mid: 0.4, junk: 6, per: 3.0 }, drip: { goal: 15, big: 0.08, junk: 11, per: 2.5 }, double: { goal: 18, big: 0.11, junk: 14, per: 2.35 }, rage: { goal: 20, big: 0.15, junk: 16, per: 2.25 } };
 export function makeLevel(d, lv) {
-  const C = CFG[d] || CFG.decaf, r = rng(hash(`cube:${d}:${lv}`));
+  const C = tune(CFG, HARD, d, lv), r = rng(hash(`cube:${d}:${lv}`));
   const board = new Array(N * N).fill(0);
   // a few stale cubes already in the tray, never a full line
-  const junk = C.junk + Math.min(5, Math.floor(lv / 5));
+  const junk = C.junk;
   for (let k = 0, tries = 0; k < junk && tries < 400; tries++) {
     const i = (r() * N * N) | 0;
     if (board[i]) continue;
     board[i] = 1 + ((r() * FLAVS) | 0);
     if (lines(board).length) board[i] = 0; else k++;
   }
-  const goal = C.goal + Math.min(6, Math.floor((lv - 1) / 4));
+  const goal = C.goal;
   return { board, goal, par: Math.ceil(goal * C.per) + 2, seed: hash(`cubeseed:${d}:${lv}`), cfg: { big: C.big, mid: C.mid } };
 }
 export const cellsOf = (s, r, c) => SHAPES[s].map(([dr, dc]) => [r + dr, c + dc]);

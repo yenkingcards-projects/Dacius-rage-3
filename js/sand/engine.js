@@ -4,6 +4,7 @@
 // the line at the top. Rage Sugar (from Rage) is a rainbow that joins any colour.
 // Grains move the same way every time (no random numbers), so a test can replay a jar exactly.
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const GW = 36, GH = 54, CELL = 10, BLOCK = 4, TOP = 12;
 export const COLORS = ['#ff5a4a', '#ffd23a', '#5ad06a', '#4ab0ff', '#ff8ad0'];
@@ -20,11 +21,13 @@ const CFG = {
   double: { colors: 4, goal: 7 },
   rage: { colors: 5, goal: 7 },
 };
-export const cfg = d => CFG[d] || CFG.decaf;
+// Level 30: more colours to sort and more rows to clear.
+const HARD = { decaf: { colors: 4, goal: 7 }, drip: { colors: 5, goal: 8 }, double: { colors: 4, goal: 10 }, rage: { colors: 5, goal: 12 } };
+export const cfg = (d, lv = 1) => tune(CFG, HARD, d, lv);
 export const size = s => [Math.max(...s.map(b => b[0])) + 1, Math.max(...s.map(b => b[1])) + 1];
 
 export function makeLevel(d, lv) {
-  const C = cfg(d);
+  const C = cfg(d, lv);
   return { d, lv, seed: hash(`sand:${d}:${lv}`), colors: C.colors, goal: C.goal, par: C.goal * 5 + 2 };
 }
 // The n-th piece of a level: a shape and a colour.

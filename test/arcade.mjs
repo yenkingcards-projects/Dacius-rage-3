@@ -45,7 +45,7 @@ const D = ['decaf', 'drip', 'double', 'rage'];
 // ---- Brick Rage ----
 {
   let wins = 0, all = 0, steelOnly = true;
-  for (const d of D) for (let lv = 1; lv <= 6; lv++) {
+  for (const d of D) for (const lv of [1, 2, 3, 4, 5, 6, 14, 30]) {
     const L = BE.makeLevel(d, lv);
     if (!L.bricks.some(b => b.kind !== 'steel')) steelOnly = false;
     const g = BE.newGame(L, 99), rr = rng(lv); BE.launch(g);

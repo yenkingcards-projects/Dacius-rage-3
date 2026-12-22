@@ -1,13 +1,13 @@
 // Word Brew: café words hidden in a grid of letters. Drag across a word (or tap its first and last
 // letter) to circle it. Each level has a menu, a theme its words come from. Find every word.
 import { S, save } from '../save.js';
-import { makeLevel, line, wordAt, cfg } from './engine.js';
+import { makeLevel, line, wordAt, cfg, label } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
-const LINES = { decaf: 'Small grid, words run right and down', drip: 'Words run on the slant too', double: 'Bigger grid, both slants', rage: 'Any way at all, backwards too' };
+const LINES = { decaf: 'Words start right, down and slanted', drip: 'Both slants, then backwards', double: 'Big grid, any way at all', rage: 'Every way, decoys and secret words' };
 const WINS = ['Menu complete!', 'Every word brewed!', 'Order up!', 'Word nerd rage!'];
 const SAYS = ['GRR! It was right there!', 'RAAAGE! Found one!', 'Hmph! I read the menu for you.'];
 const NICE = ['Nice find!', 'Sharp eyes!', 'Brewed!', 'Got it!'];
@@ -49,8 +49,8 @@ function build() {
       </div>
       ${actorHtml}
     </div>
-    <div class="wblist">${words.map((w, i) => `<span class="wbword" data-w="${i}">${w.w}</span>`).join('')}</div>
-    <p class="tip">Drag across a word, or tap its first and last letter.</p>
+    <div class="wblist">${words.map((w, i) => `<span class="wbword${w.hide ? ' wbsecret' : ''}" data-w="${i}">${label(w)}</span>`).join('')}</div>
+    <p class="tip">${words.some(w => w.hide) ? 'Dotted words are secret: only the first letter shows. Watch for look-alikes.' : 'Drag across a word, or tap its first and last letter. Words run every which way.'}</p>
     <div class="tools t2">
       <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
       <button class="tb rage" data-a="rage">${img(flamePic(34), 34, 34)}<span>Rage</span><i class="pips"><b></b></i></button>
@@ -76,7 +76,11 @@ function build() {
 }
 function paint() {
   el.left.textContent = leftN(cur);
-  root.querySelectorAll('.wbword').forEach(s => s.classList.toggle('got', !!cur.found[+s.dataset.w]));
+  root.querySelectorAll('.wbword').forEach(s => {
+    const i = +s.dataset.w, w = cur.L.words[i], got = !!cur.found[i], txt = got ? w.w : label(w);
+    s.classList.toggle('got', got);
+    if (s.textContent !== txt) s.textContent = txt;
+  });
   el.rage.classList.toggle('empty', cur.used);
   el.pip.classList.toggle('on', !cur.used);
 }

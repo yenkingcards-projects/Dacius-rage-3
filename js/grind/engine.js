@@ -2,6 +2,7 @@
 // the next thing up. The grinder drops new Beans and costs one grind. Burnt beans block a spot
 // until a merge happens right next to them.
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const W = 5, H = 6, BURNT = -1;
 export const ITEMS = [null,
@@ -23,16 +24,17 @@ const AVG = 0.6 + 0.3 * 2 + 0.1 * 4;
 export const worth = t => (t > 0 ? 2 ** (t - 1) : 0);
 const near = i => { const r = (i / W) | 0, c = i % W, o = []; if (r) o.push(i - W); if (r < H - 1) o.push(i + W); if (c) o.push(i - 1); if (c < W - 1) o.push(i + 1); return o; };
 
+const HARD = { decaf: { slack: 1.6, burnt: 4 }, drip: { slack: 1.4, burnt: 6 }, double: { slack: 1.28, burnt: 8 }, rage: { slack: 1.18, burnt: 10 } };
 export function makeLevel(d, lv) {
-  const C = CFG[d] || CFG.decaf, r = rng(hash(`grind:${d}:${lv}`));
+  const C = tune(CFG, HARD, d, lv), r = rng(hash(`grind:${d}:${lv}`));
   const target = C.t; // later levels get more burnt beans and fewer spare grinds, not longer grinds
   const grid = new Array(W * H).fill(0);
   const spot = () => { let i; do i = (r() * W * H) | 0; while (grid[i]); return i; };
-  for (let k = 0; k < C.burnt + Math.min(4, Math.floor(lv / 5)); k++) grid[spot()] = BURNT;
+  for (let k = 0; k < C.burnt; k++) grid[spot()] = BURNT;
   // a few starting things, never a ready-made pair of the top tier
   for (let k = 0; k < C.start; k++) grid[spot()] = 1 + ((r() * Math.min(3, target - 2)) | 0);
   const need = worth(target) - grid.reduce((a, t) => a + worth(t), 0);
-  const grinds = Math.max(4, Math.ceil(need / AVG * (C.slack - Math.min(0.15, (lv - 1) * 0.006))));
+  const grinds = Math.max(4, Math.ceil(need / AVG * C.slack));
   return { grid, target, grinds };
 }
 // Move a thing from a to b: merge with its twin, slide into an empty spot, or swap.

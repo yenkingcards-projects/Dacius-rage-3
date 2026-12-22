@@ -4,15 +4,17 @@
 // cut into pieces of 3 or more squares; each piece's two ends become a pair. So every level has
 // a full-board answer, kept in L.sol for Rage.
 import { rng, hash } from '../rng.js';
+import { ramp, step } from '../ramp.js';
 
 export const COLORS = ['#ff6a4a', '#ffd23a', '#5ad06a', '#4ab0ff', '#ff8ad0', '#b48aff', '#ffa03a', '#5ae0d0', '#f4f0e6', '#c8e05a'];
-const CFG = {
-  decaf: { n: 5, pairs: [4, 5] },
-  drip: { n: 6, pairs: [5, 6] },
-  double: { n: 7, pairs: [6, 7] },
-  rage: { n: 8, pairs: [7, 9] },
-};
-export const cfg = d => CFG[d] || CFG.decaf;
+// The tray grows with the level, and the syrups get fewer for its size, so the ribbons run long
+// and wind round each other. That is where the puzzle is: short ribbons are easy, long ones aren't.
+const BASE = { decaf: [5, 7], drip: [6, 8], double: [7, 9], rage: [8, 10] };
+export function cfg(d, lv = 1) {
+  const [a, b] = BASE[d] || BASE.decaf, t = Math.min(1, ramp(lv)), n = step(a, b, t);
+  const hi = Math.min(COLORS.length, Math.round(n * (1 - 0.15 * t))), lo = Math.max(3, Math.min(hi, Math.round(n * (0.85 - 0.2 * t))));
+  return { n, pairs: [lo, hi] };
+}
 export const nbrs = (n, i) => {
   const r = (i / n) | 0, c = i % n, out = [];
   if (r > 0) out.push(i - n); if (r < n - 1) out.push(i + n); if (c > 0) out.push(i - 1); if (c < n - 1) out.push(i + 1);
@@ -38,7 +40,7 @@ function hamilton(n, r) {
   return p;
 }
 export function makeLevel(d, lv) {
-  const C = cfg(d), n = C.n;
+  const C = cfg(d, lv), n = C.n;
   for (let tryN = 0; ; tryN++) {
     const r = rng(hash(`lines:${d}:${lv}:${tryN}`)), p = hamilton(n, r);
     const k = C.pairs[0] + ((r() * (C.pairs[1] - C.pairs[0] + 1)) | 0);

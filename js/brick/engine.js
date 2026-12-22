@@ -1,6 +1,7 @@
 // Brick Rage engine: a coffee bean bounces off Dacius's saucer and smashes sugar cubes.
 // Everything is in a 360 x 540 box; the game scales it to the screen.
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const BW = 360, BH = 540, PY = 500, R = 7;
 const CFG = {
@@ -11,9 +12,10 @@ const CFG = {
 };
 export const COLS = 8;
 const TINTS = ['#fff8ec', '#ffc0d4', '#bfe0ff', '#fff0a0', '#c8f0b8', '#e4cfff', '#ffd8b0'];
+const HARD = { decaf: { rows: 8, speed: 310, pw: 78, cups: 0.1 }, drip: { rows: 9, speed: 350, pw: 70, cups: 0.25, steel: 0.05 }, double: { rows: 10, speed: 390, pw: 64, cups: 0.35, steel: 0.1 }, rage: { rows: 10, speed: 430, pw: 58, cups: 0.45, steel: 0.15 } };
 export function makeLevel(d, lv) {
-  const C = CFG[d] || CFG.decaf, r = rng(hash(`brick:${d}:${lv}`));
-  const rows = Math.min(10, C.rows + Math.floor((lv - 1) / 4)), bricks = [];
+  const C = tune(CFG, HARD, d, lv), r = rng(hash(`brick:${d}:${lv}`));
+  const rows = Math.min(10, C.rows), bricks = [];
   const bw = (BW - 20) / COLS, bh = 20;
   // a mirrored pattern so every level looks designed
   for (let y = 0; y < rows; y++) for (let x = 0; x < COLS / 2; x++) {
@@ -24,7 +26,7 @@ export function makeLevel(d, lv) {
     for (const xx of [x, COLS - 1 - x]) bricks.push({ x: 10 + xx * bw, y: 60 + y * (bh + 4), w: bw - 4, h: bh, kind, hp: kind === 'cup' ? 2 : 1, tint });
   }
   if (!bricks.some(b => b.kind !== 'steel')) bricks.push({ x: 10, y: 60, w: bw - 4, h: bh, kind: 'cube', hp: 1, tint: TINTS[0] });
-  return { bricks, speed: Math.min(C.speed + (lv - 1) * 3, C.speed + 60), pw: C.pw };
+  return { bricks, speed: C.speed, pw: C.pw };
 }
 export function newGame(L, lives = 3) {
   return { bricks: L.bricks.map(b => ({ ...b })), speed: L.speed, pw: L.pw, px: BW / 2, balls: [{ x: BW / 2, y: PY - R - 2, vx: 0, vy: 0, stuck: true }], drops: [], lives, lost: 0, fire: 0, wide: 0, hits: 0, events: [] };

@@ -8,6 +8,7 @@ import { charge } from './rage.js';
 import { DAILY_GAMES, markDaily, isDailyDone, isDailyLv, lvDay, dailyLine, dayLabel } from './daily.js';
 import { record, earned } from './stats.js';
 import { HELPERS } from './games.js';
+import { tough } from './ramp.js';
 
 // main.js fills these in, so a win card can jump to another game (the next daily).
 export const HOOK = { open: null, mine: null };
@@ -240,7 +241,7 @@ export const lvName = lv => isDailyLv(lv) ? `Daily, ${dayLabel(lvDay(lv))}` : `L
 export function levelHead(title, d, lv) {
   return `<header class="top">
       <button class="ib" data-a="back" aria-label="Back">${img(iconPic('back'), 26, 26)}</button>
-      <h1>${title} <small>${diffById(d).name} · ${lvName(lv)}</small></h1>
+      <h1>${title} <small>${diffById(d).name} · ${lvName(lv)}${tough(lv) && !isDailyLv(lv) ? ' <b class="tough">Tough</b>' : ''}</small></h1>
       <button class="ib" data-a="menu" aria-label="Menu">${img(iconPic('dots'), 26, 26)}</button>
     </header>`;
 }

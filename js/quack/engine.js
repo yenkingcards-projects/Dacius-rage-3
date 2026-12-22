@@ -3,6 +3,7 @@
 // clears every duck of the colour it is swapped with. Latte foam sits under some ducks and
 // goes away when a duck on it is cleared.
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const W = 7, H = 8;
 export const COLS = ['true', 'false', 'pink', 'green', 'purple', 'red']; // duck colour keys in art.js
@@ -17,8 +18,9 @@ let nextId = 1;
 const duck = (c, sp = null) => ({ c, sp, id: nextId++ });
 export const setIds = n => { nextId = Math.max(nextId, n); };
 
+const HARD = { decaf: { k: 5, moves: 15, need: 30 }, drip: { moves: 16, need: 26, foam: 5 }, double: { k: 6, moves: 18, need: 23, foam: 13 }, rage: { moves: 22, need: 18, foam: 13 } };
 export function makeLevel(d, lv) {
-  const C = CFG[d] || CFG.decaf, r = rng(hash(`quack:${d}:${lv}`));
+  const C = tune(CFG, HARD, d, lv), r = rng(hash(`quack:${d}:${lv}`));
   const k = C.k, grid = new Array(W * H);
   for (let i = 0; i < W * H; i++) {
     let c;
@@ -26,11 +28,11 @@ export function makeLevel(d, lv) {
     grid[i] = duck(c);
   }
   const foam = new Array(W * H).fill(false);
-  const nf = C.foam + Math.min(5, Math.floor(lv / 4));
+  const nf = C.foam;
   if (C.foam) for (let n = 0; n < nf;) { const i = (r() * W * H) | 0; if (!foam[i] && i >= W * 2) { foam[i] = true; n++; } }
   const cols = [0, 1, 2, 3, 4, 5].slice(0, k).sort(() => r() - 0.5).slice(0, C.goals);
-  const goals = cols.map(c => ({ c, n: C.need + Math.min(8, Math.floor((lv - 1) / 3)) }));
-  const moves = C.moves + (C.foam ? 4 : 0) - Math.min(4, Math.floor(lv / 6));
+  const goals = cols.map(c => ({ c, n: C.need }));
+  const moves = C.moves + (C.foam ? 4 : 0);
   return { grid, foam, goals, moves, k, seed: hash(`quackfill:${d}:${lv}`) };
 }
 function makesRun(g, i, c) {

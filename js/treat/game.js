@@ -9,7 +9,7 @@ import { sfx, buzz, tone } from '../audio.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo, shock } from '../cafe.js';
 
-const LINES = { decaf: 'Two layers, six treats', drip: 'Three layers, eight treats', double: 'A tall pile, ten treats', rage: 'Four layers, every treat' };
+const LINES = { decaf: 'Two layers, growing to three', drip: 'Three layers, growing to four', double: 'A tall pile, more treats later', rage: 'Four layers, five later, every treat' };
 const WINS = ['Counter cleared!', 'Treats for everyone!', 'Bakery case, empty!', 'Sweet rage!'];
 const SAYS = ['GRR! Hand those over!', 'RAAAGE! Three at once!', 'Hmph! I sort faster than that.'];
 const COMBOS = ['Tasty!', 'Sweet!', 'Fresh batch!', 'Yum!'];

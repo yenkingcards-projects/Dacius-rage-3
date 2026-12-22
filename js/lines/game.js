@@ -1,6 +1,6 @@
 // Latte Lines: pairs of matching syrup cups sit on the café tray. Drag from a cup to draw a ribbon
-// of syrup to its twin. Ribbons can't cross: drawing over one cuts it. Join every pair to win;
-// fill every square too for the third bean.
+// of syrup to its twin. Ribbons can't cross: drawing over one cuts it. Join every pair AND fill
+// every square to win, so the ribbons have to wind round each other.
 import { S, save } from '../save.js';
 import { COLORS, makeLevel, dotAt, joined, allJoined, filled, adj } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
@@ -8,7 +8,7 @@ import { sfx, buzz, tone } from '../audio.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
-const LINES = { decaf: 'A 5 by 5 tray', drip: 'A 6 by 6 tray', double: 'A 7 by 7 tray', rage: 'An 8 by 8 tray, lots of syrups' };
+const LINES = { decaf: 'Starts 5 by 5, grows to 7', drip: 'Starts 6 by 6, grows to 8', double: 'Starts 7 by 7, grows to 9', rage: 'Up to 10 by 10, long winding ribbons' };
 const WINS = ['Every syrup joined!', 'Smooth pour!', 'Latte art master!', 'Ribbons of rage!'];
 const SAYS = ['GRR! This way, obviously!', 'RAAAGE! Syrup highway!', 'Hmph! I could draw this asleep.'];
 // The tray and the syrup colours, checked by test/contrast.mjs: every syrup stands out on the tray.
@@ -48,7 +48,7 @@ function build() {
       </div>
       ${actorHtml}
     </div>
-    <p class="tip">Drag from a cup to its twin. Ribbons can't cross.</p>
+    <p class="tip">Join each cup to its twin and fill every square. Ribbons can't cross.</p>
     <div class="tools t3">
       ${undoTool()}
       <button class="tb" data-a="restart">${img(iconPic('restart'), 26, 26)}<span>Start over</span></button>
@@ -170,7 +170,9 @@ export function drawPath(c, cells) {
 }
 function check() {
   if (cur.won) return;
-  if (allJoined(cur.L, cur.paths)) { win(); return; }
+  if (!allJoined(cur.L, cur.paths)) return;
+  if (filled(cur.L, cur.paths) === cur.L.n * cur.L.n) { win(); return; }
+  if (!cur.nudged) { cur.nudged = true; toast('All joined! Now fill every empty square.', 1800); }
 }
 export function undo() {
   if (busy || cur.won) return;
@@ -200,14 +202,13 @@ async function rage() {
 }
 function win() {
   cur.won = true;
-  const n = cur.L.n, full = filled(cur.L, cur.paths) === n * n;
-  const beans = 1 + (full ? 1 : 0) + (cur.used ? 0 : 1);
+  const beans = cur.used ? 2 : 3;
   const { d, lv } = cur;
   el.board.classList.add('llwin');
   const ducks = finishLevel('lines', d, lv, beans);
   setTimeout(() => {
     if (!el.board.isConnected) return;
-    winCard(root, { title: pick(WINS), line: full ? 'Every square filled' : 'Fill every square next time for a bean', beans, ducks, next: () => start(d, lv + 1), home: () => goHome() });
+    winCard(root, { title: pick(WINS), line: cur.used ? 'Solve it without Rage for the third bean' : 'Every square filled', beans, ducks, next: () => start(d, lv + 1), home: () => goHome() });
   }, 700);
 }
 

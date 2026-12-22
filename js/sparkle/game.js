@@ -7,7 +7,7 @@ import { sfx, buzz } from '../audio.js';
 import { toast, fit as fitLabel } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, levelHead, levelMenu, pick, wait, admire, buyRage, lvName } from '../cafe.js';
 
-const LINES = { decaf: 'The squares you need glow, and a hint of colour', drip: 'The squares you need glow', double: 'Numbers only, 2 slips for the bonus bean', rage: 'Numbers only, no slips for the bonus bean' };
+const LINES = { decaf: 'The squares you need glow, and a hint of colour', drip: 'The squares you need glow', double: 'Numbers only, few slips for the bonus bean', rage: 'Numbers only, no slips for the bonus bean' };
 const WINS = ['Dazzling!', 'Sparkle rage!', 'Shiny and done!', 'Bedazzled!'];
 const SAYS = ['GRR! Gems everywhere!', 'RAAAGE! Sparkle storm!', 'Hmph! I will do this colour myself.'];
 
@@ -29,7 +29,7 @@ function start(d, lv) {
   G().cur = { d, lv, placed: new Array(l.cells.length).fill(false), sel: 0, slips: 0, used: false, won: false };
   show();
 }
-function show() { cur = G().cur; S.last = 'sparkle'; save(); L = makeLevel(cur.d, cur.lv); C = cfg(cur.d); busy = false; shown = []; build(); fit(); paint(); }
+function show() { cur = G().cur; S.last = 'sparkle'; save(); L = makeLevel(cur.d, cur.lv); C = cfg(cur.d, cur.lv); busy = false; shown = []; build(); fit(); paint(); }
 
 function build() {
   root.innerHTML = `

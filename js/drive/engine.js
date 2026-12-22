@@ -3,6 +3,7 @@
 // Levels are built backwards: each new car is parked where its road out is clear of the cars
 // already there, so taking them out newest-first always works.
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const DIRS = { u: [-1, 0], d: [1, 0], l: [0, -1], r: [0, 1] };
 const CFG = {
@@ -34,9 +35,11 @@ export function blocker(L, i) {
 export const free = (L, i) => !L.cars[i].gone && blocker(L, i) < 0;
 export const left = L => L.cars.filter(c => !c.gone).length;
 
+const HARD = { decaf: { w: 6, h: 7, fill: 0.66, vans: 0.15, slack: 4 }, drip: { h: 8, fill: 0.72, vans: 0.25, slack: 3 }, double: { w: 7, h: 9, fill: 0.76, vans: 0.3, slack: 2 }, rage: { fill: 0.8, vans: 0.35, slack: 1 } };
+export const cfg = (d, lv = 1) => tune(CFG, HARD, d, lv);
 export function makeLevel(d, lv) {
-  const C = CFG[d] || CFG.decaf, r = rng(hash(`drive:${d}:${lv}`));
-  const w = C.w, h = C.h, target = Math.floor(w * h * Math.min(0.8, C.fill + lv * 0.004)), cars = [];
+  const C = cfg(d, lv), r = rng(hash(`drive:${d}:${lv}`));
+  const w = C.w, h = C.h, target = Math.floor(w * h * Math.min(0.8, C.fill)), cars = [];
   let used = 0;
   for (let tries = 0; tries < 4000 && used < target; tries++) {
     const horiz = r() < 0.5, len = r() < C.vans ? 3 : 2;

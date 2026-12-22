@@ -19,4 +19,6 @@
 .mmcard.mmgot .mmface { box-shadow: 0 3px 0 rgba(0,0,0,.4), inset 0 0 0 3px #8ae070; }
 .mmcard:not(.up):is(:active, .prs) { scale: .93; transition: scale .07s; }
 .mmcard.mmyes { animation: pop .42s; }
-@media (prefers-reduced-motion: reduce) { .mmin { transition: none; } .mmcard.mmyes { animation: none; } }
+.mmcard.mmswap { animation: mmswap .6s; }
+@keyframes mmswap { 0%, 100% { scale: 1; rotate: 0deg; } 30% { scale: .82; rotate: -8deg; } 60% { scale: 1.08; rotate: 6deg; } }
+@media (prefers-reduced-motion: reduce) { .mmin { transition: none; } .mmcard.mmyes, .mmcard.mmswap { animation: none; } }

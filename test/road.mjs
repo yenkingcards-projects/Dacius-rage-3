@@ -19,8 +19,8 @@ const D = ['decaf', 'drip', 'double', 'rage'];
 // ---- Rage Peaks ----
 {
   let good = true, n = 0;
-  for (const d of D) for (let lv = 1; lv <= 12; lv++) {
-    const L = KE.makeLevel(d, lv), C = KE.cfg(d); n++;
+  for (const d of D) for (const lv of [1, 2, 3, 5, 7, 10, 12, 16, 21, 28, 30, 40, 1000]) {
+    const L = KE.makeLevel(d, lv), C = KE.cfg(d, lv); n++;
     const path = KE.solve(L.peaks.map(c => c.rank), L.stock.map(c => c.rank), L.wrap);
     if (!path || L.peaks.length !== 28 || L.stock.length !== 24 - C.need || L.wrap !== C.wrap) good = false;
   }
@@ -33,7 +33,7 @@ const D = ['decaf', 'drip', 'double', 'rage'];
 // ---- Hold Your Rage ----
 {
   let good = true, n = 0, skill = true;
-  for (const d of D) for (const lv of [1, 4, 9]) {
+  for (const d of D) for (const lv of [1, 4, 9, 21, 30]) {
     const L = HE.makeLevel(d, lv); n++;
     if (!(L.bot < L.time)) good = false;
     const lazy = HE.botTime(L.H, () => false);
@@ -48,7 +48,7 @@ const D = ['decaf', 'drip', 'double', 'rage'];
 // ---- Mug Shot ----
 {
   let good = true, n = 0;
-  for (const d of D) for (let lv = 1; lv <= 12; lv++) {
+  for (const d of D) for (const lv of [1, 2, 3, 5, 7, 10, 12, 16, 21, 28, 30, 40, 1000]) {
     const L = ME.makeLevel(d, lv), c = ME.fresh(); n++;
     const blank = ME.score(c, L.target);
     ME.autoCarve(c, L.target, L.brush);

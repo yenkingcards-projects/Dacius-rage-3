@@ -1,10 +1,33 @@
-/* Grinder Gulp: a canvas café floor with the grinder hole on it.
-   Loaded by main.js because games.js marks gulp with css: true. Scoped to .scr.gulp. */
+/* Grinder Gulp: a full-screen canvas café block with the grinder hole on it, a bean-mark bar and
+   a little map laid over the top. Loaded by main.js because games.js marks gulp with css: true.
+   Scoped to .scr.gulp. */
 
-.gystage { container-type: size; min-height: 0; flex: 1 1 0; margin: 8px 0 4px; }
-.gyfloor { width: min(100cqw, calc(100cqh * 360 / 540)); aspect-ratio: 360 / 540; height: auto; touch-action: none;
-  border-radius: 22px; border: 3px solid #20140c; box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 0 0 3px #8a5a34; }
-.gyclock b { transition: color .3s; }
-.gyclock.low b { color: #ff8a6a; animation: pop .5s infinite; }
+.scr.gulp { padding-left: 0; padding-right: 0; padding-bottom: 0; }
+.scr.gulp .top { padding: 0 8px; }
+.gystage { min-height: 0; flex: 1 1 0; margin: 6px 0 0; display: block; overflow: hidden;
+  border-top: 3px solid #20140c; background: #1a100a; }
+.gyfloor { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+
+.gyhud { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 3; display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 16px; background: rgba(20,12,6,.72); border: 2px solid #20140c; pointer-events: none; }
+.gybar { position: relative; flex: 1; height: 14px; border-radius: 99px; background: rgba(255,248,236,.18); border: 2px solid #20140c; }
+.gyfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 99px; background: linear-gradient(90deg, #f2c03a, #ffd23a); transition: width .2s; }
+.gymark { position: absolute; top: 50%; translate: -50% -50%; width: 22px; height: 22px; display: grid; place-items: center;
+  border-radius: 50%; background: #3a2010; border: 2px solid #20140c; filter: grayscale(1) brightness(.7); transition: filter .3s, scale .3s var(--spring); }
+.gymark img { width: 14px; height: 14px; }
+.gymark.on { filter: none; background: #fff1d6; }
+.gymark.gypop { animation: tilepop .5s; }
+.gypct { font-weight: 900; font-size: 15px; color: #fff8ec; min-width: 44px; text-align: right; }
+.gyclock { font-style: normal; font-weight: 900; color: #fff8ec; min-width: 42px; text-align: right; }
+.gyclock b { font-size: 20px; transition: color .3s; }
+.gyclock small { font-size: 11px; color: #e8d4b4; }
+.gyclock.low b { color: #ff8a6a; display: inline-block; animation: pop .5s infinite; }
 .gyclock.gyboost b { color: #ffd23a; }
-@media (prefers-reduced-motion: reduce) { .gyclock.low b { animation: none; } }
+
+.gymap { position: absolute; right: 10px; top: 54px; z-index: 3; width: 60px; height: 90px; border-radius: 10px;
+  border: 2px solid #20140c; box-shadow: 0 2px 0 rgba(0,0,0,.4); pointer-events: none; }
+.gytip { position: absolute; left: 50%; bottom: 92px; translate: -50% 0; z-index: 3; width: min(86%, 360px); margin: 0;
+  padding: 6px 12px; border-radius: 12px; background: rgba(20,12,6,.7); transition: opacity .4s; pointer-events: none; }
+.gytip.gone { opacity: 0; }
+.gytools { position: absolute; left: 50%; translate: -50% 0; bottom: calc(var(--sb) + 10px); z-index: 3; width: min(94%, 420px); margin: 0; }
+@media (prefers-reduced-motion: reduce) { .gyclock.low b, .gymark.gypop { animation: none; } }

@@ -10,7 +10,7 @@ import { sfx, buzz, tone } from '../audio.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
-const LINES = { decaf: 'Three sugars, four sparkles', drip: 'Four sugars, five sparkles', double: 'Seven sparkles to make', rage: 'Five sugars, seven sparkles' };
+const LINES = { decaf: 'Three sugars, more sparkles later', drip: 'Four sugars, then five', double: 'Seven sparkles, up to ten', rage: 'Five sugars, up to twelve sparkles' };
 const WINS = ['Sugar rush!', 'Sweet sparkle!', 'Jar of joy!', 'Sanded it!'];
 const SAYS = ['GRR! Spoon time!', 'RAAAGE! Scoop it out!', 'Hmph! Too much sugar!'];
 const RAINBOW = ['#ff5a4a', '#ffa03a', '#ffd23a', '#5ad06a', '#4ab0ff', '#b48aff'];

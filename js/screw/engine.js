@@ -2,6 +2,7 @@
 // A screw can come out when no higher panel covers it. Each screw goes into a matching mug
 // (3 to a mug), or waits on the tray. A panel with no screws left falls away.
 import { rng, hash, shuffle } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const W = 6, H = 8, MUG = 3, ACTIVE = 2;
 export const COLS = [
@@ -51,11 +52,12 @@ export function drop(st, col) {
 }
 export const startState = L => { const q = L.mugs.slice(); return { mugs: q.splice(0, ACTIVE).map(col => ({ col, n: 0 })), queue: q, tray: [] }; };
 
+const HARD = { decaf: { panels: 10, cols: 4 }, drip: { panels: 13, cols: 5 }, double: { panels: 16 }, rage: { panels: 19, tray: 4 } };
 export function makeLevel(d, lv) {
-  const C = CFG[d] || CFG.decaf;
+  const C = tune(CFG, HARD, d, lv);
   for (let attempt = 0; ; attempt++) {
     const r = rng(hash(`screw:${d}:${lv}:${attempt}`));
-    const nPanels = C.panels + Math.min(5, Math.floor((lv - 1) / 4));
+    const nPanels = C.panels;
     const panels = [], screws = [];
     for (let k = 0; k < nPanels; k++) {
       const len = 2 + ((r() * 3) | 0), horiz = r() < 0.5;

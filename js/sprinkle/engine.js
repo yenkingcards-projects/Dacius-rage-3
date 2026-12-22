@@ -6,6 +6,7 @@
 // Every bottle's syrup adds up to exactly the sprinkles of its colour. Levels are played by an
 // autopilot before she sees them, so every one can be won.
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const COLORS = { r: '#ff5a4a', o: '#ffa03a', y: '#ffd23a', g: '#5ad06a', b: '#4ab0ff', p: '#ff8ad0', u: '#b48aff', w: '#fff1d6', k: '#d0884a' };
 export const KEYS = Object.keys(COLORS);
@@ -27,7 +28,9 @@ const CFG = {
   double: { lines: 4, shelf: 4, belt: 4, chunk: [12, 20] },
   rage: { lines: 4, shelf: 4, belt: 5, chunk: [10, 22] },
 };
-export const cfg = d => CFG[d] || CFG.decaf;
+// Level 30: a smaller shelf to park on and more cups on the belt, so the order you shoot matters.
+const HARD = { decaf: { shelf: 5, belt: 4 }, drip: { shelf: 4, belt: 5, lines: 4 }, double: { shelf: 4, belt: 5, chunk: [10, 18] }, rage: { shelf: 3, belt: 6, chunk: [8, 20] } };
+export const cfg = (d, lv = 1) => tune(CFG, HARD, d, lv);
 
 // Where the belt goes: up the bottom, along the right, across the top and down the left.
 // For spot p it gives the line of sprinkles a bottle there looks along, nearest first.
@@ -117,7 +120,7 @@ export function storm(s, n, wide) {
 const edge = (n, i) => { const x = i % n, y = (i / n) | 0; return Math.min(x, y, n - 1 - x, n - 1 - y); };
 
 export function makeLevel(d, lv) {
-  const C = cfg(d);
+  const C = cfg(d, lv);
   for (let tryN = 0; ; tryN++) {
     const r = rng(hash(`sprinkle:${d}:${lv}:${tryN}`));
     const pic = PICS[(hash(`sprinkle-pic:${d}:${lv}`) + tryN * 3) % PICS.length], n = pic.rows.length * 2;

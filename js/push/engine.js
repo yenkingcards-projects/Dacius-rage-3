@@ -4,6 +4,7 @@
 // Levels are built backwards: boxes come in through their doors one at a time and wander to a
 // spot, so taking them out in the reverse order always works (kept in L.order for Rage and tests).
 import { rng, hash } from '../rng.js';
+import { tune } from '../ramp.js';
 
 export const COLORS = ['#ff5a4a', '#ffd23a', '#5ad06a', '#4ab0ff', '#ff8ad0', '#b48aff'];
 const CFG = {
@@ -12,7 +13,14 @@ const CFG = {
   double: { w: 6, h: 8, boxes: [11, 13], colors: 4, posts: 2, tape: 2, big: 0.45 },
   rage: { w: 7, h: 8, boxes: [14, 16], colors: 5, posts: 3, tape: 3, big: 0.5 },
 };
-export const cfg = d => CFG[d] || CFG.decaf;
+// Level 30: a bigger counter, more boxes, more pillars and taped boxes that have to wait.
+const HARD = {
+  decaf: { w: 6, h: 7, boxes: [9, 11], colors: 4, posts: 1, tape: 1, big: 0.4 },
+  drip: { w: 6, h: 8, boxes: [12, 14], colors: 4, posts: 2, tape: 2, big: 0.45 },
+  double: { w: 7, h: 8, boxes: [14, 16], colors: 5, posts: 3, tape: 3, big: 0.5 },
+  rage: { w: 7, h: 9, boxes: [17, 19], colors: 5, posts: 4, tape: 5, big: 0.55 },
+};
+export const cfg = (d, lv = 1) => tune(CFG, HARD, d, lv);
 const SHAPES = [[1, 1], [1, 2], [2, 1], [2, 2], [1, 3], [3, 1]];
 
 // Is the box (size w x h) free at (x, y)? others: boxes still on the counter (skip index i).
@@ -65,7 +73,7 @@ export function check(L) {
 }
 
 export function makeLevel(d, lv) {
-  const C = cfg(d);
+  const C = cfg(d, lv);
   for (let tryN = 0; ; tryN++) {
     const r = rng(hash(`push:${d}:${lv}:${tryN}`)), W = C.w, H = C.h, R = n => (r() * n) | 0;
     // doors: one or two per colour, spread around the edge without overlapping

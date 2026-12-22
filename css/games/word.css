@@ -19,9 +19,10 @@
 .wbmarks .wbsel { stroke: #f2c03a; opacity: 0; transition: opacity .1s; }
 .wbmarks .wbsel.on { opacity: .62; }
 
-.wblist { width: min(96vw, 520px); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 2px; }
-.wbword { padding: 5px 10px; border-radius: 999px; font-size: 14px; font-weight: 900; letter-spacing: 1px;
+.wblist { width: min(96vw, 520px); display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 4px 0 2px; }
+.wbword { padding: 4px 9px; border-radius: 999px; font-size: 13px; font-weight: 900; letter-spacing: 1px;
   background: rgba(20,12,6,.5); border: 2px solid #20140c; color: #fff8ec; transition: opacity .3s, background .3s; }
+.wbword.wbsecret { background: rgba(120,40,20,.6); border-style: dashed; letter-spacing: 2px; }
 .wbword.got { opacity: .55; background: #3a6a2a; text-decoration: line-through; text-decoration-thickness: 2px; }
 .wbword.wbjust { animation: pop .4s; }
 

@@ -13,7 +13,7 @@ const D = ['decaf', 'drip', 'double', 'rage'];
 // ---- Macaron Mayhem ----
 {
   let good = true, n = 0;
-  for (const d of D) for (const lv of [1, 2, 5, 9, 14, 20, 1000, 1400]) {
+  for (const d of D) for (const lv of [1, 2, 5, 9, 14, 20, 28, 35, 1000, 1400]) {
     const L = BE.makeLevel(d, lv); n++;
     const sim = BE.simulate(L);
     if (!(sim <= L.moves) || L.goals.length < 2 || L.grid.length !== BE.W * BE.H) good = false;
@@ -28,21 +28,31 @@ const D = ['decaf', 'drip', 'double', 'rage'];
 }
 // ---- Grinder Gulp ----
 {
-  let good = true, n = 0, fair = true;
-  for (const d of D) for (const lv of [1, 3, 7, 12, 1000]) {
-    const L = GE.makeLevel(d, lv); n++;
-    const t = GE.simulate(L);
-    if (!isFinite(t) || t > L.time || L.par > L.time) good = false;
-    if (L.time - t < 8) fair = false;
+  let good = true, n = 0, fair = true, big = true, ramps = true;
+  for (const d of D) {
+    let w0 = 0;
+    for (const lv of [1, 3, 7, 12, 30, 1000]) {
+      const L = GE.makeLevel(d, lv); n++;
+      const s = GE.simulate(L);
+      if (!isFinite(s.at[2]) || s.at[2] > L.time || !(L.marks[0] < L.marks[1] && L.marks[1] < L.marks[2])) good = false;
+      if (L.time - s.at[2] < 8) fair = false;
+      // a block many screens big, with big things to gulp
+      if (L.W < 700 || L.H < 1000 || !L.items.some(it => it.k >= GE.K.table) || L.items.length < 200) big = false;
+      if (lv === 1) w0 = L.W * L.H; else if (lv === 30 && L.W * L.H <= w0) ramps = false;
+    }
   }
-  ok(good, `the autopilot gulps all ${n} Grinder Gulp floors before the timer`);
-  ok(fair, 'every floor leaves a fair cushion of time');
+  ok(good, `the autopilot reaches every bean mark on all ${n} Grinder Gulp blocks before the clock`);
+  ok(fair, 'every block leaves a fair cushion of time');
+  ok(big, 'every block is many screens big, with tables and more to gulp');
+  ok(ramps, 'blocks get bigger as the levels climb');
+  const R = GE.makeLevel('rage', 20);
+  ok(R.items.some(it => it.k === GE.K.kiosk) && R.items.some(it => it.k === GE.K.van) && R.zones.some(z => z.kind === 'street'), 'Full Rage blocks have a street with vans and a kiosk');
   ok(GE.fits(GE.START, { k: 0 }) && !GE.fits(GE.START, { k: 8 }), 'the grinder starts by fitting beans but not tables');
 }
 // ---- Sprinkle Shot ----
 {
   let good = true, n = 0, exact = true;
-  for (const d of D) for (const lv of [1, 2, 4, 8, 15, 1000, 1300]) {
+  for (const d of D) for (const lv of [1, 2, 4, 8, 15, 21, 30, 40, 1000, 1300]) {
     const L = SE.makeLevel(d, lv); n++;
     if (!SE.simulate(L).won) good = false;
     // every colour's bottles hold exactly that colour's sprinkles
@@ -57,7 +67,8 @@ const D = ['decaf', 'drip', 'double', 'rage'];
 // ---- Pastry Push ----
 {
   let good = true, n = 0;
-  for (const d of D) for (const lv of [1, 2, 3, 6, 10, 18, 25, 1000, 1500]) { const L = PE.makeLevel(d, lv); n++; if (!PE.check(L) || L.boxes.length < PE.cfg(d).boxes[0]) good = false; }
+  for (const d of D) for (const lv of [1, 2, 3, 6, 10, 18, 25, 30, 40, 1000, 1500]) { const L = PE.makeLevel(d, lv); n++; if (!PE.check(L) || L.boxes.length < PE.cfg(d, lv).boxes[0]) good = false; }
+  ok(PE.makeLevel('drip', 30).boxes.length > PE.makeLevel('drip', 1).boxes.length, 'Pastry Push counters get busier with the level');
   ok(good, `all ${n} Pastry Push counters can be cleared`);
   const L = PE.makeLevel('rage', 4);
   ok(L.boxes.some(b => b.tape) && L.posts.length, 'Rage counters have taped boxes and pillars');
@@ -65,10 +76,10 @@ const D = ['decaf', 'drip', 'double', 'rage'];
 // ---- Sugar Sand ----
 {
   let wins = 0, n = 0;
-  for (const d of D) for (const lv of [1, 2, 1000]) {
+  for (const d of D) for (const lv of [1, 2, 14, 20, 30, 1000]) {
     const L = AE.makeLevel(d, lv), g = AE.newJar(); let k = 0, drops = 0, t = 0, made = 0; n++;
     const tray = [AE.piece(L, k++), AE.piece(L, k++), AE.piece(L, k++)];
-    while (made < L.goal && drops < 120) {
+    while (made < L.goal && drops < 160) {
       const p = AE.bestDrop(g, tray, t); if (!p) break;
       AE.pour(g, tray[p[0]], p[1]); tray[p[0]] = AE.piece(L, k++); drops++;
       t = AE.settle(g, t);
@@ -120,19 +131,22 @@ const GG = await import('../js/gulp/game.js');
 $('[data-game="gulp"]').click();
 $('#sheet [data-d="decaf"]').click();
 let gg = GG.gulpGame();
-ok($('.gulp') && $('.gyfloor') && +$('.gyleft').textContent === gg.L.items.length && +$('.gytime').textContent === gg.L.time, 'Decaf level 1: the floor, the things on it and the timer');
+ok($('.gulp') && $('.gyfloor') && $('.gymap') && $$('.gymark').length === 3 && +$('.gyleft').textContent === 0 && +$('.gytime').textContent === gg.L.time, 'Decaf level 1: the full-screen block, the little map, three bean marks and the clock');
+let tgt = -1, sawMark = false;
 for (let k = 0; k < 30 * 200 && !gg.cur.won; k++) {
-  const i = GE.nearest(gg.cur.h, gg.L.items, gg.cur.gone);
-  if (i < 0) break;
-  GG.gulpStep(gg.L.items[i].x, gg.L.items[i].y, 1 / 30);
+  if (tgt < 0 || gg.cur.gone[tgt]) tgt = GE.nearest(gg.cur.h, gg.L.items, gg.cur.gone);
+  if (tgt < 0) break;
+  GG.gulpStep(gg.L.items[tgt].x, gg.L.items[tgt].y, 1 / 30);
+  if (!sawMark && GG.gulpGame().marks === 1 && !gg.cur.won) { await wait(20); sawMark = !!$('.gymark.on') || /First bean/.test($('#toasts').textContent); }
 }
-ok(gg.cur.won && gg.cur.gone.every(Boolean), `gulping everything wins (${Math.round(gg.cur.t)} seconds)`);
+ok(sawMark, 'reaching the first mark lights its bean');
+ok(gg.cur.won && GG.gulpGame().marks === 3, `reaching the third mark wins (${Math.round(gg.cur.t)} seconds, ${Math.floor(GG.gulpGame().share * 100)}%)`);
 await wait(800);
 ok($('.win') && S.gulp.lv.decaf === 2, 'win card shows and level 2 unlocks');
 $('[data-w="home"]').click();
 dr3.open('gulp', { d: 'rage', lv: 2 });
 gg = GG.gulpGame();
-for (let k = 0; k < 30 * 400 && !gg.cur.stuck; k++) GG.gulpStep(GE.FW / 2, GE.FH / 2, 1 / 10); // sitting still until time runs out
+for (let k = 0; k < 30 * 400 && !gg.cur.stuck; k++) GG.gulpStep(gg.L.sx, gg.L.sy, 1 / 10); // sitting still until time runs out
 ok(gg.cur.stuck && !gg.cur.won && /Rage/.test($('#toasts').textContent), 'out of time with Rage left waits for Rage');
 tool('rage'); await wait(2400);
 ok(gg.cur.used && gg.cur.mul > 1 && gg.cur.bonus === 12 && !gg.cur.stuck, 'Rage overdrives the grinder and adds 12 seconds');

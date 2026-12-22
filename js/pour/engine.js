@@ -1,6 +1,7 @@
 // Pour Decisions engine: mugs of stacked coffee layers. Make levels, check moves, solve.
 // A mug is an array of flavour numbers, bottom first. Every mug holds CAP layers.
 import { rng, hash, shuffle } from '../rng.js';
+import { ramp, step } from '../ramp.js';
 
 export const CAP = 4;
 export const FLAVOURS = [
@@ -8,12 +9,13 @@ export const FLAVOURS = [
   { name: 'Matcha', c: '#7cbf4a' }, { name: 'Berry', c: '#d84a80' }, { name: 'Blue syrup', c: '#4a8ae0' },
   { name: 'Lavender', c: '#a07ad8' }, { name: 'Mint', c: '#2ab8a8' }, { name: 'Chai', c: '#c0602e' },
 ];
-// colours and empty mugs for each difficulty; colours grow every few levels
+// colours and empty mugs for each difficulty; colours grow along the shared level curve, and
+// later levels hide the lower layers (you only see a layer once it's on top)
 export const DIFF_SET = {
-  decaf: lv => ({ n: 3 + Math.min(2, ((lv - 1) / 4) | 0), e: 2 }),
-  drip: lv => ({ n: 5 + Math.min(2, ((lv - 1) / 5) | 0), e: 2 }),
-  double: lv => ({ n: 7 + Math.min(2, ((lv - 1) / 6) | 0), e: 2 }),
-  rage: lv => ({ n: 8 + Math.min(1, ((lv - 1) / 6) | 0), e: 2, hidden: true }),
+  decaf: lv => ({ n: step(3, 6, Math.min(1, ramp(lv))), e: 2 }),
+  drip: lv => ({ n: step(5, 8, Math.min(1, ramp(lv))), e: 2, hidden: ramp(lv) >= 0.7 }),
+  double: lv => ({ n: step(7, 9, Math.min(1, ramp(lv))), e: 2, hidden: ramp(lv) >= 0.35 }),
+  rage: lv => ({ n: 8 + (ramp(lv) >= 0.2 ? 1 : 0), e: 2, hidden: true }),
 };
 
 const top = m => m[m.length - 1];

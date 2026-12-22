@@ -22,7 +22,7 @@ const LVS = [...Array(40).keys()].map(k => k + 1).concat([1000, 1350, 1700]); //
   let good = true, n = 0, deep = 0;
   for (const d of D) for (const lv of LVS) { const L = TE.makeLevel(d, lv); n++; if (!TE.check(L) || L.tiles.length % 3 || L.tiles.length < 21) good = false; deep = Math.max(deep, ...L.tiles.map(t => t.z)); }
   ok(good, `all ${n} Triple Treat counters clear in their build order without the tray filling`);
-  ok(deep === 3, 'Full Rage piles treats four layers high');
+  ok(deep >= 3 && TE.makeLevel('rage', 30).tiles.some(t => t.z === 4) && TE.makeLevel('rage', 1).tiles.every(t => t.z <= 3), 'Full Rage piles treats four layers high, five by level 30');
   const t = TE.addTray(['donut', 'cookie', 'donut'], 'donut');
   ok(t.cleared === 'donut' && t.tray.join() === 'cookie' && TE.addTray(['a', 'b'], 'a').tray.join() === 'a,a,b', 'three of a kind clear, and a new treat joins its own kind');
 }
@@ -31,7 +31,8 @@ const LVS = [...Array(40).keys()].map(k => k + 1).concat([1000, 1350, 1700]); //
   let good = true, clean = true, n = 0;
   for (const d of D) for (const lv of LVS) {
     const L = WE.makeLevel(d, lv); n++;
-    if (L.words.length !== WE.cfg(d).words) good = false;
+    if (L.words.length !== WE.cfg(d, lv).words) good = false;
+    if (new Set(L.words.map(w => w.cells[1] - w.cells[0])).size < Math.min(3, L.words.length)) good = false; // words run more than one way
     for (const w of L.words) { const a = w.cells[0], b = w.cells[w.cells.length - 1], cells = WE.line(L.n, (a / L.n) | 0, a % L.n, (b / L.n) | 0, b % L.n); if (WE.wordAt(L, cells) < 0) good = false; }
     if (WE.rude(L.grid, L.n, L.grid.map(() => true)) && WE.RUDE.some(r => L.words.every(w => !w.w.includes(r) && !w.w.includes([...r].reverse().join(''))))) {
       // a rude run may only come from inside a real word (BUTTER), never from filler
@@ -42,19 +43,26 @@ const LVS = [...Array(40).keys()].map(k => k + 1).concat([1000, 1350, 1700]); //
   ok(good, `all ${n} Word Brew grids hide the right number of words, each readable where it was hidden`);
   ok(clean, 'no rude word turns up in the filler letters');
   ok(WE.RUDE.length === 20 && WE.RUDE.every(w => /^[A-Z]+$/.test(w)), 'the blocked words unscramble to plain letters');
+  {
+    const e = WE.makeLevel('decaf', 1), h = WE.makeLevel('rage', 20);
+    ok(!e.words.some(w => w.hide) && h.words.some(w => w.hide) && h.decoys > e.decoys && h.n > e.n, 'later Rage grids are bigger, with look-alike decoys and secret words');
+    ok(WE.label({ w: 'LATTE', hide: true }) === 'L····' && WE.label({ w: 'LATTE' }) === 'LATTE', 'a secret word shows only its first letter');
+  }
   const L = WE.makeLevel('rage', 7);
   ok(L.words.some(w => { const [a, b] = [w.cells[0], w.cells[1]]; return b - a !== 1 && b - a !== L.n; }), 'Full Rage hides words on the slant or backwards');
 }
 // ---- Latte Lines ----
 {
   let good = true, n = 0;
-  for (const d of D) for (const lv of LVS) { const L = LE.makeLevel(d, lv); n++; const [lo, hi] = LE.cfg(d).pairs; if (!LE.check(L) || L.dots.length < lo || L.dots.length > hi + 1) good = false; }
+  for (const d of D) for (const lv of LVS) { const L = LE.makeLevel(d, lv); n++; const [lo, hi] = LE.cfg(d, lv).pairs; if (!LE.check(L) || L.dots.length < lo || L.dots.length > hi + 1) good = false; }
   ok(good, `all ${n} Latte Lines trays have a full-board answer`);
+  ok(LE.cfg('decaf', 30).n > LE.cfg('decaf', 1).n && LE.cfg('rage', 30).n === 10, 'Latte Lines trays grow with the level');
+  ok(LE.makeLevel('rage', 30).sol.reduce((a, s) => a + s.length, 0) / LE.makeLevel('rage', 30).dots.length >= 9, 'late Rage trays have long ribbons');
 }
 // ---- Foam Pop ----
 {
   let wins = 0, n = 0, under = 0;
-  for (const d of D) for (const lv of [1, 2, 3, 5, 8, 13, 1000]) {
+  for (const d of D) for (const lv of [1, 2, 3, 5, 8, 13, 21, 30, 1000]) {
     const L = FE.makeLevel(d, lv), g = FE.newGame(L); let k = 0; n++;
     while (FE.count(g) && !FE.spilled(g) && k < 300) { const col = FE.nextColor(L, g, k); const t = FE.trace(g, FE.bestAim(g, col)); FE.place(g, t.cell[0], t.cell[1], col); k++; FE.settle(L, g); }
     if (!FE.count(g)) wins++;
@@ -69,6 +77,7 @@ const LVS = [...Array(40).keys()].map(k => k + 1).concat([1000, 1350, 1700]); //
 // ---- Mug Memory ----
 {
   let good = true;
+  ok(ME.cfg('drip', 30).cols * ME.cfg('drip', 30).rows > 16 && ME.cfg('drip', 30).swap && !ME.cfg('drip', 1).swap && !ME.cfg('decaf', 40).swap, 'Mug Memory tables grow and later coasters swap places');
   for (const d of D) for (const lv of LVS) { const L = ME.makeLevel(d, lv); const p = ME.pairsOf(L); if (p.length !== L.pairs || p.some(x => x.length !== 2) || L.cards.length !== L.cols * L.rows) good = false; }
   ok(good, 'every Mug Memory table deals exact pairs');
 }
@@ -203,6 +212,20 @@ dr3.open('memo', { d: 'rage', lv: 2 });
 cur = S.memo.cur;
 tool('rage'); await wait(2600);
 ok(cur.used && cur.got.filter(Boolean).length >= 2 && !$$('.mmcard.up:not(.mmgot)').length, 'Rage gives a peek, matches a pair, then turns the rest back');
+tool('back');
+dr3.open('memo', { d: 'rage', lv: 3 });
+cur = S.memo.cur;
+{
+  const before = cur.L.cards.slice(), n = cur.L.swap;
+  for (let k = 0; k < n; k++) {
+    const a = cur.got.findIndex(g => !g), b = cur.L.cards.findIndex((f, i) => !cur.got[i] && i !== a && f !== cur.L.cards[a]);
+    MG.flipCard(a); MG.flipCard(b); await wait(900);
+  }
+  const moved = cur.L.cards.map((f, i) => f !== before[i] ? i : -1).filter(i => i >= 0);
+  ok(n && cur.miss === n && moved.length === 2 && /swap/.test($('.tip').textContent), `Rage tables: after ${n} misses two coasters swap places`);
+  for (const [a, b] of ME.pairsOf(cur.L)) if (!cur.got[a]) { MG.flipCard(a); MG.flipCard(b); }
+  ok(cur.won, 'the pairs still match up after the swap');
+}
 tool('back');
 
 // dailies: each new game opens its daily level
