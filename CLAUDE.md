@@ -14,7 +14,7 @@ like these more than her other phone games.
 
 ## Run
 - `python3 -m http.server 8642`, open http://localhost:8642
-- `?debug` exposes `window.__dr3` = { S, home, openSudoku, open(game, opts), openDaily, dailies, trophySheet, duckShop(tab), ... }
+- `?debug` exposes `window.__dr3` = { S, home, openSudoku, open(game, opts), openDaily, dailies, trophySheet, duckShop(tab), ... }. `?debug&play=word:drip:12` opens a game straight away (id, difficulty, level)
 
 ## Tests (Node 22)
 - `cd test && npm install` (jsdom + @napi-rs/canvas)
@@ -40,6 +40,7 @@ like these more than her other phone games.
 ## Files
 - index.html, manifest.webmanifest, sw.js (saved copy first for instant opens, refreshed in the background; bump VERSION on every deploy and add new files to FILES). A new VERSION saves every file fresh and takes over; main.js reloads the page once when it does.
 - css/style.css: shared look (warm wood + cream) and most games; css/games/<id>.css: a game's own look, loaded at start for games with `css: true` (Rage Peaks and the ten Dec 21 games). `.pstage` is the shared play area.
+- css/matter.css + js/matter.js: the lit look. matter.js bakes the surfaces (wood, linen, ceramic, sugar, metal, paper, stone, water) at start and hands them to CSS as `--m-<id>`; `relight()` gives a drawn picture depth; js/paint.js `skin()` puts a surface on a canvas shape. One lamp, top left. Every rule is under `html.matter`, so the plain look still works. What is real and what is a look-alike: docs/GRAPHICS.md
 - js/games.js: the game list. Order, shelf, helper, trophy words and how each game loads. Imports nothing.
 - js/main.js: home screen, game tiles, settings. Loads each game on its own (import()); one that fails to load is left off home, and every call into a game goes through run(), so a game that throws goes home with a toast instead of blanking the app
 - js/art.js: heroes (DR1 champion pixel style: 32x36 sprite, crisp outline, scaled 4x), ducks, icons, tiles, flames
