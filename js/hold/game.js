@@ -11,7 +11,7 @@ import { store, diffSheet, stormIn, stormOut, actorHtml, finishLevel, winCard, l
 
 const LINES = { decaf: 'Gentle hills, plenty of time', drip: 'Bigger hills, dive to win', double: 'Tall hills, fly over them', rage: 'Mountains of foam, no slacking' };
 const WINS = ['Delivered hot!', 'Duck express!', 'Sliding into the mug!', 'Fresh brew, fast duck!'];
-const SAYS = ['GRR! Rocket duck!', 'RAAAGE! Reheating your coffee!', 'Hmph! Hold on to your feathers.'];
+const SAYS = ["Little duck, I'll give your wings a boost!", "UP we go! Like a butterfly on a sunny hill.", "Catch that glide. The next slope is yours."];
 const PERFECT = ['Smooth!', 'Perfect slide!', 'Butter!', 'Silky landing!'];
 const SKILL = 3; // perfect slides for the skill bean
 

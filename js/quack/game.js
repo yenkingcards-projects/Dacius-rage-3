@@ -10,7 +10,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 
 const LINES = { decaf: '4 colours, one order', drip: '5 colours, two orders', double: 'Two orders and latte foam', rage: '6 colours, three orders, foam' };
 const ORDERS = ['Quacktastic!', 'Order up, ducks!', 'Waddle of fame!', 'Duck yeah!', 'Bill-iant!'];
-const SAYS = ['GRR! QUACK ATTACK!', 'RAAAGE! Out of my pond, ducks!', 'Hmph! Every last one of you. Gone.'];
+const SAYS = ["Right, ducks. Clear the pond. My aim is fine.", "QUACK ATTACK! They're out of the way now.", "Even my cats would be impressed with that."];
 const COMBOS = ['', '', 'Double quack!', 'Triple quack!', 'Quackstorm!', 'QUACKAGEDDON!'];
 
 let root = null, goHome = null, el = {}, cur = null, sel = -1, busy = false, shown = [], swipe = null, bound = false;

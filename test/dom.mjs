@@ -10,11 +10,29 @@ export const wait = ms => new Promise(res => setTimeout(res, ms));
 export async function page() {
   const req = createRequire(process.env.DR3_DEPS ? process.env.DR3_DEPS.replace(/\/?$/, '/') : import.meta.url);
   const { JSDOM } = req('jsdom');
-  const { createCanvas } = req('@napi-rs/canvas');
+  const { createCanvas, Image } = req('@napi-rs/canvas');
+  globalThis.Image = Image; // effects decode their data-URI sprites for the native renderer
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/<script[^>]*><\/script>/g, '');
   const dom = new JSDOM(html, { url: 'http://localhost/?debug', pretendToBeVisual: true });
   const w = dom.window;
-  w.HTMLCanvasElement.prototype.getContext = function () { if (!this._c) this._c = createCanvas(this.width || 300, this.height || 150); return this._c.getContext('2d'); };
+  // Browser drawImage/createPattern accept DOM canvases. The native test renderer only accepts
+  // native canvas objects, so unwrap the backing canvas here (not in production code).
+  const wrapped = new WeakSet();
+  w.HTMLCanvasElement.prototype.getContext = function () {
+    if (!this._c) this._c = createCanvas(this.width || 300, this.height || 150);
+    const ctx = this._c.getContext('2d');
+    if (!wrapped.has(ctx)) {
+      wrapped.add(ctx);
+      for (const method of ['drawImage', 'createPattern']) {
+        const native = ctx[method].bind(ctx);
+        ctx[method] = (source, ...args) => {
+          if (source instanceof w.HTMLCanvasElement) { if (!source._c) source.getContext('2d'); source = source._c; }
+          return native(source, ...args);
+        };
+      }
+    }
+    return ctx;
+  };
   w.HTMLCanvasElement.prototype.toDataURL = function () { return this._c ? this._c.toDataURL() : 'data:,'; };
   for (const k of ['window', 'document', 'localStorage', 'navigator', 'location', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'HTMLElement', 'Event']) {
     try { globalThis[k] = k === 'window' ? w : w[k]; } catch { Object.defineProperty(globalThis, k, { value: w[k], configurable: true }); }

@@ -12,7 +12,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 const VW = 360, VH = 420, CX = 180, TOP = 70, BOT = 340, RP = 130, ROW = (BOT - TOP) / N;
 const LINES = { decaf: 'Simple shapes, a wide rib', drip: 'A curve or two', double: 'Waists and bellies', rage: 'Fancy shapes, a thin rib' };
 const WINS = ['Kiln-tastic!', 'A masterpiece of rage!', 'Fresh out of the kiln!', 'Clay-mazing!'];
-const SAYS = ['GRR! Let me show you how it is done.', 'RAAAGE! Smooth as an espresso!', 'Hmph! Give me that rib.'];
+const SAYS = ["Grr. LESS clay. More mug!", "I know where to shave it. Just let me at that rib.", "Fine. I have opinions about handles too."];
 const GLAZES = ['#3a7ae0', '#d84a80', '#4ab040', '#f2c03a', '#9a5ae0', '#e8402a', '#2ab0b0'];
 
 let root = null, goHome = null, el = {}, cur = null, L = null, ctx = null, raf = 0, hud = {}, busy = false, spin = 0, touch = null, chips = [], fired = false, lastSnd = 0;

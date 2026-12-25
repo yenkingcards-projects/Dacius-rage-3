@@ -248,6 +248,7 @@ const ICONS = {
   grid: g => { for (const x of [4, 15]) for (const y of [4, 15]) rrect(g, x, y, 9, 9, 2, IC, null); },
   trophy: g => { for (const sx of [-1, 1]) circ(g, 14 + sx * 7.5, 8.5, 3.4, null, '#ffd23a', 2.4); g.beginPath(); g.moveTo(7, 4); g.lineTo(21, 4); g.lineTo(20, 12); g.quadraticCurveTo(14, 19, 8, 12); g.closePath(); g.fillStyle = '#ffd23a'; g.fill(); g.fillStyle = '#ffd23a'; g.fillRect(12.5, 15, 3, 5); rrect(g, 8, 20, 12, 5, 1.5, IC, null); g.fillStyle = '#fff6c8'; g.fillRect(10, 6, 2, 5); },
   sun: g => { circ(g, 14, 14, 6, '#ffd23a', null); g.strokeStyle = '#ffd23a'; g.lineWidth = 2.6; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(14 + Math.cos(a) * 9, 14 + Math.sin(a) * 9); g.lineTo(14 + Math.cos(a) * 12.5, 14 + Math.sin(a) * 12.5); g.stroke(); } },
+  book: g => { rrect(g, 3, 4, 22, 20, 2, '#d9a45e', null); rrect(g, 5, 5, 9, 17, 2, IC, null); rrect(g, 14, 5, 9, 17, 2, IC, null); line(g, [[14, 5], [14, 22]], '#8e5a35', 1.5); for (const y of [9, 13, 17]) { line(g, [[7, y], [11, y]], '#9a6d45', 1.1); line(g, [[17, y], [21, y]], '#9a6d45', 1.1); } },
   chart: g => { for (const [x, h] of [[5, 8], [12, 14], [19, 19]]) rrect(g, x, 24 - h, 5, h, 1.5, IC, null); },
 };
 // Trophies for the trophy shelf: bronze, silver or gold; locked ones are a dim shadow.

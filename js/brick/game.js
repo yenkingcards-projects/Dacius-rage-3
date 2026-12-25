@@ -11,7 +11,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 const LINES = { decaf: '5 beans, slow and wide', drip: '4 beans, a few double cups', double: '3 beans, faster, tin cans', rage: '3 beans, fast, lots of tins' };
 const LIVES = { decaf: 5, drip: 4, double: 3, rage: 3 };
 const ORDERS = ['Sugar crash!', 'Cubes demolished!', 'Clean sweep!', 'Brick-tastic!', 'Smash brewed!'];
-const SAYS = ['GRR! FIREBALL BEAN!', 'RAAAGE! Hot bean coming through!', 'Hmph! Burn right through them.'];
+const SAYS = ["Strong and steady. I'll send a hot bean through.", "One good bounce can open a path.", "I'll clear a little space. You've got the rest."];
 
 let root = null, goHome = null, el = {}, cur = null, g = null, ctx = null, last = 0, raf = 0, hud = {}, held = false, busy = false;
 const G = () => store('brick');

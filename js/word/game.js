@@ -10,7 +10,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 
 const LINES = { decaf: 'Words start right, down and slanted', drip: 'Both slants, then backwards', double: 'Big grid, any way at all', rage: 'Every way, decoys and secret words' };
 const WINS = ['Menu complete!', 'Every word brewed!', 'Order up!', 'Word nerd rage!'];
-const SAYS = ['GRR! It was right there!', 'RAAAGE! Found one!', 'Hmph! I read the menu for you.'];
+const SAYS = ["Here's a word hiding in plain sight, dear.", "A little clue from the menu. You've got this.", "Words can be shy. This one wants to be found."];
 const NICE = ['Nice find!', 'Sharp eyes!', 'Brewed!', 'Got it!'];
 // The marker colours for found words, and the cream letter tiles. Checked by test/contrast.mjs:
 // ink letters stay readable under every marker.

@@ -12,7 +12,7 @@ import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, f
 
 const LINES = { decaf: 'Four syrups, the foam stays put', drip: 'Five syrups, the foam creeps down', double: 'More foam, it creeps sooner', rage: 'Six syrups, a full cup' };
 const WINS = ['Cup cleared!', 'Foam-tastic!', 'Pop goes the latte!', 'Bubble rage!'];
-const SAYS = ['GRR! Back in the cup!', 'RAAAGE! Foam blaster!', 'Hmph! Who frothed this much?!'];
+const SAYS = ["Class, today's word is POP!", "A well-placed edit clears those bottom lines.", "Consider this a very enthusiastic revision."];
 const BIG = ['Big pop!', 'Foam avalanche!', 'Splash!', 'Huge drop!'];
 // Colours the contrast test checks: every syrup bubble stands out on the dark cup.
 export const PAL = { cup: '#2a1a0e', cupHi: '#4a3020', line: '#ff6a4a', ink: '#20140c', bubbles: COLORS, aim: '#fff1d6' };

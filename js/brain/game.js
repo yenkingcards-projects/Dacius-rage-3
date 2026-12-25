@@ -15,8 +15,8 @@ const CHARGES = 2;
 // The weekly fake-out timer: after this long on a calculus question (tests shorten it).
 export const BRAIN = { prankMs: 120000 };
 const DECK_CLS = { numbers: 'chill', algebra: 'warm', trig: 'spicy', calc: 'rage', history: 'daily' };
-const SAYS_MC = ['GRR! These two are WRONG!', 'RAAAGE! Out you go, wrong answers!', 'Hmph! Not these. Pick again.'];
-const SAYS_STEP = ['GRR! Fine, here is the first step.', 'RAAAGE! Look at the paper!', 'Hmph! I wrote it down for you.'];
+const SAYS_MC = ["Says here that two of those options are frauds. Sorted.", "Let's shelve the wrong answers. Two left!", "I counted twice. These two don't belong."];
+const SAYS_STEP = ["I've written the first step. One step at a time.", "Scratch paper: the finest tool since card sleeves.", "Here, I sorted the numbers into a better order."];
 const RIGHT = ['Right!', 'Nailed it!', 'Big brain!', 'Yes!'];
 
 let root = null, goHome = null, el = {}, cur = null, busy = false, typed = '', pad = null, prankT = null, pranking = false;

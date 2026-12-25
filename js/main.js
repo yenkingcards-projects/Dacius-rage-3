@@ -9,6 +9,7 @@ import { HOOK, store, holdCur, unholdCur } from './cafe.js';
 import { DAILY_GAMES, dailyLv, isDailyDone, doneOn, streakNow, dailyOf, dayLabel, DAILY } from './daily.js';
 import { settleTrophies } from './stats.js';
 import { trophySheet } from './shelf.js';
+import { bookButton, grimoireSheet } from './grimoire.js';
 import { GAMES, SHELVES, byId } from './games.js';
 import { scene, refresh, scrolled } from './scene.js';
 import { tuneMusic } from './music.js';
@@ -157,7 +158,7 @@ function home() {
   <div class="scr home${again ? ' still' : ''}">
     <header class="hhead">
       <button class="ducks" data-go="shop" aria-label="Duck Shop">${img(duckPic(26), 26, 26)}<b>${S.ducks}</b><small>Shop</small></button>
-      <span class="hbtns"><button class="ib" data-go="trophies" aria-label="Trophies and stats">${img(iconPic('trophy'), 26, 26)}</button>
+      <span class="hbtns">${bookButton()}<button class="ib" data-go="trophies" aria-label="Trophies and stats">${img(iconPic('trophy'), 26, 26)}</button>
       <button class="ib" data-go="settings" aria-label="Settings">${img(iconPic('gear'), 26, 26)}</button></span>
     </header>
     <div class="logo"><b>DACIUS RAGE <em>3</em></b><span>Fast &amp; Rageous: Tokyo Brain Drift</span></div>
@@ -186,6 +187,7 @@ app.addEventListener('click', e => {
   const go = b.dataset.go, game = b.dataset.game;
   if (go === 'dailies') dailies();
   else if (go === 'trophies') trophySheet();
+  else if (go === 'grimoire') grimoireSheet();
   else if (go === 'cafe') duckShop(home, 'decor');
   else if (go === 'settings') settings();
   else if (go === 'shop') duckShop(home);

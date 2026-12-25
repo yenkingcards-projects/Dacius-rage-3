@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const req = createRequire(process.env.DR3_DEPS ? process.env.DR3_DEPS.replace(/\/?$/, '/') : import.meta.url);
 const { JSDOM } = req('jsdom');
-const { createCanvas } = req('@napi-rs/canvas');
+const { createCanvas, Image } = req('@napi-rs/canvas');
+globalThis.Image = Image;
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/<script[^>]*><\/script>/g, '');
 const dom = new JSDOM(html, { url: 'http://localhost/?debug', pretendToBeVisual: true });
@@ -31,7 +32,7 @@ await import('../js/main.js');
 const { S } = w.__dr3 || {};
 ok($('.home') && $$('.tile').length >= 8 && $$('.shelf').length === 3, `home shows ${$$('.tile').length} ready games on 3 shelves`);
 ok($('.cont.dcard') && /Today's dailies/.test($('.cont').textContent) && !$('.cafe'), 'with nothing in progress, the big card is the dailies, and no café yet');
-ok($$('.home button:not(.tile)').length <= 4, `home has few buttons besides the game tiles: Dailies, Duck Shop, Trophies, Settings (${$$('.home button:not(.tile)').length})`);
+ok($$('.home button:not(.tile)').length === 5 && ['dailies','shop','grimoire','trophies','settings'].every(go => $('.home [data-go='+go+']')), `home has only Dailies, Duck Shop, Café Grimoire, Trophies and Settings (${$$('.home button:not(.tile)').length})`);
 
 // open Rage Doku from its tile: level picker
 $('[data-game="sudoku"]').click();

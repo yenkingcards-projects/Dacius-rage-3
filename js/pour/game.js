@@ -11,7 +11,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 
 const LINES = { decaf: '3 drinks, up to 6', drip: '5 drinks, up to 8, then hidden', double: '7 to 9 drinks, hidden layers soon', rage: 'Hidden layers until you pour' };
 const ORDERS = ['Order up!', 'Fresh brew!', 'Barista of the year!', 'Latte la la!', 'Sip sip hooray!'];
-const SAYS = ['GRR! Fine, have my to-go cup!', 'RAAAGE! One more mug. Do not spill it.', 'Hmph! Extra cup. Coffee waits for no one.'];
+const SAYS = ["Extra cup. You can thank the cat later.", "I brought a spare. No spilling on the keyboard.", "Now there's room to move. Take your time."];
 
 let root = null, goHome = null, el = {}, cur = null, sel = -1, busy = false, shown = [];
 const G = () => store('pour');

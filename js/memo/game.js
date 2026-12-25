@@ -10,7 +10,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 
 const LINES = { decaf: 'Starts with 6 pairs, then 8', drip: '8 pairs, then coasters swap', double: '10 pairs, coasters swap sooner', rage: '12 pairs, coasters keep swapping' };
 const WINS = ['Every pair found!', 'Memory of an elephant!', 'Coasters cleared!', 'Sharp as espresso!'];
-const SAYS = ['GRR! I remember everything!', 'RAAAGE! Peek time!', 'Hmph! They were right there.'];
+const SAYS = ["Let's have a tiny peek, then make a match.", "Look! Those two belong together.", "Memory is like drawing: little clues make the picture."];
 const STREAK = ['Two in a row!', 'On fire!', 'Streak!', 'Can\'t miss!'];
 // The coaster colours the contrast test checks: the cream face and the red back stand out on the table.
 export const PAL = { table: '#3a2618', face: '#fff8ec', back: '#b8241a', ring: '#f2c03a', ink: '#20140c' };

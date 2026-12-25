@@ -16,7 +16,7 @@ import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, f
 
 const LINES = { decaf: 'A café to gulp, lots of time', drip: 'Sofas, counters and a street', double: 'A bigger block, a kiosk too', rage: 'The whole block, tight clock' };
 const WINS = ['Block gulped!', 'Grind time!', 'Spotless café!', 'Nothing left!'];
-const SAYS = ['GRR! Overdrive!', 'RAAAGE! Grind it all!', 'Hmph! Make it bigger!'];
+const SAYS = ["Right. Bigger grinder, less fuss.", "Sort the little bits first. Then the big ones!", "My fish tank has a better filter than this."];
 // Floor and grinder colours, checked by test/contrast.mjs.
 export const PAL = { floor: '#6a4428', plank: '#5a3820', ink: '#20140c', hole: '#120a04', rim: '#c8ccd4', glow: '#ffd23a', timeLow: '#ff6a4a', beanEdge: '#fff1d6',
   street: '#3a3a44', counterFloor: '#4a2c18', patio: '#7a6a5a',

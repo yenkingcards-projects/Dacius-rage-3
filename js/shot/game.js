@@ -12,7 +12,7 @@ import { today } from '../save.js';
 import { rng, hash } from '../rng.js';
 import { dayLabel } from '../daily.js';
 
-const SAYS = ['GRR! Who left beans everywhere?!', 'RAAAGE! Counter cleared. Brew faster!', 'Hmph! Those beans are in the trash now.'];
+const SAYS = ["Let's clear the little beans first.", "Look how much room we made! Brew another cup.", "A clean counter is a fresh start."];
 const ENDS = ['Out of counter space!', 'The counter is full!', 'No room for one more bean!'];
 const FIRST_DUCK_TIER = 6; // Mocha: every tier from here up earns a duck when the game ends
 // The daily brew: brew a Frappe. Every new bean lands in the same place for everyone that day.

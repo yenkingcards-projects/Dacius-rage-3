@@ -13,10 +13,25 @@ import { today } from '../save.js';
 
 const RAGE_MAX = 3, EARN_EVERY = 12, HIST_MAX = 200, EMPTY_INK = '#2b2230';
 const SAYS = {
-  row: ['GRR! This row is easy, look!', 'RAAAGE! Row done. You are welcome.', 'Hmph! These squares are sure.'],
-  col: ['GRR! This column, right here!', 'RAAAGE! Column sorted.', 'Hmph! Look down this one.'],
-  wrong: ['Nope! Those squares were wrong.', 'Stomp! Fixed it.', 'Hmph! Not those.'],
-  peek: ['Grr! I peeked. This one is filled.', 'RAAAGE! Free square!'],
+  "row": [
+    "This row has enough clues, love. Look here.",
+    "There, one row makes the picture clearer.",
+    "These squares are certain. Let's give them colour."
+  ],
+  "col": [
+    "Try this column. The clues tell us how.",
+    "A little colour down here. You've got it.",
+    "This column knows what it wants to be."
+  ],
+  "wrong": [
+    "Nothing ruined. We'll clear these and try again.",
+    "Art is made of trying. Let me tidy these up.",
+    "Those squares need another look. No rush."
+  ],
+  "peek": [
+    "I found one perfect little square for you.",
+    "A tiny clue. See where it leads!"
+  ]
 };
 const pick = a => a[(Math.random() * a.length) | 0];
 const wait = ms => new Promise(r => setTimeout(r, ms));

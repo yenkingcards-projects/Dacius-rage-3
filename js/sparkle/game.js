@@ -9,7 +9,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 
 const LINES = { decaf: 'The squares you need glow, and a hint of colour', drip: 'The squares you need glow', double: 'Numbers only, few slips for the bonus bean', rage: 'Numbers only, no slips for the bonus bean' };
 const WINS = ['Dazzling!', 'Sparkle rage!', 'Shiny and done!', 'Bedazzled!'];
-const SAYS = ['GRR! Gems everywhere!', 'RAAAGE! Sparkle storm!', 'Hmph! I will do this colour myself.'];
+const SAYS = ["A little colour, a little patience. Let's do this part.", "Sparkle time! I love how the picture is coming together.", "There. One colour shines a little brighter."];
 
 let root = null, goHome = null, el = {}, cur = null, L = null, C = null, busy = false, shown = [], drag = false;
 const G = () => store('sparkle');

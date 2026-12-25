@@ -14,7 +14,7 @@ import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, f
 
 const LINES = { decaf: 'Three lines and a big shelf', drip: 'A smaller shelf', double: 'Four lines, four shelf spots', rage: 'Five on the belt, a tight shelf' };
 const WINS = ['Picture perfect!', 'Sprinkled!', 'Sweet shot!', 'All syruped up!'];
-const SAYS = ['GRR! Squirt it all!', 'RAAAGE! Syrup storm!', 'Hmph! Out of my way, sprinkles!'];
+const SAYS = ["Easy now. A little colour goes a long way.", "Let's get those sprinkles where they belong.", "Beautiful. There is still room for one more."];
 const TICK = 55, C = 16;
 // Frame, belt and syrup colours, checked by test/contrast.mjs.
 export const PAL = { frame: '#2a1a0e', belt: '#4a3020', ink: '#20140c', blank: '#3a2618', syrups: KEYS.map(k => COLORS[k]) };

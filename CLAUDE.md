@@ -30,6 +30,7 @@ like these more than her other phone games.
 - `node test/contrast.mjs` game pieces stand out (Brick Rage, Pin Panic, Mug Shot, Drive-Thru, Rage Peaks palettes; cream rings on tiles and screws) + the Rage meter charges to FULL
 - `node test/labels.mjs` every tile, menu board and goal-bar name fits its box at every phone size (measured with a wide bold font)
 - `node test/extras.mjs` dailies (every level game builds a daily level for two months of days; streak math; a daily keeps her own level safe), undo in 6 games, trophies and stats, the bigger Duck Shop (café, mugs, outfits)
+- `node test/grimoire.mjs` optional lore progression, old stats, persisted read pages, hidden spoilers and home entry
 - `node test/polish.mjs` Rage helpers (every game has a champion), press feedback, iPhone haptics clean up, win card rays/confetti (none on a loss), premium keyframes never animate layout, sw.js lists every js file
 - `node test/structure.mjs` every game in js/games.js has its file, helper, tile, contract and offline copy; games don't import each other; game styles don't touch shared pieces; a broken game (file fails, bad save, open throws) leaves home and the other games working
 - `node test/five.mjs` Triple Treat, Word Brew, Latte Lines, Foam Pop, Mug Memory: every counter, grid, tray, cup and table checked (treat orders replayed, words readable and no rude filler, full-board line answers, foam autopilot clears every cup, exact memory pairs) + play-throughs with Rage and dailies
@@ -44,6 +45,7 @@ like these more than her other phone games.
 - js/games.js: the game list. Order, shelf, helper, trophy words and how each game loads. Imports nothing.
 - js/main.js: home screen, game tiles, settings. Loads each game on its own (import()); one that fails to load is left off home, and every call into a game goes through run(), so a game that throws goes home with a toast instead of blanking the app
 - js/art.js: heroes (DR1 champion pixel style: 32x36 sprite, crisp outline, scaled 4x), ducks, icons, tiles, flames
+- js/lore.js + js/grimoire.js: optional Café Grimoire, 12 story pages derived from lifetime win stats (no forced cutscenes or costs), read history in S.lore.read; docs/LORE.md is the story answer key.
 - js/rage.js: the Rage charge meter (tap fast while Dacius storms in; fill it for FULL RAGE)
 - js/save.js: localStorage `dr3-save-v1`
 - js/audio.js, js/ui.js (toasts, bottom sheets), js/rng.js (seeded RNG)

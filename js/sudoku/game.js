@@ -12,10 +12,25 @@ import { dailyLine } from '../daily.js';
 const RAGE_MAX = 3, EARN_EVERY = 9, HIST_MAX = 400;
 const LEVEL_LINE = { chill: 'Relaxing. Just the basics.', warm: 'A little more thinking.', spicy: 'Needs a few tricks.', rage: 'Bring snacks.' };
 const SAYS = {
-  two: ['RAAAGE! Okay. One of these two.', 'Grr! I peeked in the box. Two choices!', 'Hmph! It is one of these.'],
-  easy: ['GRR! This box is easy, look!', 'Rage says: try right here.', 'This one! This one!'],
-  wrong: ['Nope! That number was wrong.', 'Hmph! Not that one.', 'Stomp! Fixed it.'],
-  full: ['FULL RAGE! Notes everywhere!', 'RAAAAGE! All the notes!'],
+  "two": [
+    "GRR! Two choices. I'm leaving the thinking to you.",
+    "One of these two. We do NOT guess before we count.",
+    "Hmph! Look at that box. You can narrow it down."
+  ],
+  "easy": [
+    "Here! This square has a smaller mystery.",
+    "That box has the fewest places to hide. Look here.",
+    "I found the easiest one. YOU finish it!"
+  ],
+  "wrong": [
+    "That number doesn't belong. No harm done.",
+    "Hmph! Back out and try another.",
+    "One mistaken number isn't a disaster. STOMP!"
+  ],
+  "full": [
+    "Notes in every square! Even the tiny ones.",
+    "RAGE! All the guesses are marked. The rest is yours."
+  ]
 };
 const pick = a => a[(Math.random() * a.length) | 0];
 

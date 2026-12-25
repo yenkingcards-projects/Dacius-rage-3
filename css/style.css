@@ -769,3 +769,26 @@ img { display: block; }
 .gstats div { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px; padding: 7px 4px; border-bottom: 1px solid rgba(255,248,236,.14); font-size: 14px; }
 .gstats b { font-weight: 900; overflow-wrap: anywhere; }
 .gstats span { color: #e8d4b4; text-align: right; }
+
+/* Optional Café Grimoire. All copy is still and readable; never overlays a puzzle. */
+.gr-book { position: relative; flex-shrink: 0; }
+.gr-book i { position: absolute; top: -6px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 10px; background: #ffe27a; color: #312013; font: 900 10px system-ui; }
+.gr-head p, .gr-next { margin: 6px 2px 12px; line-height: 1.45; color: #f0dfc3; font-size: 14px; }
+.gr-list { display: grid; gap: 7px; margin-bottom: 12px; }
+.gr-entry { display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 2px 8px; align-items: center; text-align: left; background: #70513b; border: 2px solid #29190e; border-radius: 12px; padding: 10px; color: #fff5df; min-height: 53px; }
+.gr-entry span { grid-row: span 2; font-weight: 900; text-align: center; color: #ffe27a; font-size: 16px; }
+.gr-entry b { font-size: 15px; line-height: 1.22; }
+.gr-entry small { color: #e8d4b4; font-size: 12px; }
+.gr-entry.locked { background: #433328; border-color: #33251a; color: #d5c3ad; }
+.gr-record { margin: 10px 0 14px; padding: 14px; border: 2px solid #392719; border-left: 6px solid #cc9756; border-radius: 8px; background: #f4e4c7; color: #392719; }
+.gr-record b { font-size: 14px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; }
+.gr-record p { margin: 6px 0 0; line-height: 1.55; font: 16px/1.5 Georgia, serif; color: #392719; }
+.gr-voices { display: grid; gap: 12px; margin: 14px 0; }
+.gr-line { display: flex; gap: 10px; align-items: flex-start; }
+.gr-line img { flex: 0 0 40px; image-rendering: pixelated; object-fit: contain; }
+.gr-line div { min-width: 0; flex: 1; }
+.gr-line b { color: #ffe27a; font-size: 13px; }
+.gr-line p { color: #fff5e4; margin: 3px 0 0; line-height: 1.5; font-size: 15px; overflow-wrap: anywhere; }
+.gr-nav { display: flex; gap: 8px; }
+.gr-nav button { flex: 1; font-size: 15px; min-width: 0; }
+@media (max-width: 350px) { .hbtns { gap: 5px; } .hbtns .ib { width: 42px; height: 42px; } .ducks { gap: 3px; padding-right: 6px; } .ducks small { margin-left: 0; padding-inline: 5px; } }

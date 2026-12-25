@@ -10,7 +10,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 
 const LINES = { decaf: 'Brew an Iced Latte, lots of grinds', drip: 'Brew a Mocha', double: 'Mocha, burnt beans in the way', rage: 'Coffee Pot, few spare grinds' };
 const ORDERS = ['Pure gold!', 'Grind time!', 'Midas would be jealous!', 'Brewtiful!', 'Golden!'];
-const SAYS = ['GRR! Everything I touch turns to GOLD!', 'RAAAGE! Upgrade! Upgrade! UPGRADE!', 'Hmph! Have a golden glow-up.'];
+const SAYS = ["That one belongs a tier higher. I clap!", "Upgrade time. Both beards agree.", "Sorted neatly. Please don't rearrange my cups."];
 
 let root = null, goHome = null, el = {}, cur = null, sel = -1, busy = false, shown = [], drag = null, skipClick = false, bound = false;
 const G = () => store('grind');

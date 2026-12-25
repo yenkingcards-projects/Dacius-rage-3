@@ -13,7 +13,7 @@ import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, f
 
 const LINES = { decaf: 'A small counter, three colours', drip: 'More boxes and a pillar', double: 'Taped boxes wait their turn', rage: 'A packed counter' };
 const WINS = ['Counter cleared!', 'Boxed and gone!', 'Push perfect!', 'Delivered!'];
-const SAYS = ['GRR! Move it!', 'RAAAGE! Out you go!', 'Hmph! Who stacked these?!'];
+const SAYS = ["Punctuation, people: a space between every box!", "Plot twist! These pastries are going out the door.", "An excellent exit. Very tidy paragraph."];
 const NAMES = ['Strawberry', 'Lemon', 'Pistachio', 'Blueberry', 'Raspberry', 'Grape'];
 // Counter and box colours, checked by test/contrast.mjs.
 export const PAL = { counter: '#3a2618', tile: '#4a3020', ink: '#20140c', boxes: COLORS, tape: '#fff1d6', post: '#1a0e06' };

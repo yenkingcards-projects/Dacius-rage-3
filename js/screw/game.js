@@ -9,7 +9,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 
 const LINES = { decaf: '3 colours, a roomy tray', drip: '4 colours', double: '5 colours, more panels', rage: '6 colours, a big pile' };
 const ORDERS = ['Unscrewed!', 'Machine stripped!', 'Screw-pendous!', 'Nuts and bolts and beans!', 'Taken apart!'];
-const SAYS = ['GRR! More tray! MORE!', 'RAAAGE! Two more spots, now hurry!', 'Hmph! Fine, extend the tray.'];
+const SAYS = ["A new tray. Think of it as a margin for extra notes.", "Two more spaces! Now that's good revision.", "We need a bigger desk, class. Here you go."];
 const TONES = ['#c8783a', '#e8c89a', '#8ac0a0', '#d89ab0', '#a0b4d0'];
 
 let root = null, goHome = null, el = {}, cur = null, busy = false;

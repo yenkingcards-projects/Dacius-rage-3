@@ -14,7 +14,7 @@ import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, f
 
 const LINES = { decaf: 'Three sugars, more sparkles later', drip: 'Four sugars, then five', double: 'Seven sparkles, up to ten', rage: 'Five sugars, up to twelve sparkles' };
 const WINS = ['Sugar rush!', 'Sweet sparkle!', 'Jar of joy!', 'Sanded it!'];
-const SAYS = ['GRR! Spoon time!', 'RAAAGE! Scoop it out!', 'Hmph! Too much sugar!'];
+const SAYS = ["Let's scoop a little of that sugar away, dear.", "Gentle now. Room for the next layer.", "Even a full jar can make something beautiful."];
 const RAINBOW = ['#ff5a4a', '#ffa03a', '#ffd23a', '#5ad06a', '#4ab0ff', '#b48aff'];
 const FW = GW * CELL, FH = GH * CELL;
 // Jar and sugar colours, checked by test/contrast.mjs.

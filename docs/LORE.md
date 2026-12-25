@@ -1,0 +1,11 @@
+# Rage Café: the witness ledger
+
+**Developer answer key; contains Café Grimoire spoilers.** DR3 is a standalone cozy anthology, not another war campaign. The café was founded at a reopened road where travellers could sit before continuing. After the earlier gardens fell, accounts of meals, funny failures, and firsts travelled in separate fragments. The recipe book appeared to be a cookbook because later hands bound the scraps together and added that label. Its true name, *What Happened at the Table*, reveals it is a witness ledger. It records ordinary events and differing memories rather than dictating how to recreate the past.
+
+The eighteen gardens passed the old feast ledger hand to hand. Twelve fragments from the lost gardens survived through different merchants. Different dates and handwriting are clues to independent witnesses, **not** contradictions that need erasing. Queen L's old words, 'Keep this day', meant remember what happened, not trap everyone in the day. This game's ending keeps that intention alive: another guest gets a plate, the door stays open, and the next line belongs to tomorrow's visitor. The ledger isn't magical, the extra plate has no revealed occupant, and DR3 never discloses DR1/DR2/DR4's hidden identities, later events or major twists.
+
+The twelve chapters are accessible through the book button. Available at 0, 1, 2, 4, 6, 9, 12, 16, 20, 25, 32 and 40 lifetime wins across all games; old statistics count. Nothing costs ducks or needs a streak or particular game. Chapters unlock silently; reading is entirely optional and saved separately under `S.lore.read`.
+
+Character voices: Dacius grumpy but loves his guests (also ribs and coffee); Queen L gently brave; Twobeard meticulous cataloguer, card collector and fishkeeper; Wheresscuba gruff, precise and cat-soft underneath; Barnold warmly devout, patient and generous; Thrillhouse a sharp English teacher who sees clues in words and likes literary jokes; BBear kind, creative, loves butterflies and art. Rage barks stay short and match the puzzle mechanics and the actual helper, not long story speeches. Original portrait art is reused; no external art or audio.
+
+See [shared saga canon (developer spoilers)](SAGA.md) for the cross-game chronology.

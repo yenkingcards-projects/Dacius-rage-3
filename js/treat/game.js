@@ -12,7 +12,7 @@ import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, f
 
 const LINES = { decaf: 'Two layers, growing to three', drip: 'Three layers, growing to four', double: 'A tall pile, more treats later', rage: 'Four layers, five later, every treat' };
 const WINS = ['Counter cleared!', 'Treats for everyone!', 'Bakery case, empty!', 'Sweet rage!'];
-const SAYS = ['GRR! Hand those over!', 'RAAAGE! Three at once!', 'Hmph! I sort faster than that.'];
+const SAYS = ["Three together. Everyone gets a treat.", "Hang on, I'll find their third friend.", "There we go. Save a sweet one for the next guest."];
 const COMBOS = ['Tasty!', 'Sweet!', 'Fresh batch!', 'Yum!'];
 // Colours the contrast test checks: cream treat tiles with an ink edge on the dark counter,
 // and covered tiles dimmed but still readable.

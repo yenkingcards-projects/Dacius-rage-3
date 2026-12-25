@@ -10,7 +10,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 
 const LINES = { decaf: 'Small pieces, an empty tray', drip: 'Some stale cubes in the way', double: 'Bigger pieces, more lines', rage: 'Big pieces, a crowded tray' };
 const ORDERS = ['Sweet!', 'Sugar rush!', 'Dissolved!', 'One lump or two?', 'Cube-tastic!'];
-const SAYS = ['GRR! SMASH the sugar!', 'RAAAGE! Who stacked all this sugar?', 'Hmph! Stomp stomp, all gone.'];
+const SAYS = ["WHO stacked the sugar this high? Lovely. SMASH!", "I can fix the sugar. I can't fix the crumbs.", "Stand back. The counter needs room!"];
 const SWEET = ['Sweet!', 'Double sweet!', 'Sugar storm!', 'MEGA SWEET!'];
 
 let root = null, goHome = null, el = {}, cur = null, sel = -1, busy = false, shown = [], drag = null, skipClick = false, bound = false;

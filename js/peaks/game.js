@@ -11,7 +11,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 
 const LINES = { decaf: 'King and Ace connect, extra stock', drip: 'King and Ace connect, at first', double: 'No wrapping from King to Ace', rage: 'No wrapping, a thin stock' };
 const WINS = ['Peaks cleared!', 'Summit of rage!', 'Mountain of beans, gone!', 'Top of the mug!'];
-const SAYS = ['GRR! That card fits now. Because I said so.', 'RAAAGE! Wild card!', 'Hmph! Rules are for decaf drinkers.'];
+const SAYS = ["Look, love. A card that belongs here.", "One little exception, then back to the rules.", "Let's make room for the next card."];
 const CHAINS = ['Chain!', 'Hot streak!', 'Brewing!', 'On a roll!'];
 // Four coffee suits, drawn by the game's own art.
 const SUITS = [s => beanPic(s), s => cupPic('#7a4424', s), s => flamePic(s), s => duckPic(s, true)];

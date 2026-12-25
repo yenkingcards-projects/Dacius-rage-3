@@ -10,7 +10,7 @@ import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, 
 
 const LINES = { decaf: 'Starts 5 by 5, grows to 7', drip: 'Starts 6 by 6, grows to 8', double: 'Starts 7 by 7, grows to 9', rage: 'Up to 10 by 10, long winding ribbons' };
 const WINS = ['Every syrup joined!', 'Smooth pour!', 'Latte art master!', 'Ribbons of rage!'];
-const SAYS = ['GRR! This way, obviously!', 'RAAAGE! Syrup highway!', 'Hmph! I could draw this asleep.'];
+const SAYS = ["I'll draw one route. No crossing the streams.", "There. A straight shot between the right cups.", "Follow that path. Don't make it harder than it is."];
 // The tray and the syrup colours, checked by test/contrast.mjs: every syrup stands out on the tray.
 export const PAL = { tray: '#3a2618', cell: '#4a3020', grid: '#2a1a0e', ink: '#20140c', syrups: COLORS };
 

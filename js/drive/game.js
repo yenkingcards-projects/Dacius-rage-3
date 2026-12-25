@@ -11,7 +11,7 @@ import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, f
 const LINES = { decaf: 'A small counter, lots of spare moves', drip: 'A few big mugs join in', double: 'A packed counter', rage: 'Rush hour, barely any spare moves' };
 const ORDERS = ['Large mocha to go!', 'One oat latte, extra rage!', 'Double espresso, step on it!', 'Iced caramel, extra whip!', 'Hot cocoa for the kids!', 'Pumpkin rage latte!'];
 const WINS = ['Counter cleared!', 'Rush hour crushed!', 'Order up, all of them!', 'Every mug served!'];
-const SAYS = ['GRR! Off my counter!', 'RAAAGE! Mug toss!', 'Hmph! Who stacked these?!'];
+const SAYS = ["Exit, stage left! I'll clear the front row.", "Ensemble cast, make room for the mugs!", "Those cups wanted to leave the story anyway."];
 // Colours the contrast test checks: dark espresso counter, cream rims, coffee and latte art.
 export const PAL = { counter: '#3a2618', rim: '#fff1d6', coffee: '#4a2614', crema: '#c98c52', art: '#fff1d6', skin: '#f6c79c', sleeve: '#e8603a', ink: '#20140c' };
 // The barista hand, drawn reaching left (fingers at x 30-100, arm off to the right). 100 units = one cell.

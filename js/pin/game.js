@@ -16,7 +16,7 @@ const SNEAK = ['A RACCOON! It wants my crown!', 'Guards! GUARDS! There is a tras
 const GOLD = ['Ooh, shiny! More, more!', 'Gold beans! I feel so much better!', 'Yes! Fill my tub with treasure!'];
 const SAFE = ['Ahh, latte foam. How royal.', 'Foam? I love foam.'];
 const WINS = ['Long live the king!', 'Royal rescue!', 'His Majesty is saved!', 'Gold for the king!'];
-const SAYS = ['GRR! Shoo, raccoon! And YOU, coffee, cool it!', 'RAAAGE! Nobody burns my king!', 'Hmph! Everybody calm down. Especially you, Your Majesty.'];
+const SAYS = ["Your Majesty, behind the cup. I'll handle the raccoon.", "Save the gold. Nobody gets roasted!", "Both beards approve of a safer route."];
 
 let root = null, goHome = null, el = {}, cur = null, st = null, ctx = null, cs = 32, raf = 0, last = 0, acc = 0, said = '', saidAt = 0, ended = false, busy = false;
 const G = () => store('pin');

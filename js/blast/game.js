@@ -13,7 +13,7 @@ import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, f
 
 const LINES = { decaf: 'Four flavours, a short order', drip: 'Five flavours and sugar crates', double: 'Three things to collect', rage: 'Six flavours, tough crates' };
 const WINS = ['Order up!', 'Macaron mayhem!', 'Sweet as!', 'Tray-mendous!'];
-const SAYS = ['GRR! Quake!', 'RAAAGE! Everybody down!', 'Hmph! Too many macarons!'];
+const SAYS = ["Macarons everywhere. A perfectly reasonable reason to stomp!", "Stand back. I'm clearing the tray!", "Who made this many macarons? Good. We can eat the extras."];
 const BIG = ['Steam Rocket!', 'Grump Bomb!'];
 // The tray and macaron colours, checked by test/contrast.mjs.
 export const PAL = { tray: '#3a2618', ink: '#20140c', macs: COLORS, crate: '#fff1d6', bomb: '#2a1a0e', bombRing: '#ff5a4a' };
