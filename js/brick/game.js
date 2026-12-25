@@ -4,6 +4,7 @@ import { S, save } from '../save.js';
 import { BW, BH, PY, R, makeLevel, newGame, launch, step, left, paddleW, autopilot } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -81,9 +82,10 @@ function loop(t) {
 function tick(dt, rand) {
   step(g, dt, rand);
   // juice: a short glowing trail behind each bean, and bits off every broken brick
-  for (const b of g.balls) { const t = b.trail || (b.trail = []); if (!b.stuck) t.unshift([b.x, b.y]); if (t.length > 5 || b.stuck) t.pop(); }
+  for (const b of g.balls) { const t = b.trail || (b.trail = []); if (!b.stuck) t.unshift([b.x, b.y]); if (t.length > 13 || b.stuck) t.pop(); }
   for (const br of (g.broke || []).splice(0)) {
     const c = br.kind === 'cup' ? PAL.cup1 : br.tint || PAL.ball;
+    if (el.court) { const [sx, sy] = fx.onCanvas(el.court, br.x + br.w / 2, br.y + br.h / 2, BW, BH); fx.burst(sx, sy, { n: 7, c, v: 210 }); }
     for (let i = 0; i < 7; i++) bits.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 180, t: 1, c });
   }
   if (bits.length) { for (const p of bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; p.t -= dt * 2.2; } bits = bits.filter(p => p.t > 0); if (bits.length > 80) bits.splice(0, bits.length - 80); }
@@ -111,15 +113,32 @@ function paint() {
 
 // ---- drawing ----
 // Colours the tests check for contrast: the ball must pop off the counter.
-export const PAL = { bgTop: '#3a2418', bg: '#22140c', ball: '#fff1c4', fire: '#ffb02a', cup2: '#e8703a', cup1: '#f6b47a', steel: '#b8c2cc' };
+export const PAL = { bgTop: '#34204a', bg: '#150c22', ball: '#fff1c4', fire: '#ffb02a', cup2: '#e8703a', cup1: '#f6b47a', steel: '#b8c2cc' };
 let bits = [];
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+// The back wall: a night skyline behind glass, painted once.
+let wallPic = null;
+function nightWall() {
+  const c = document.createElement('canvas'); c.width = BW * 2; c.height = BH * 2; const x = c.getContext('2d'); x.scale(2, 2);
+  const bg = x.createLinearGradient(0, 0, 0, BH); bg.addColorStop(0, PAL.bgTop); bg.addColorStop(.7, PAL.bg); bg.addColorStop(1, '#2a1230'); x.fillStyle = bg; x.fillRect(0, 0, BW, BH);
+  for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(255,240,255,${.08 + (i * 37 % 10) / 40})`; x.fillRect(i * 97 % BW, i * 53 % (BH * .7), 1.4, 1.4); }
+  for (let k = 0, bx = -8; bx < BW; k++) {
+    const w = 26 + (k * 41) % 30, h = 60 + (k * 67) % 110; x.fillStyle = k % 2 ? '#1c1030' : '#22143a'; x.fillRect(bx, BH - h, w, h);
+    for (let wy = BH - h + 8; wy < BH - 6; wy += 11) for (let wx = bx + 5; wx < bx + w - 5; wx += 8) if ((wx * 7 + wy * 13 + k) % 5 < 2) { x.fillStyle = ['rgba(255,190,110,.3)', 'rgba(255,120,170,.26)', 'rgba(110,210,255,.26)'][(wx + wy | 0) % 3]; x.fillRect(wx, wy, 3.4, 5); }
+    bx += w + 2;
+  }
+  return c;
+}
+// a soft pool of light, squashed by k
+function lamp(x, y, r, c, a, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, k); const q = ctx.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`);
+  ctx.fillStyle = q; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore();
+}
 function draw() {
   if (!ctx) return;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
-  const bg = ctx.createLinearGradient(0, 0, 0, BH); bg.addColorStop(0, PAL.bgTop); bg.addColorStop(1, PAL.bg);
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, BW, BH);
-  ctx.fillStyle = 'rgba(255,240,220,.05)'; for (let y = 0; y < BH; y += 40) ctx.fillRect(0, y, BW, 20);
+  if (!wallPic) wallPic = nightWall();
+  if (wallPic) ctx.drawImage(wallPic, 0, 0, BW, BH); else { ctx.fillStyle = PAL.bg; ctx.fillRect(0, 0, BW, BH); }
   ctx.lineWidth = 2; ctx.strokeStyle = '#20140c';
   for (const b of g.bricks) {
     if (b.hp <= 0) continue;
@@ -131,24 +150,30 @@ function draw() {
       ctx.fillStyle = '#f4e4cc'; ctx.fillRect(b.x + 4, b.y + 4, b.w - 8, 4);
       if (b.hp === 1) { ctx.beginPath(); ctx.moveTo(b.x + b.w * 0.4, b.y + 2); ctx.lineTo(b.x + b.w * 0.5, b.y + b.h * 0.6); ctx.lineTo(b.x + b.w * 0.42, b.y + b.h - 2); ctx.stroke(); }
     } else {
-      ctx.fillStyle = b.tint; rr(b.x, b.y, b.w, b.h, 5); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(b.x + 4, b.y + 3, b.w * 0.35, 3);
-      ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(b.x + 2, b.y + b.h - 5, b.w - 4, 3);
+      ctx.fillStyle = b.tint; rr(b.x, b.y, b.w, b.h, 5); ctx.fill();
+      // sugar shine: a bright top, a shaded foot and a glint
+      ctx.fillStyle = 'rgba(255,255,255,.38)'; rr(b.x + 2, b.y + 2, b.w - 4, b.h * 0.42, 4); ctx.fill();
+      ctx.fillStyle = 'rgba(60,20,60,.2)'; ctx.fillRect(b.x + 2, b.y + b.h - 5, b.w - 4, 4);
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(b.x + 5, b.y + 4, b.w * 0.24, 2.4);
+      rr(b.x, b.y, b.w, b.h, 5); ctx.stroke();
     }
   }
   for (const d of g.drops) {
     ctx.fillStyle = d.kind === 'wide' ? '#7ad0ff' : '#ffd23a'; ctx.beginPath(); ctx.arc(d.x, d.y, 10, 0, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#20140c'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.kind === 'wide' ? '<>' : 'x3', d.x, d.y + 1);
   }
-  // the saucer
+  // the saucer, with a pool of light under it
   const pw = paddleW(g);
+  ctx.globalCompositeOperation = 'lighter'; lamp(g.px, PY + 9, pw, '255,150,80', .5, .36); ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#fff8ec'; ctx.beginPath(); ctx.ellipse(g.px, PY + 6, pw / 2, 9, 0, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#e8d4b4'; ctx.beginPath(); ctx.ellipse(g.px, PY + 4, pw / 3.2, 4, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#d63a2a'; ctx.fillRect(g.px - pw / 2 + 6, PY + 9, pw - 12, 3);
   // the beans
   // the beans: a bright glowing bean with a dark edge so it never hides on the dark counter
   for (const b of g.balls) {
-    for (const t of b.trail || []) { ctx.fillStyle = g.fire > 0 ? 'rgba(255,140,40,.28)' : 'rgba(255,242,200,.2)'; ctx.beginPath(); ctx.arc(t[0], t[1], R * 0.75, 0, 7); ctx.fill(); }
+    fx.ribbon(ctx, b.trail || [], R * 2.6, g.fire > 0 ? '255,120,30' : '255,200,130', g.fire > 0 ? .95 : .6);
+    ctx.globalCompositeOperation = 'lighter';
+    lamp(b.x, b.y, R * (g.fire > 0 ? 5 : 3.6), g.fire > 0 ? '255,120,30' : '255,215,150', .5, 1); ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = g.fire > 0 ? 'rgba(255,140,40,.55)' : 'rgba(255,242,200,.35)'; ctx.beginPath(); ctx.arc(b.x, b.y, R + 5, 0, 7); ctx.fill();
     ctx.fillStyle = g.fire > 0 ? PAL.fire : PAL.ball; ctx.beginPath(); ctx.ellipse(b.x, b.y, R, R * 0.8, Math.atan2(b.vy, b.vx), 0, 7); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(b.x - R * 0.6, b.y); ctx.quadraticCurveTo(b.x, b.y - 3, b.x + R * 0.6, b.y); ctx.stroke();
@@ -198,7 +223,7 @@ function win() {
 // Test hook: play the court for some seconds with a steady hand, or by autopilot.
 export function brickSim(sec, auto = true, rand) {
   for (let t = 0; t < sec && !cur.won; t += 1 / 60) {
-    if (auto) { autopilot(g); if (g.balls.some(b => b.stuck)) launch(g); }
+    if (auto) { autopilot(g); if (g.balls.some(b => b.stuck)) launch(g, rand); }
     tick(1 / 60, rand);
     if (!g.balls.length) break;
   }

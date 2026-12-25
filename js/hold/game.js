@@ -5,6 +5,7 @@ import { S, save } from '../save.js';
 import { VW, VH, makeLevel, newRun, step, ground, auto } from './engine.js';
 import { iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -81,7 +82,7 @@ function tick(dt, pilot) {
   if (!going || cur.won || busy || paused) return;
   step(g, dt, pilot ? pilot(g) : hold);
   for (const e of g.events.splice(0)) {
-    if (e === 'perfect') { sfx.good(); if (g.perfect <= SKILL || Math.random() < 0.4) toast(pick(PERFECT), 700); }
+    if (e === 'perfect') { sfx.good(); const r = el.cv.getBoundingClientRect(); fx.burst(r.left + r.width * .3, r.top + r.height * .7, { n: 20, c: '#ffd890', v: 300 }); if (g.perfect <= SKILL || Math.random() < 0.4) fx.word(r.left + r.width * .42, r.top + r.height * .45, pick(PERFECT), '#ff9a5a', 34); }
     else if (e === 'bonk') { sfx.wrong(); buzz(30); }
     else if (e === 'finish') { win(); return; }
   }
@@ -119,32 +120,41 @@ function draw() {
   // sky gets cooler as the coffee cools
   const cool = Math.min(1, g.t / L.time);
   const sky = ctx.createLinearGradient(0, 0, 0, VH);
-  sky.addColorStop(0, mix('#ff9a4a', '#5a4a9a', cool)); sky.addColorStop(1, mix('#ffe0a0', '#e88a7a', cool));
+  sky.addColorStop(0, mix('#5a3a9a', '#160e38', cool)); sky.addColorStop(.42, mix('#ff6a7a', '#5a2a78', cool)); sky.addColorStop(.75, mix('#ffc878', '#c8506a', cool)); sky.addColorStop(1, mix('#ffe8b0', '#ff9a6a', cool));
   ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
+  // stars come out as the sun goes down
+  ctx.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { ctx.globalAlpha = cool * (.3 + .7 * Math.abs(Math.sin(i * 7 + g.t * 1.4))); ctx.fillRect(i * 97 % VW, i * 41 % (VH * .45), 1.5, 1.5); } ctx.globalAlpha = 1;
+  const sy = VH * (.3 + cool * .3), sun = ctx.createRadialGradient(VW * .68, sy, 10, VW * .68, sy, 150); sun.addColorStop(0, 'rgba(255,250,220,1)'); sun.addColorStop(.24, 'rgba(255,226,150,1)'); sun.addColorStop(.27, 'rgba(255,170,90,.5)'); sun.addColorStop(1, 'rgba(255,120,80,0)');
+  ctx.fillStyle = sun; ctx.fillRect(0, 0, VW, VH);
+  // Tokyo slides by in two layers, windows lighting up as it gets late
+  skyline(g.x * .05, VH * .66, 26, 64, mix('#d8607a', '#4a2460', cool), cool * .5, 11); skyline(g.x * .12, VH * .72, 34, 92, mix('#8a3a68', '#24143c', cool), .25 + cool * .75, 5);
   ctx.fillStyle = 'rgba(255,248,236,.35)';
   for (let k = 0; k < 5; k++) { const x = ((k * 173 - g.x * 0.08) % (VW + 120) + VW + 120) % (VW + 120) - 60; cloud(x, 40 + (k * 37) % 90); }
   ctx.save(); ctx.scale(z, z); ctx.translate(-camX, -camY);
   const x0 = camX - 10, x1 = camX + VW / z + 10;
   // far hills
-  ctx.fillStyle = 'rgba(122,68,36,.35)'; ctx.beginPath(); ctx.moveTo(x0, camY + VH / z);
+  ctx.fillStyle = mix('#7a3050', '#2c1638', cool); ctx.beginPath(); ctx.moveTo(x0, camY + VH / z);
   for (let x = x0; x <= x1; x += 16) ctx.lineTo(x, ground(L.H, x * 0.6 + 900) - 60);
   ctx.lineTo(x1, camY + VH / z); ctx.fill();
   // the foam hills
   ctx.beginPath(); ctx.moveTo(x0, camY + VH / z + 10);
   for (let x = x0; x <= x1; x += 6) ctx.lineTo(x, ground(L.H, x));
   ctx.lineTo(x1, camY + VH / z + 10); ctx.closePath();
-  const body = ctx.createLinearGradient(0, BASE_Y() - 150, 0, BASE_Y() + 200); body.addColorStop(0, '#9a5a30'); body.addColorStop(1, '#4a2614');
+  const body = ctx.createLinearGradient(0, BASE_Y() - 150, 0, BASE_Y() + 200); body.addColorStop(0, '#a8623a'); body.addColorStop(.5, '#6a3420'); body.addColorStop(1, '#2e1620');
   ctx.fillStyle = body; ctx.fill();
   ctx.lineWidth = 14; ctx.strokeStyle = '#fff4dc'; ctx.lineJoin = 'round';
   ctx.beginPath(); for (let x = x0; x <= x1; x += 6) { const y = ground(L.H, x) + 5; x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
   ctx.lineWidth = 3; ctx.strokeStyle = '#20140c';
   ctx.beginPath(); for (let x = x0; x <= x1; x += 6) { const y = ground(L.H, x) - 2; x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
+  // sunlight caught along the crest
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,190,120,.75)'; ctx.beginPath(); for (let x = x0; x <= x1; x += 6) { const y = ground(L.H, x) + 13; x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
   // beans sprinkled on the foam
   ctx.fillStyle = '#6a3a1c';
   for (let x = Math.ceil(x0 / 90) * 90; x < x1; x += 90) { ctx.beginPath(); ctx.ellipse(x + 30, ground(L.H, x + 30) + 30 + (x % 270) / 9, 6, 4, 0.4, 0, 7); ctx.fill(); }
   // the giant mug at the end
   const mx = L.H.len, my = ground(L.H, mx);
   if (mx < x1 + 200) mug(mx, my);
+  wake(gy);
   // the duck
   const ang = Math.atan2(g.vy, g.vx), heavy = hold && going;
   ctx.save(); ctx.translate(g.x, g.y - 16); ctx.rotate(ang);
@@ -155,6 +165,26 @@ function draw() {
   if (duck.complete && duck.naturalWidth) try { ctx.drawImage(duck, -24, -26, 48, 48); } catch { /* not loaded yet */ }
   ctx.restore();
   ctx.restore();
+}
+// ---- the city behind the hills, and the foam the duck kicks up (looks only) ----
+function skyline(off, base, w, h, c, lit, seed) {
+  const first = Math.floor(off / w);
+  for (let i = first; i <= first + VW / w + 1; i++) {
+    const n = Math.abs(Math.sin(i * 12.9898 + seed) * 43758.5453) % 1, bh = h * (.35 + n * .65), x = i * w - off;
+    ctx.fillStyle = c; ctx.fillRect(x, base - bh, w - 2, VH - base + bh); if (n > .8) ctx.fillRect(x + w / 2, base - bh - 14, 2, 14);
+    if (lit > .05) { ctx.fillStyle = n > .5 ? '#ffd890' : '#ff9ac8'; ctx.globalAlpha = lit * .8; for (let q = 0; q < 14; q++) if ((q * 7 + i * 3) % 5 < 2) ctx.fillRect(x + 5 + (q % 3) * ((w - 10) / 3), base - bh + 8 + ((q / 3) | 0) * 12, 3, 5); ctx.globalAlpha = 1; }
+  }
+}
+let spray = [], trail = [], seen = 0;
+function wake(gy) {
+  const dt = Math.min(.05, Math.max(0, g.t - seen)); if (g.t < seen) { spray = []; trail = []; } seen = g.t;
+  const sp = Math.hypot(g.vx, g.vy), low = gy - g.y < 6;
+  if (dt) { trail.unshift([g.x, g.y - 16]); if (trail.length > 26) trail.pop(); if (low && sp > 260 && spray.length < 60) for (let i = 0; i < 2; i++) spray.push({ x: g.x - 14, y: gy, vx: -sp * (.1 + Math.random() * .3), vy: -60 - Math.random() * sp * .3, r: 2 + Math.random() * 4, t: 1 }); }
+  // a ribbon of light behind the duck: longer and hotter the faster it goes
+  const hot = Math.min(1, Math.max(0, (sp - 260) / 500)); const c = g.boost > 0 ? '255,130,40' : '255,214,170';
+  fx.ribbon(ctx, trail, 44, c, hot * .6); fx.ribbon(ctx, trail, 18, '255,250,235', hot * .55);
+  for (const p of spray) { p.t -= dt * 1.7; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; if (p.t > 0) { ctx.globalAlpha = p.t; ctx.fillStyle = '#fff6e4'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } }
+  ctx.globalAlpha = 1; spray = spray.filter(p => p.t > 0);
 }
 const BASE_Y = () => 300;
 function cloud(x, y) { ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.arc(x + 18, y - 6, 20, 0, 7); ctx.arc(x + 40, y, 15, 0, 7); ctx.fill(); }

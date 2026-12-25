@@ -34,6 +34,7 @@ like these more than her other phone games.
 - `node test/structure.mjs` every game in js/games.js has its file, helper, tile, contract and offline copy; games don't import each other; game styles don't touch shared pieces; a broken game (file fails, bad save, open throws) leaves home and the other games working
 - `node test/five.mjs` Triple Treat, Word Brew, Latte Lines, Foam Pop, Mug Memory: every counter, grid, tray, cup and table checked (treat orders replayed, words readable and no rude filler, full-board line answers, foam autopilot clears every cup, exact memory pairs) + play-throughs with Rage and dailies
 - `node test/more.mjs` Macaron Mayhem, Grinder Gulp, Sprinkle Shot, Pastry Push, Sugar Sand: autopilots win every tray, floor, picture and jar, every counter replays its build order, exact bottle syrup + play-throughs with undo, Rage and dailies
+- `node test/glow.mjs` the Tokyo After Dark layer: offline files, every mood shows on the night, effects never throw, switches work, no style leaks
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
 
@@ -41,6 +42,10 @@ like these more than her other phone games.
 - index.html, manifest.webmanifest, sw.js (saved copy first for instant opens, refreshed in the background; bump VERSION on every deploy and add new files to FILES). A new VERSION saves every file fresh and takes over; main.js reloads the page once when it does.
 - css/style.css: shared look (warm wood + cream) and most games; css/games/<id>.css: a game's own look, loaded at start for games with `css: true` (Rage Peaks and the ten Dec 21 games). `.pstage` is the shared play area.
 - js/games.js: the game list. Order, shelf, helper, trophy words and how each game loads. Imports nothing.
+- js/scene.js: the living backdrop (#sky canvas under #app): neon Tokyo street on home (snow in December, silver sedan drifts by), blurred city through wet glass in a game's `mood` colour (games.js). 30 fps cap; STILL games get one still picture.
+- js/fx.js: one particle canvas (#fx) for all games: burst, ring, word, popAt, fireworks, flyDucks, ribbon (light trail on a game's own canvas). onCanvas() turns canvas spots into screen spots. Never throws into a game.
+- js/music.js: lo-fi cafe music made in code; plays on the audio.js bus.
+- css/glow.css: loaded after style.css: night palette, neon, glass panels, wood grain (--grain), cut-in, tile zoom.
 - js/main.js: home screen, game tiles, settings. Loads each game on its own (import()); one that fails to load is left off home, and every call into a game goes through run(), so a game that throws goes home with a toast instead of blanking the app
 - js/art.js: heroes (DR1 champion pixel style: 32x36 sprite, crisp outline, scaled 4x), ducks, icons, tiles, flames
 - js/rage.js: the Rage charge meter (tap fast while Dacius storms in; fill it for FULL RAGE)
@@ -129,6 +134,12 @@ When Dacius storms in, a meter pops up: tap fast to fill it before time runs out
 
 ## Rage helpers (Ben asked, Dec 20 2026)
 The Dacius Rage 1 champions take turns storming in for Rage (cafe.js HELPERS, helperOf, helperName): Dacius (Rage Doku, Sugar Cube Smash, Mug Shot), Queen L (Picture Rage, Rage Peaks), BBear (Sparkle, Hold Your Rage), Twobeard (Brain Rage, Golden Grind, Pin Panic), Wheresscuba (Pour Decisions, Quackdown), Barnold (Espresso Yourself, Brick Rage), Thrillhouse (Screw Loose, Drive-Thru, Foam Pop). Dec 21 games: Barnold (Triple Treat, Sprinkle Shot), Queen L (Word Brew, Sugar Sand), Wheresscuba (Latte Lines), BBear (Mug Memory), Dacius (Macaron Mayhem), Twobeard (Grinder Gulp), Thrillhouse (Pastry Push). walkIn finds the game from the screen class (scr pour ...), stores el.who, adds speed lines (.run), a landing squash (.land), a name tag (.tag, .named) and a FULL glow (.full); stormIn adds a shock ring. The Brain Rage fake-out timer is always Dacius. Win cards and the Duck Shop still show Dacius; buyRage shows the game's helper. Text that names the helper uses helperName(game), never a hard-coded name. Pronoun-free lines for helpers.
+
+## Tokyo After Dark (Dec 25 2026, docs/PRD.md)
+- New game: give it a `mood: '#hex'` in games.js (test/glow.mjs checks it shows on the night), call fx.js where things match or break, and put its board in the glow list of css/glow.css.
+- FULL RAGE plays cutIn(helper) (cafe.js) before the bonus. Tiles grow into games with a View Transition (morph/enter/leave in main.js); without support it just opens.
+- Settings: Music and Moving background. Reduced motion holds everything still.
+- Piece class names in style.css are shared by all games: scope them (`.mugs .mug`, `.sgrid .sc`).
 
 ## Look and motion
 Every playable piece must stand out on a phone in daylight: light pieces on dark, dark on light, or a cream ring (--ring) around them. test/contrast.mjs checks it; add new palettes as an exported PAL and a check there.

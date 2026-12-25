@@ -17,7 +17,7 @@ const SAYS = ['GRR! Spoon time!', 'RAAAGE! Scoop it out!', 'Hmph! Too much sugar
 const RAINBOW = ['#ff5a4a', '#ffa03a', '#ffd23a', '#5ad06a', '#4ab0ff', '#b48aff'];
 const FW = GW * CELL, FH = GH * CELL;
 // Jar and sugar colours, checked by test/contrast.mjs.
-export const PAL = { jar: '#2a1a0e', jarHi: '#3a2618', ink: '#20140c', line: '#ff6a4a', sugars: COLORS };
+export const PAL = { jar: '#1c1026', jarHi: '#38204a', ink: '#20140c', line: '#ff6a4a', sugars: COLORS };
 
 let root = null, goHome = null, el = {}, cur = null, L = null, ctx = null, raf = 0, busy = false;
 let fx = [], drag = null, sel = -1, hud = {}, falling = false;
@@ -218,6 +218,12 @@ function draw() {
     ctx.fillStyle = `rgb(${c.map(n => Math.max(0, Math.min(255, n + shade))).join()})`;
     ctx.beginPath(); for (const i of l) ctx.rect((i % GW) * CELL, ((i / GW) | 0) * CELL, CELL, CELL); ctx.fill();
   }
+  // a lit crust: the top grain of every column catches the light
+  ctx.fillStyle = 'rgba(255,255,255,.42)'; ctx.beginPath();
+  for (let x = 0; x < GW; x++) for (let y = 0; y < g.length / GW; y++) if (g[y * GW + x] >= 0) { ctx.rect(x * CELL, y * CELL, CELL, CELL * .4); break; }
+  ctx.fill();
+  // the glass jar: bright edges and one long reflection
+  const gl = ctx.createLinearGradient(0, 0, FW, 0); for (const [k, a] of [[0, .26], [.05, .05], [.1, .12], [.17, .12], [.171, 0], [.94, 0], [1, .22]]) gl.addColorStop(k, `rgba(255,225,255,${a})`); ctx.fillStyle = gl; ctx.fillRect(0, 0, FW, FH);
   // the line at the top
   ctx.setLineDash([10, 8]); ctx.strokeStyle = PAL.line; ctx.lineWidth = 3; ctx.globalAlpha = cur.stuck ? 1 : .6;
   ctx.beginPath(); ctx.moveTo(0, TOP * CELL); ctx.lineTo(FW, TOP * CELL); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;

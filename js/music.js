@@ -16,7 +16,7 @@ READY.add((ctx, lim, room, h) => {
   soft.connect(out); out.connect(lim); const send = ac.createGain(); send.gain.value = .5; out.connect(send).connect(room);
   tuneMusic();
 });
-const level = () => S.settings.sound && S.settings.music ? (document.querySelector('.home') ? .34 : .22) : 0;
+const level = () => S.settings.sound && S.settings.music ? (document.querySelector('.home') ? .62 : .4) : 0;
 // Call when a screen or a setting changes.
 export function tuneMusic() {
   if (!ac) return; const v = level(), t = ac.currentTime;

@@ -127,3 +127,17 @@ HEARD.add(name => {
   else if (name === 'place') { if (px) for (let i = 0; i < 4; i++) add({ kind: 'spark', x: px, y: py, vx: R(-90, 90), vy: R(-120, 20), drag: 4, r: R(1.4, 2.4), c: mood(), life: .32 }); }
   else if (name === 'stomp') { const s = document.querySelector('#app .pstage, #app .stage'); if (s) { const [x, y, m] = middle(s); ring(x, y, '#ff7a3a', m * .5); burst(x, y, { n: 26, c: '#ffb02a', v: 460 }); mark = -1e9; } }
 });
+
+// A smooth ribbon of light behind something that flies, drawn on a game's own canvas. pts: newest first,
+// w: width at the head, c: 'r,g,b', a: strength at the head. It tapers and fades to nothing at the tail.
+export function ribbon(x, pts, w, c, a) {
+  const n = pts.length; if (n < 3 || a <= 0) return;
+  const l = [], r = [];
+  for (let i = 0; i < n; i++) {
+    const p = pts[Math.max(0, i - 1)], q = pts[Math.min(n - 1, i + 1)], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1, h = w / 2 * (1 - i / (n - 1));
+    l.push([pts[i][0] - dy / d * h, pts[i][1] + dx / d * h]); r.push([pts[i][0] + dy / d * h, pts[i][1] - dx / d * h]);
+  }
+  const [hx, hy] = pts[0], far = Math.max(1, ...pts.map(p => Math.hypot(p[0] - hx, p[1] - hy))), g2 = x.createRadialGradient(hx, hy, 0, hx, hy, far);
+  g2.addColorStop(0, `rgba(${c},${a})`); g2.addColorStop(.5, `rgba(${c},${a * .4})`); g2.addColorStop(1, `rgba(${c},0)`);
+  x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = g2; x.beginPath(); for (const p of l.concat(r.reverse())) x.lineTo(p[0], p[1]); x.closePath(); x.fill(); x.restore();
+}

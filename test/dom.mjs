@@ -14,7 +14,12 @@ export async function page() {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/<script[^>]*><\/script>/g, '');
   const dom = new JSDOM(html, { url: 'http://localhost/?debug', pretendToBeVisual: true });
   const w = dom.window;
-  w.HTMLCanvasElement.prototype.getContext = function () { if (!this._c) this._c = createCanvas(this.width || 300, this.height || 150); return this._c.getContext('2d'); };
+  w.HTMLCanvasElement.prototype.getContext = function () { if (!this._c) {
+      this._c = createCanvas(this.width || 300, this.height || 150);
+      // a page canvas drawn onto another one: hand over the real canvas behind it, as a browser would
+      const x = this._c.getContext('2d'), di = x.drawImage; x.drawImage = function (img, ...a) { return di.call(this, img._c || img, ...a); };
+    }
+    return this._c.getContext('2d'); };
   w.HTMLCanvasElement.prototype.toDataURL = function () { return this._c ? this._c.toDataURL() : 'data:,'; };
   for (const k of ['window', 'document', 'localStorage', 'navigator', 'location', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'HTMLElement', 'Event']) {
     try { globalThis[k] = k === 'window' ? w : w[k]; } catch { Object.defineProperty(globalThis, k, { value: w[k], configurable: true }); }

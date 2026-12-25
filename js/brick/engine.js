@@ -33,8 +33,8 @@ export function newGame(L, lives = 3) {
 }
 export const left = g => g.bricks.filter(b => b.kind !== 'steel' && b.hp > 0).length;
 export const paddleW = g => g.pw * (g.wide > 0 ? 1.5 : 1);
-export function launch(g) {
-  for (const b of g.balls) if (b.stuck) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 0.6; b.vx = Math.cos(a) * g.speed; b.vy = Math.sin(a) * g.speed; b.stuck = false; }
+export function launch(g, rand = Math.random) {
+  for (const b of g.balls) if (b.stuck) { const a = -Math.PI / 2 + (rand() - 0.5) * 0.6; b.vx = Math.cos(a) * g.speed; b.vy = Math.sin(a) * g.speed; b.stuck = false; }
 }
 // Advance by dt seconds. Pushes events: 'hit', 'break', 'paddle', 'lose', 'drop:wide', 'drop:multi', 'clear', 'over'.
 export function step(g, dt, rand = Math.random) {

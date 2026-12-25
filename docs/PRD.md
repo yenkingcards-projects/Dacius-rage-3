@@ -22,19 +22,23 @@ the first FULL RAGE and the first win.
 ## Items
 Status: [ ] open, [x] built and checked on screen.
 
-1. [ ] **Fix what is broken.** Mug Shot's screen is squashed (another game's style leaks in). Espresso
+1. [x] **Fix what is broken.** Mug Shot's screen is squashed (another game's style leaks in). Espresso
    Yourself's score sits in a stray purple box. Check every game for the same kind of leak.
-2. [ ] **Living Tokyo night.** Home opens on a neon street in the rain (snow in December): moon, skyline,
+2. [x] **Living Tokyo night.** Home opens on a neon street in the rain (snow in December): moon, skyline,
    signs, wet road with reflections, and a silver sedan that drifts past with tyre smoke.
-3. [ ] **Every game has its own mood.** Behind each game: city lights out of focus through a wet café
+3. [x] **Every game has its own mood.** Behind each game: city lights out of focus through a wet café
    window, in that game's colour. Tiles on home carry the same colour.
-4. [ ] **Boards look made of something.** Wood grain, rim light, soft shadow and a colour glow.
-5. [ ] **Every match bursts.** One shared particle layer: sparks, crumbs, rings and floating words, used by
+4. [x] **Boards look made of something.** Wood grain, rim light, soft shadow and a colour glow.
+5. [x] **Every match bursts.** One shared particle layer: sparks, crumbs, rings and floating words, used by
    every game at the spot where it happened.
-6. [ ] **Anime Rage.** FULL RAGE brings a slanted cut-in with the champion, speed lines and their name.
-7. [ ] **Wins feel big.** Fireworks, ducks that fly out, numbers that count up.
-8. [ ] **Sound.** Quiet lo-fi café music made in code, room echo, fuller effects. Music switch in Settings.
-9. [ ] **Tiles open into games.** The tile grows into the game and shrinks back; home keeps its place.
-10. [ ] **Action games pass.** Hold Your Rage, Brick Rage, Foam Pop, Sugar Sand: scenery, trails, impacts.
-11. [ ] **Proof.** Every test passes, a new test/glow.mjs covers the new parts, and every game is
+6. [x] **Anime Rage.** FULL RAGE brings a slanted cut-in with the champion, speed lines and their name.
+7. [x] **Wins feel big.** Fireworks, ducks that fly into the prize line, a bigger card.
+8. [x] **Sound.** Quiet lo-fi café music made in code, room echo, fuller effects. Music switch in Settings.
+9. [x] **Tiles open into games.** The tile grows into the game and shrinks back; home keeps its place.
+10. [x] **Action games pass.** Hold Your Rage, Brick Rage, Foam Pop, Sugar Sand: scenery, trails, impacts.
+11. [x] **Proof.** Every test passes, a new test/glow.mjs covers the new parts, and every game is
     looked at on a small phone, a normal phone and a desktop.
+
+## Left out on purpose
+- Numbers counting up on the win card: the flying ducks say it better and faster.
+- Vibration changes: already good.

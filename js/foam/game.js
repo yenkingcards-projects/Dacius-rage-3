@@ -14,7 +14,7 @@ const WINS = ['Cup cleared!', 'Foam-tastic!', 'Pop goes the latte!', 'Bubble rag
 const SAYS = ['GRR! Back in the cup!', 'RAAAGE! Foam blaster!', 'Hmph! Who frothed this much?!'];
 const BIG = ['Big pop!', 'Foam avalanche!', 'Splash!', 'Huge drop!'];
 // Colours the contrast test checks: every syrup bubble stands out on the dark cup.
-export const PAL = { cup: '#2a1a0e', cupHi: '#4a3020', line: '#ff6a4a', ink: '#20140c', bubbles: COLORS, aim: '#fff1d6' };
+export const PAL = { cup: '#12202c', cupHi: '#1e3e4c', line: '#ff6a4a', ink: '#20140c', bubbles: COLORS, aim: '#fff1d6' };
 const MIN = -Math.PI + 0.18, MAX = -0.18;
 
 let root = null, goHome = null, el = {}, cur = null, L = null, g = null, ctx = null, raf = 0, last = 0, busy = false;
@@ -188,17 +188,29 @@ function win() {
 }
 
 // ---- drawing ----
+// Each colour's bubble is painted once: a glassy ball with a lit rim, a highlight and a window glint.
+const soaps = [];
+function soap(c) {
+  if (soaps[c]) return soaps[c];
+  const s = document.createElement('canvas'); s.width = s.height = 96; const x = s.getContext('2d'), q = 48 / (R + 1); x.translate(48, 48); x.scale(q, q);
+  x.beginPath(); x.arc(0, 0, R - 1, 0, 7); x.fillStyle = COLORS[c]; x.fill();
+  let g2 = x.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R); g2.addColorStop(0, 'rgba(255,255,255,.55)'); g2.addColorStop(.45, 'rgba(255,255,255,0)'); g2.addColorStop(.8, 'rgba(20,8,40,.16)'); g2.addColorStop(1, 'rgba(20,8,40,.42)'); x.fillStyle = g2; x.fill();
+  x.beginPath(); x.arc(0, 0, R * .74, .5, 1.9); x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 2; x.lineCap = 'round'; x.stroke();
+  x.beginPath(); x.ellipse(-R * .32, -R * .38, R * .3, R * .19, -.7, 0, 7); x.fillStyle = 'rgba(255,255,255,.92)'; x.fill(); x.beginPath(); x.arc(R * .3, R * .36, R * .09, 0, 7); x.fill();
+  x.beginPath(); x.arc(0, 0, R - 1, 0, 7); x.lineWidth = 2; x.strokeStyle = PAL.ink; x.stroke();
+  return soaps[c] = s;
+}
 function bubble(x, y, c, k = 1) {
-  ctx.beginPath(); ctx.arc(x, y, (R - 1) * k, 0, 7); ctx.fillStyle = COLORS[c]; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = PAL.ink; ctx.stroke();
-  ctx.beginPath(); ctx.arc(x - R * .3 * k, y - R * .32 * k, R * .26 * k, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.fill();
-  ctx.beginPath(); ctx.arc(x, y, (R - 5) * k, .3, 1.3); ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2.5; ctx.stroke();
+  const s = soap(c), r = (R + 1) * k; if (s) ctx.drawImage(s, x - r, y - r, r * 2, r * 2);
 }
 function draw() {
   if (!ctx) return;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   const bg = ctx.createLinearGradient(0, 0, 0, FH); bg.addColorStop(0, PAL.cupHi); bg.addColorStop(1, PAL.cup);
   ctx.fillStyle = bg; ctx.fillRect(0, 0, FW, FH);
+  // glass: light down the left side, tiny bubbles rising out of the dark
+  const gl = ctx.createLinearGradient(0, 0, FW, 0); gl.addColorStop(0, 'rgba(160,240,255,.16)'); gl.addColorStop(.09, 'rgba(160,240,255,.03)'); gl.addColorStop(.93, 'rgba(160,240,255,0)'); gl.addColorStop(1, 'rgba(160,240,255,.13)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, FW, FH);
+  ctx.strokeStyle = 'rgba(170,240,250,.13)'; ctx.lineWidth = 1.2; for (let i = 0; i < 26; i++) { ctx.beginPath(); ctx.arc((i * 83) % FW, FH - (i * 61) % (FH * .62), 2 + i % 5, 0, 7); ctx.stroke(); }
   // the spill line
   ctx.setLineDash([8, 8]); ctx.strokeStyle = PAL.line; ctx.globalAlpha = cur.stuck ? 1 : .55; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(6, LINE); ctx.lineTo(FW - 6, LINE); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
@@ -226,7 +238,11 @@ function draw() {
   ctx.fillStyle = '#fff8ec'; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.moveTo(SX - 30, SY + 4); ctx.lineTo(SX + 30, SY + 4); ctx.lineTo(SX + 22, SY + 32); ctx.lineTo(SX - 22, SY + 32); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.arc(SX + 32, SY + 14, 8, -1.2, 1.2); ctx.stroke();
-  if (shot) bubble(shot.x, shot.y, shot.col);
+  if (shot) { // a comet tail behind the flying bubble
+    const tr = shot.tr || (shot.tr = []); tr.unshift([shot.x, shot.y]); if (tr.length > 14) tr.pop();
+    const c = parseInt(COLORS[shot.col].slice(1), 16); glow.ribbon(ctx, tr, R * 1.8, `${c >> 16},${c >> 8 & 255},${c & 255}`, .7);
+    bubble(shot.x, shot.y, shot.col);
+  }
   else if (!cur.won) bubble(SX, SY, cur.q[0]);
 }
 
