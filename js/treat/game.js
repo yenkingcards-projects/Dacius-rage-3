@@ -6,6 +6,7 @@ import { TRAY, makeLevel, isFree, addTray, rush } from './engine.js';
 import { treatPic, TREAT_NAMES } from './pics.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo, shock } from '../cafe.js';
 
@@ -139,6 +140,7 @@ export function tapTreat(i) {
   if (res.cleared) {
     sfx.good(); buzz([10, 30, 12]); tone(880, .1, 'triangle', .07, 0, .05);
     paint({ k, at: res.at });
+    setTimeout(() => fx.popAt([0, 1, 2].map(j => slotEls[res.at + j]), ['#ff8ac0', '#ffd24a', '#8ae0ff'][res.at % 3]), 120);
     const s = slotEls[res.at + 1];
     if (s) { const br = s.getBoundingClientRect(), sr = el.scr.getBoundingClientRect(); shock(el.scr, br.left - sr.left + br.width / 2, br.top - sr.top + br.height / 2); }
     if (Math.random() < .3) toast(pick(COMBOS), 800);

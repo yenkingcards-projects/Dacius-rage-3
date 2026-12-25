@@ -4,6 +4,7 @@ import { S, save } from '../save.js';
 import { makeLevel, line, wordAt, cfg, label } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -146,7 +147,7 @@ function mark(i, fresh) {
   ln.setAttribute('x1', a % n + .5); ln.setAttribute('y1', ((a / n) | 0) + .5); ln.setAttribute('x2', b % n + .5); ln.setAttribute('y2', ((b / n) | 0) + .5);
   ln.setAttribute('stroke', markOf(i)); ln.setAttribute('class', fresh ? 'wbnew' : '');
   el.marks.appendChild(ln);
-  cells.forEach((c, k) => { const ce = cellEls[c]; ce.classList.add('wbgot'); if (fresh) { ce.style.setProperty('--d', `${k * 35}ms`); ce.classList.remove('wbpop'); ce.offsetWidth; ce.classList.add('wbpop'); } });
+  cells.forEach((c, k) => { const ce = cellEls[c]; ce.classList.add('wbgot'); if (fresh) { ce.style.setProperty('--d', `${k * 35}ms`); ce.classList.remove('wbpop'); ce.offsetWidth; ce.classList.add('wbpop'); setTimeout(() => { const [x, y] = fx.middle(ce); fx.burst(x, y, { n: 6, c: markOf(i), v: 150 }); }, k * 35); } });
 }
 // Circle the letters from (r1,c1) to (r2,c2). Exported for the tests.
 export function pickWord(r1, c1, r2, c2) {

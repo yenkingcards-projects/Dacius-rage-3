@@ -7,7 +7,7 @@ import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
 import { charge } from '../rage.js';
-import { flash as flashStage, walkIn, shock, confetti, admire, buyRage, won, nextDaily, HOOK } from '../cafe.js';
+import { flash as flashStage, walkIn, shock, confetti, admire, buyRage, won, nextDaily, HOOK, cutIn } from '../cafe.js';
 import { daySeed, dailyLine } from '../daily.js';
 import { today } from '../save.js';
 
@@ -238,7 +238,7 @@ async function shout(kind, n, line) {
   await walkIn(el, tx, ty);
   el.dac.src = heroPic(el.who, 'rage');
   const rg = await charge(el.stage, el.dac); fullNow = rg.full;
-  sfx.stomp(); if (rg.full) { sfx.win(); flashStage(el.stage); }
+  sfx.stomp(); if (rg.full) { await cutIn('queenl'); sfx.win(); flashStage(el.stage); }
   if (rg.full) a.classList.add('full');
   shock(el.stage, tx + 32, ty + 80);
   el.stage.classList.add(rg.full ? 'quake' : 'shake'); setTimeout(() => el.stage.classList.remove('shake', 'quake'), rg.full ? 620 : 380);

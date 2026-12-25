@@ -7,6 +7,7 @@ import { S, save } from '../save.js';
 import { GW, GH, CELL, BLOCK, TOP, COLORS, WILD, SHAPES, size, makeLevel, piece, newJar, pour, step, spans, clear, over, count, scoop } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
+import * as glow from '../fx.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -154,9 +155,11 @@ function settled(instant = false) {
   const hit = spans(cur.g);
   if (hit.length) {
     for (const i of hit) if (!calm() && Math.random() < .35) fx.push({ x: (i % GW + .5) * CELL, y: (((i / GW) | 0) + .5) * CELL, c: cur.g[i], t: 1 });
+    const step2 = Math.max(1, hit.length / 40 | 0); let sy = 0, sn = 0;
+    for (let k = 0; k < hit.length; k += step2) { const [x, y] = glow.onCanvas(el.jar, (hit[k] % GW + .5) * CELL, ((hit[k] / GW | 0) + .5) * CELL, FW, FH), c = cur.g[hit[k]]; glow.burst(x, y, { n: 3, c: c === WILD ? '#fff1d6' : COLORS[c], v: 150 }); if (k % 3 === 0) glow.twinkle(x, y, '#fff1d6', 16); sy += y; sn++; }
+    glow.word(glow.middle(el.jar)[0], sy / sn, hit.length > 500 ? 'Huge sparkle!' : 'Sparkle!', '#ff7ad8', 34);
     clear(cur.g, hit); cur.done++;
     sfx.good(); buzz([10, 24, 14]); tone(660 + cur.done * 40, .1, 'triangle', .06);
-    if (hit.length > 500) toast('Huge sparkle!', 800);
     save(); paint();
     if (cur.done >= L.goal) { win(); return; }
     if (instant || calm()) { let n = 0; while (step(cur.g, cur.t++) && n++ < 500); settled(true); return; }

@@ -4,6 +4,7 @@ import { S, save } from '../save.js';
 import { makeLevel, HERO } from './engine.js';
 import { HEROES, heroPic, duckPic, kingPic, beanPic, cupPic, flamePic, iconPic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -119,6 +120,7 @@ export function flipCard(i) {
       cur.got[a] = cur.got[b] = true; cur.open = []; cur.run++;
       sfx.good(); buzz([8, 24, 10]); tone(700 + cur.run * 50, .1, 'triangle', .06);
       for (const k of [a, b]) { const c = cardEls[k]; c.classList.remove('mmyes'); c.offsetWidth; c.classList.add('mmyes'); }
+      fx.popAt([cardEls[a], cardEls[b]], '#ffc83a', { n: 18 });
       if (HERO.has(f) && Math.random() < .5) toast(`${HEROES[f].name} found!`, 900);
       else if (cur.run >= 2 && pairsLeft(cur)) toast(pick(STREAK), 800);
     } else {

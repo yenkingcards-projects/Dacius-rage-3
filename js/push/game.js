@@ -7,6 +7,7 @@ import { S, save } from '../save.js';
 import { COLORS, makeLevel, free, exitAt, taped, way } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
@@ -151,6 +152,7 @@ function leave(i, carried = false) {
     b.classList.remove('ppheld'); b.classList.add(carried ? 'ppcarry' : 'ppgo', 'pp' + side + 'go');
     setTimeout(() => b.remove(), 420);
   }
+  if (b) fx.popAt([b], null, { n: 20 });
   sfx.good(); buzz([8, 20, 10]);
   save(); paint();
 }

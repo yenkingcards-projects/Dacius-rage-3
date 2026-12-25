@@ -10,6 +10,9 @@ import { DAILY_GAMES, dailyLv, isDailyDone, doneOn, streakNow, dailyOf, dayLabel
 import { settleTrophies } from './stats.js';
 import { trophySheet } from './shelf.js';
 import { GAMES, SHELVES, byId } from './games.js';
+import { scene, refresh, scrolled } from './scene.js';
+import { tuneMusic } from './music.js';
+import { quiet } from './fx.js';
 
 const app = document.getElementById('app');
 
@@ -42,7 +45,7 @@ function run(id, f, fallback) {
 // Open a game; if it trips on the way in, home comes back and the rest stay playable.
 function openGame(id, opts) {
   if (!LIVE[id]) return toast(`${byId[id] ? byId[id].name : 'That game'} is taking a break. Your other games are fine.`, 2600);
-  try { LIVE[id].open(app, home, opts); } catch (e) {
+  try { LIVE[id].open(app, leave, opts); } catch (e) {
     console.error(`[dr3] ${byId[id].name} did not open:`, e);
     home(); toast(`${byId[id].name} hit a snag. Your other games are fine.`, 2800);
   }
@@ -83,7 +86,7 @@ function openDaily(id) {
   closeSheet(true);
   const api = LIVE[id];
   if (!api) return openGame(id);
-  if (api.daily) return run(id, a => a.daily(app, home));
+  if (api.daily) return run(id, a => a.daily(app, leave));
   if (byId[id].daily === 'own') return openGame(id, { daily: true });
   const g = store(id), d = today();
   if (g.cur && dailyOf(g.cur) === d && !g.cur.won) return openGame(id);
@@ -94,7 +97,7 @@ function openDaily(id) {
 function openMine(id) {
   closeSheet(true);
   const api = LIVE[id];
-  if (api && api.mine) return run(id, a => a.mine(app, home));
+  if (api && api.mine) return run(id, a => a.mine(app, leave));
   if (byId[id].daily === 'own' || hasGoing(id)) return openGame(id);
   openGame(id, { d: store(id).diff });
 }
@@ -111,13 +114,44 @@ function dropOldDailies() {
   save();
 }
 
+// ---- moving between home and a game: the tile grows into the game, and the game shrinks back ----
+// Uses view transitions where the browser has them; everywhere else the screens just swap.
+let homeY = 0; // where home was scrolled to
+const NAMED = 'viewTransitionName';
+const tileOf = id => { const t = app.querySelector(`.home [data-game="${id}"]`), r = t && t.getBoundingClientRect(); return r && r.height && r.bottom > 0 && r.top < innerHeight ? t : null; };
+function morph(from, swap, to) {
+  if (!document.startViewTransition || quiet()) return swap();
+  const root = document.documentElement; let end = null;
+  root.classList.add('vt'); if (from) from.style[NAMED] = 'game';
+  const vt = document.startViewTransition(() => {
+    const was = app.firstElementChild;
+    if (from) from.style[NAMED] = '';
+    swap();
+    if (app.firstElementChild === was) return vt && vt.skipTransition(); // only a picker opened: nothing to morph
+    end = to(); if (end) end.style[NAMED] = 'game';
+  });
+  vt.ready.catch(() => {}); // skipped: the screens have already swapped
+  vt.finished.catch(() => {}).finally(() => {
+    root.classList.remove('vt'); if (end) end.style[NAMED] = '';
+    const h = app.querySelector('.scr:not(.home) .top h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  });
+}
+// Into a game from its tile. HOOK.zoom lets the difficulty picker use it too.
+const enter = (id, swap, from) => app.querySelector('.home') ? morph(from || tileOf(id), swap, () => app.querySelector('.scr')) : swap();
+HOOK.zoom = enter;
+// Back home from a game: every game gets this as its way out.
+function leave() {
+  const scr = app.querySelector('.scr'), g = scr && GAMES.find(x => scr.classList.contains(x.id));
+  morph(scr, () => { home(); const h = app.querySelector('.home'); h.scrollTop = homeY; if (g && document.startViewTransition && !quiet()) h.classList.add('still'); }, () => g && tileOf(g.id));
+}
+
 function home() {
   const again = !!app.querySelector('.home'); // a refresh of home (shop, settings) skips the entrance
   closeSheet(true);
   dropOldDailies();
-  const cont = contCard(), scene = cafeScene();
+  const cont = contCard(), cafe = cafeScene();
   let n = 0; // tiles rise in one after another
-  const tile = id => `<button class="tile" data-game="${id}" style="--i:${n++}"><img src="${tilePic(id)}" width="120" height="84" alt=""><b>${byId[id].name}</b></button>`;
+  const tile = id => `<button class="tile" data-game="${id}" style="--i:${n++};--mood:${byId[id].mood}"><img src="${tilePic(id)}" width="120" height="84" alt=""><b>${byId[id].name}</b></button>`;
   app.innerHTML = `
   <div class="scr home${again ? ' still' : ''}">
     <header class="hhead">
@@ -126,11 +160,22 @@ function home() {
       <button class="ib" data-go="settings" aria-label="Settings">${img(iconPic('gear'), 26, 26)}</button></span>
     </header>
     <div class="logo"><b>DACIUS RAGE <em>3</em></b><span>Fast &amp; Rageous: Tokyo Brain Drift</span></div>
-    ${scene}
+    <div class="lane"></div>
+    ${cafe}
     ${cont}${dailyCard(!cont)}
     ${SHELVES.map((name, k) => { const on = ready().filter(g => g.shelf === k).map(g => g.id); return on.length ? `<h3 class="shelf">${name}</h3><div class="tiles">${on.map(tile).join('')}</div>` : ''; }).join('')}
   </div>`;
+  app.firstElementChild.addEventListener('scroll', e => scrolled(homeY = e.target.scrollTop), { passive: true });
+  look();
 }
+// The night behind every screen, and the screen's colour. Watches #app, so games need no code for it.
+function look() {
+  const scr = app.querySelector('.scr'); if (!scr) return;
+  const g = GAMES.find(x => scr.classList.contains(x.id));
+  document.documentElement.style.setProperty('--mood', g ? g.mood : '#ff9a4a');
+  scene(g ? g.id : 'home'); tuneMusic();
+}
+new window.MutationObserver(look).observe(app, { childList: true });
 
 app.addEventListener('click', e => {
   if (!app.querySelector('.home')) return;
@@ -143,15 +188,15 @@ app.addEventListener('click', e => {
   else if (go === 'cafe') duckShop(home, 'decor');
   else if (go === 'settings') settings();
   else if (go === 'shop') duckShop(home);
-  else if (byId[go || game]) openGame(go || game);
+  else if (byId[go || game]) enter(go || game, () => openGame(go || game), b);
 });
 
 function settings() {
   const row = (k, label) => `<button class="row" data-s="${k}"><span>${label}</span><i class="sw${S.settings[k] ? ' on' : ''}"></i></button>`;
   sheet(`<h2>Settings</h2>
-    ${row('sound', 'Sound')}${row('vib', 'Vibration')}${row('mistakes', 'Show wrong numbers in red')}${row('big', 'Bigger numbers')}
+    ${row('sound', 'Sound')}${row('music', 'Music')}${row('vib', 'Vibration')}${row('mistakes', 'Show wrong numbers in red')}${row('big', 'Bigger numbers')}${row('live', 'Moving background')}
     <button class="big ghost danger" data-s="reset">Reset everything</button>`, sh => {
-    sh.querySelectorAll('.row').forEach(r => r.onclick = () => { const k = r.dataset.s; S.settings[k] = !S.settings[k]; r.querySelector('.sw').classList.toggle('on', S.settings[k]); save(); });
+    sh.querySelectorAll('.row').forEach(r => r.onclick = () => { const k = r.dataset.s; S.settings[k] = !S.settings[k]; r.querySelector('.sw').classList.toggle('on', S.settings[k]); save(); if (k === 'live') refresh(); tuneMusic(); });
     const rb = sh.querySelector('[data-s=reset]');
     rb.onclick = () => {
       if (rb.dataset.sure) { resetAll(); setHat(null); closeSheet(); home(); toast('Everything is reset.'); return; }

@@ -4,6 +4,7 @@ import { S, save } from '../save.js';
 import { W, H, BURNT, ITEMS, MAX, makeLevel, act, hasPair, best, empties, drop } from './engine.js';
 import { iconPic, flamePic, cupPic, tilePic, img } from '../art.js';
 import { sfx } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast, fit } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, dropUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
@@ -132,7 +133,7 @@ function doAct(a, b) {
     if (r.cleared.length) toast(r.cleared.length > 1 ? 'Burnt beans swept away!' : 'Burnt bean swept away!', 1400);
   } else sfx.place();
   save(); paint();
-  if (r.merged) { const it = el.cells[b].firstChild; it.classList.remove('pop'); it.offsetWidth; it.classList.add('pop'); }
+  if (r.merged) { const it = el.cells[b].firstChild; it.classList.remove('pop'); it.offsetWidth; it.classList.add('pop'); fx.popAt([it, ...r.cleared.map(k => el.cells[k])], e => e === it ? '#ffc83a' : '#a8683a', { n: 16 }); }
   check();
 }
 export function grind() {

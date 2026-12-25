@@ -4,6 +4,7 @@ import { S, save } from '../save.js';
 import { N, SHAPES, makeLevel, cellsOf, fits, fitsAnywhere, place, deal, smash } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
@@ -142,6 +143,8 @@ export function tryPlace(k, r, c) {
   cur.hand[k] = null; cur.placed++; sel = -1;
   if (res.lines) {
     cur.lines += res.lines; sfx.good(); buzz(30);
+    const at = fx.popAt(res.cleared.map(i => el.cells[i]), e => getComputedStyle(e).backgroundColor);
+    if (at && res.lines > 1) fx.word(at[0], at[1], res.lines > 2 ? 'SMASH!' : 'Double!', '#8ac8ff', 36);
     res.cleared.forEach(i => { const x = el.cells[i]; x.classList.remove('zap'); x.offsetWidth; x.classList.add('zap'); });
     if (res.lines > 1) toast(SWEET[Math.min(3, res.lines - 1)], 1200);
   } else sfx.place();

@@ -4,6 +4,7 @@ import { S, save } from '../save.js';
 import { W, H, COLS, NAMES, makeLevel, adjacent, play, anyMove, shuffleBoard, rageClear, setIds } from './engine.js';
 import { iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, wait, buyRage, lvName, snapUndo, dropUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
@@ -14,6 +15,8 @@ const COMBOS = ['', '', 'Double quack!', 'Triple quack!', 'Quackstorm!', 'QUACKA
 
 let root = null, goHome = null, el = {}, cur = null, sel = -1, busy = false, shown = [], swipe = null, bound = false;
 const G = () => store('quack');
+const SHINE = { true: '#ffd24a', false: '#6ab0ff', pink: '#ff8ac0', green: '#8ae070', purple: '#b88aff', red: '#ff7a5a' };
+const duckGlow = e => { const src = e.firstChild.src, k = COLS.findIndex((_, c) => dpic(c) === src); return SHINE[COLS[k]] || '#ffd24a'; };
 const dpic = (c, sz = 40) => duckPic(sz, c < 0 ? 'true' : COLS[c]);
 
 export function hasQuack() { const c = S.quack && S.quack.cur; return !!(c && !c.won); }
@@ -127,6 +130,8 @@ async function animate(r) {
   for (let s = 0; s < r.steps.length; s++) {
     const st = r.steps[s];
     st.cleared.forEach(i => el.cells[i].classList.add('pop'));
+    const at = fx.popAt(st.cleared.map(i => el.cells[i]), duckGlow);
+    if (at && s) fx.word(at[0], at[1], s > 3 ? 'QUACKTASTIC!' : s > 1 ? `Quack x${s + 1}!` : 'Double quack!', '#ffc23a', 28 + Math.min(4, s) * 3);
     s ? sfx.good() : sfx.place();
     await wait(170);
     st.cleared.forEach(i => el.cells[i].classList.remove('pop'));

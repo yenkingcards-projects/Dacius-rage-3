@@ -5,6 +5,7 @@ import { S, save } from '../save.js';
 import { N, P2, GOLD, tierAt, slide, canMove, spawn, topTier } from './engine.js';
 import { iconPic, flamePic, beanPic, cupPic, tilePic, img } from '../art.js';
 import { sfx } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast, sheet, closeSheet, sheetOpen, fit, setFit } from '../ui.js';
 import { helperName, stormIn, stormOut, actorHtml, winCard, pick, wait, buyRage, won } from '../cafe.js';
 import { today } from '../save.js';
@@ -144,7 +145,8 @@ export function move(dir) {
     if (s.gone) { tiles.delete(s.id); t.classList.add('gone'); setTimeout(() => t.remove(), 140); }
   }
   setTimeout(() => {
-    cur.grid.forEach(c => { if (c && r.merged.includes(c.id)) { const t = tiles.get(c.id); if (t) { face(t, c.t); t.classList.remove('pop'); t.offsetWidth; t.classList.add('pop'); } } });
+    cur.grid.forEach(c => { if (c && r.merged.includes(c.id)) { const t = tiles.get(c.id); if (t) { face(t, c.t); t.classList.remove('pop'); t.offsetWidth; t.classList.add('pop'); const [x, y] = fx.middle(t); fx.burst(x, y, { n: 6 + Math.min(14, c.t * 2), c: c.t > 4 ? '#ffc83a' : '#e8a878', v: 150 + c.t * 18 }); if (c.t > 4) fx.ring(x, y, '#ffc83a', 40 + c.t * 4); } } });
+    if (r.merged.length > 2) { const [x, y] = fx.middle(el.board); fx.word(x, y, `${r.merged.length} at once!`, '#ffc83a'); }
   }, 110);
   const at = spawn(cur.grid, cur.nextId++, P2, cur.daily ? dayRand(cur) : Math.random);
   if (at >= 0) makeTile(cur.grid[at], at, true);

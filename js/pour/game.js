@@ -4,6 +4,7 @@ import { S, save } from '../save.js';
 import { CAP, FLAVOURS, canPour, pour, topRun, mugDone, solved, moves, makeLevel } from './engine.js';
 import { iconPic, flamePic, tilePic, img } from '../art.js';
 import { sfx } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast, sheet, closeSheet } from '../ui.js';
 import { mugSkin } from '../shop.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, pick, buyRage, lvName } from '../cafe.js';
@@ -123,10 +124,22 @@ function doPour(a, b) {
   cur.hist.push([a, b, n, showed]); cur.moves++;
   sel = -1; sfx.place();
   el.mugs[b].b.classList.remove('fill'); el.mugs[b].b.offsetWidth; el.mugs[b].b.classList.add('fill');
-  if (cur.mugs[b].length === CAP && mugDone(cur.mugs[b])) sfx.good();
-  save(); paint();
+  if (cur.mugs[b].length === CAP && mugDone(cur.mugs[b])) { sfx.good(); fx.popAt([el.mugs[b].b], FLAVOURS[cur.mugs[b][0]].c, { n: 22 }); }
+  save(); paint(); stream(a, b, n);
   if (solved(cur.mugs)) { win(); return; }
   if (!moves(cur.mugs).length) toast(cur.used ? 'No pours left. Undo a few, or start over.' : 'No pours left. Undo, or tap Rage for an extra mug.', 3000);
+}
+// Looks only: mug a swings over mug b and tips, a ribbon of coffee falls, and b fills from below.
+function stream(a, b, n) {
+  const A = el.mugs[a].b, B = el.mugs[b].b;
+  if (fx.quiet() || typeof A.animate !== 'function') return;
+  const p = A.getBoundingClientRect(), q = B.getBoundingClientRect(), side = p.left < q.left || (p.left === q.left && p.left < 160) ? -1 : 1;
+  const dx = q.left - p.left + side * q.width * .72, dy = q.top - p.top - q.height * .42, tip = `translate(${dx}px, ${dy}px) rotate(${-side * 68}deg)`;
+  A.animate([{ transform: 'translateY(-16px)', zIndex: 6 }, { transform: tip, zIndex: 6, offset: .3, easing: 'linear' }, { transform: tip, zIndex: 6, offset: .68, easing: 'cubic-bezier(.4,0,.2,1)' }, { transform: 'none', zIndex: 6 }], { duration: 640, easing: 'cubic-bezier(.3,.8,.3,1)' });
+  const L = el.mugs[b].lay, top = cur.mugs[b].length;
+  for (let k = top - n; k < top; k++) L[k].animate([{ scale: '1 0' }, { scale: '1 1' }], { duration: 250 / n + 90, delay: 190 + (k - top + n) * 250 / n, fill: 'backwards', easing: 'ease-out' });
+  const s = document.createElement('s'); s.className = 'pourline'; s.style.background = FLAVOURS[cur.mugs[b][top - 1]].c;
+  s.style.height = `${Math.round(q.height * (.95 - (top - n) * .17))}px`; B.appendChild(s); setTimeout(() => s.remove(), 460);
 }
 function undo() {
   if (busy || cur.won) return;

@@ -1,0 +1,82 @@
+/* Tokyo After Dark (docs/PRD.md): the night backdrop, materials, glow, Rage cut-in, big wins and the
+   zoom from a tile into its game. Loaded after style.css. Everything that moves here moves with
+   transform, scale, translate, rotate or opacity only. --mood is the game's colour (games.js). */
+:root { --night: #180f20; --mood: #ff9a4a; --glass: rgba(24,13,28,.62); }
+html, body { background-color: var(--night); }
+body { background-image: radial-gradient(120% 70% at 50% 0%, #3a2140, var(--night) 60%); }
+#app { background-color: var(--night); background-image: radial-gradient(120% 70% at 50% 0%, #3a2140, var(--night) 60%); }
+#load { background: var(--night); }
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+html.live #app { background: none; }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 15; pointer-events: none; }
+
+/* ---- home ---- */
+.lane { flex: none; width: 100%; height: 146px; }
+@media (max-height: 700px) { .lane { height: 112px; } }
+.home .logo { position: relative; margin: 2px 0 0; }
+.home .logo b { font-size: 37px; color: #fff3c4; text-shadow: 0 0 6px #ffb02a, 0 0 18px rgba(255,140,30,.85), 0 0 40px rgba(255,80,60,.6), 0 2px 0 #7a2a10; }
+.home .logo b em { font-size: 50px; color: #ffe6ee; text-shadow: 0 0 7px #ff2a5a, 0 0 20px #ff2a5a, 0 0 46px rgba(255,30,90,.8), 0 2px 0 #7a0a28; }
+.home .logo span { color: #d8f6ff; text-shadow: 0 0 6px #35d8ff, 0 0 16px rgba(53,216,255,.7), 0 1px 0 #0a2a3a; }
+.home .shelf { color: #fff0c8; text-shadow: 0 0 8px rgba(255,170,50,.9), 0 2px 0 var(--ink); }
+.home .ducks, .home .ib { background: var(--glass); border-color: rgba(255,236,210,.24); box-shadow: 0 3px 10px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.14); }
+.home .tile { overflow: hidden; border-color: #160c18;
+  background: radial-gradient(95% 80% at 50% 28%, color-mix(in srgb, var(--mood) 62%, #43283a), color-mix(in srgb, var(--mood) 22%, #2c1a2a) 78%);
+  box-shadow: inset 0 1.5px 0 color-mix(in srgb, var(--mood) 45%, #fff), inset 0 -5px 0 rgba(0,0,0,.28), 0 0 0 1px color-mix(in srgb, var(--mood) 55%, transparent), 0 6px 18px rgba(0,0,0,.45), 0 0 16px color-mix(in srgb, var(--mood) 24%, transparent); }
+.home .tile img { filter: drop-shadow(0 4px 5px rgba(0,0,0,.4)); }
+.home .tile b { color: #fffaf0; text-shadow: 0 1px 0 rgba(0,0,0,.7), 0 2px 5px rgba(0,0,0,.55); }
+.cont { position: relative; flex: none; overflow: hidden; box-shadow: inset 0 2px 0 rgba(255,255,255,.4), inset 0 -6px 0 rgba(0,0,0,.25), 0 6px 20px rgba(0,0,0,.45), 0 0 26px rgba(255,150,50,.34); }
+/* a slow glint across the big card */
+.cont::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 34%; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); translate: -140% 0; animation: glint 5.5s ease-in-out 1.4s infinite; }
+@keyframes glint { 0% { translate: -140% 0; } 26%, 100% { translate: 440% 0; } }
+.dstrip { background: var(--glass); border-color: rgba(255,236,210,.24); }
+
+/* ---- inside a game: warm glass panels and boards made of something ---- */
+.top h1 { text-shadow: 0 0 14px color-mix(in srgb, var(--mood) 75%, transparent), 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink); }
+.goal { background: var(--glass); border-color: color-mix(in srgb, var(--mood) 40%, #20140c); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.35); }
+.tip { text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.ib, .tb { box-shadow: inset 0 1.5px 0 rgba(255,236,210,.28), inset 0 -4px 0 rgba(0,0,0,.3), 0 4px 10px rgba(0,0,0,.38); }
+.big { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -5px 0 rgba(0,0,0,.25), 0 5px 14px rgba(0,0,0,.4); }
+.lv { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -5px 0 rgba(0,0,0,.22), 0 4px 12px rgba(0,0,0,.35); }
+.sheet { box-shadow: inset 0 2px 0 rgba(255,236,210,.3), 0 -10px 40px rgba(0,0,0,.55); }
+/* every board: rim light on top, a deep soft shadow, and its colour spilling onto the counter */
+:is(.board, .gboard, .cboard, .sframe, .pond, .court, .pinc, .lot, .hills, .wheel, .sgrid, .mbboard, .fpcup, .llboard, .ppboard, .sgjar, .ssboard, .wbgrid, .sboard, .pgrid) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mood) 45%, transparent), 0 5px 0 rgba(0,0,0,.4), 0 16px 34px rgba(0,0,0,.5), 0 0 46px color-mix(in srgb, var(--mood) 30%, transparent); }
+/* the Rage button smoulders until it is used */
+.tb.rage { position: relative; overflow: hidden; box-shadow: inset 0 2px 0 rgba(255,230,180,.55), inset 0 -5px 0 rgba(0,0,0,.28), 0 4px 10px rgba(0,0,0,.4), 0 0 18px rgba(255,80,30,.42); }
+.tb.rage:not(.empty) > img { transform-origin: 50% 92%; animation: lick 1.1s ease-in-out infinite; }
+@keyframes lick { 0%, 100% { scale: 1 1; rotate: -2deg; } 35% { scale: .93 1.1; rotate: 2deg; } 70% { scale: 1.05 .96; rotate: -1deg; } }
+
+/* Pour Decisions: the falling ribbon of coffee */
+.pourline { position: absolute; z-index: 5; left: 50%; bottom: 12%; width: 9px; margin-left: -4.5px; border-radius: 5px; border: 1.5px solid var(--ink); transform-origin: 50% 0; pointer-events: none; animation: ribbon .46s ease-in forwards; }
+@keyframes ribbon { 0%, 38% { scale: 1 0; } 55%, 84% { scale: 1 1; opacity: 1; } 100% { scale: .3 1; opacity: 0; } }
+
+/* ---- FULL RAGE cut-in ---- */
+.cutin { position: fixed; inset: 0; z-index: 18; overflow: hidden; pointer-events: none; animation: cutdim 1.1s ease both; background: rgba(10,4,14,.62); }
+@keyframes cutdim { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.cutin .band { position: absolute; left: -12%; right: -12%; top: 50%; height: min(46vw, 250px); margin-top: calc(min(46vw, 250px) / -2); rotate: -9deg; overflow: hidden; font-style: normal;
+  background: linear-gradient(90deg, var(--a), var(--hi) 45%, var(--a)); border-block: 6px solid #fff3c4; box-shadow: 0 0 0 5px var(--ink), 0 0 60px 10px var(--hi); animation: bandin 1.1s cubic-bezier(.2,.9,.25,1) both; }
+@keyframes bandin { 0% { scale: 1 0; translate: 40% 0; } 16% { scale: 1 1; translate: 0 0; } 80% { scale: 1 1; translate: -1.5% 0; opacity: 1; } 100% { scale: 1 .02; translate: -30% 0; opacity: 0; } }
+.cutin .zoomlines { position: absolute; inset: 0 -60%; opacity: .55; background: repeating-linear-gradient(0deg, transparent 0 9px, rgba(255,255,255,.75) 9px 11px, transparent 11px 25px, rgba(255,255,255,.4) 25px 30px, transparent 30px 37px); -webkit-mask: repeating-linear-gradient(90deg, #000 0 90px, transparent 150px 210px); mask: repeating-linear-gradient(90deg, #000 0 90px, transparent 150px 210px); animation: zoomlines .28s linear infinite; }
+@keyframes zoomlines { to { translate: 210px 0; } }
+.cutin img { position: absolute; right: 15%; top: -6%; width: min(58vw, 320px); height: auto; image-rendering: pixelated; filter: drop-shadow(-8px 6px 0 rgba(20,8,16,.55)); animation: cuthero 1.1s cubic-bezier(.15,.9,.2,1) both; }
+@keyframes cuthero { 0% { translate: 90% 0; scale: 1.3; } 24% { translate: 0 0; scale: 1; } 80% { translate: -7% 0; scale: 1.05; } 100% { translate: -70% 0; } }
+.cutin b, .cutin em { position: absolute; left: 15%; font-style: italic; font-weight: 900; line-height: 1; color: #fffdf0; white-space: nowrap; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; animation: cutname 1.1s cubic-bezier(.15,.9,.2,1) both; }
+.cutin b { bottom: 16%; font-size: min(8.4vw, 46px); }
+.cutin em { bottom: 46%; font-size: min(5.2vw, 28px); color: #ffd23a; letter-spacing: 2px; animation-delay: .05s; }
+@keyframes cutname { 0%, 10% { translate: -120% 0; } 30% { translate: 0 0; } 80% { translate: 4% 0; } 100% { translate: 40% 0; } }
+
+/* ---- big wins ---- */
+.win { background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--mood) 34%, transparent), rgba(16,8,20,.78) 68%); }
+.win .card { box-shadow: inset 0 2px 0 rgba(255,236,210,.4), 0 6px 0 rgba(0,0,0,.4), 0 24px 60px rgba(0,0,0,.6), 0 0 70px color-mix(in srgb, var(--mood) 55%, transparent); }
+.win .rays { width: 420px; height: 420px; margin: -210px 0 0 -210px; }
+.win h2 { font-size: 36px; text-shadow: 0 0 18px rgba(255,180,50,.8), 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink); }
+.win.lose { background: rgba(16,8,20,.72); } .win.lose .card { box-shadow: inset 0 2px 0 rgba(255,236,210,.25), 0 6px 0 rgba(0,0,0,.4), 0 20px 50px rgba(0,0,0,.6); }
+
+/* ---- a tile grows into its game, and shrinks back (main.js) ---- */
+html.vt #app > .scr { animation: none; }
+::view-transition-group(game) { animation-duration: .44s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+::view-transition-image-pair(game) { overflow: hidden; border-radius: 20px; }
+::view-transition-old(game), ::view-transition-new(game) { height: 100%; width: 100%; object-fit: cover; object-position: 50% 0; animation-duration: .3s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+.top h1:focus { outline: none; }

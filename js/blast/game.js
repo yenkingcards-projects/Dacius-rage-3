@@ -7,6 +7,7 @@ import { S, save } from '../save.js';
 import { W, H, COLORS, NAMES, ROCKH, ROCKV, BOMB, CRATE, CRATE2, isMac, isCrate, isSpecial, makeLevel, tap, quake, bestQuake, take, goalsDone, canTap } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
+import * as fx from '../fx.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName, snapUndo, popUndo, undoTool, paintUndo } from '../cafe.js';
 
@@ -116,8 +117,9 @@ export function blastTap(i) {
   cur.n = st.n; cur.moves--;
   take(cur.goals, res.got);
   el.tip.classList.add('gone');
+  const n = res.popped.length, at = fx.popAt(res.popped.map(k => els[k]), null, { size: n > 6 ? 1.3 : 1 });
+  if (at && n >= 5) fx.word(at[0], at[1], n >= 12 ? 'MAYHEM!' : n >= 8 ? 'Delicious!' : 'Sweet!', '#ff6a9a', n >= 8 ? 38 : 30);
   animate(prev, res);
-  const n = res.popped.length;
   if (isSpecial(prev[i])) { sfx.stomp(); buzz([16, 30, 20]); el.stage.classList.remove('shake'); el.stage.offsetWidth; el.stage.classList.add('shake'); setTimeout(() => el.stage.classList.remove('shake'), 380); }
   else { sfx.good(); buzz(n >= 5 ? [10, 24, 14] : 8); tone(520 + Math.min(12, n) * 45, .08, 'triangle', .06); }
   if (res.made === BOMB) toast(BIG[1], 900); else if (res.made === ROCKH || res.made === ROCKV) toast(BIG[0], 900);
@@ -149,6 +151,7 @@ async function rage() {
     const res = quake(cur.g, st, i, full);
     cur.n = st.n; take(cur.goals, res.got);
     if (cur.stuck || cur.moves <= 0) { cur.moves += 5; cur.stuck = false; }
+    fx.popAt(res.popped.map(k => els[k]));
     animate(prev, res);
     sfx.stomp(); buzz([20, 40, 20]);
     stormOut(el, 900);

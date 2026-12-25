@@ -6,7 +6,7 @@ import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
 import { charge } from '../rage.js';
-import { flash as flashStage, walkIn, shock, confetti, buyRage, won, nextDaily, holdCur, HOOK } from '../cafe.js';
+import { flash as flashStage, walkIn, shock, confetti, buyRage, won, nextDaily, holdCur, HOOK, cutIn } from '../cafe.js';
 import { dailyLine } from '../daily.js';
 
 const RAGE_MAX = 3, EARN_EVERY = 9, HIST_MAX = 400;
@@ -246,7 +246,7 @@ async function walkTo(i, line) {
   await walkIn(el, tx, ty, 'dacius');
   el.dac.src = heroPic('dacius', 'rage');
   const r = await charge(el.stage, el.dac);
-  el.stage.classList.add(r.full ? 'quake' : 'shake'); sfx.stomp(); if (r.full) { sfx.win(); flashStage(el.stage); a.classList.add('full'); }
+  el.stage.classList.add(r.full ? 'quake' : 'shake'); sfx.stomp(); if (r.full) { await cutIn('dacius'); sfx.win(); flashStage(el.stage); a.classList.add('full'); }
   shock(el.stage, tx + W / 2, ty + H - 4);
   setTimeout(() => el.stage.classList.remove('shake', 'quake'), r.full ? 620 : 380);
   el.say.textContent = r.full ? 'FULL RAGE! ' + line : line;

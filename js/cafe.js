@@ -9,9 +9,10 @@ import { DAILY_GAMES, markDaily, isDailyDone, isDailyLv, lvDay, dailyLine, dayLa
 import { record, earned } from './stats.js';
 import { HELPERS } from './games.js';
 import { tough } from './ramp.js';
+import { fireworks, flyDucks, middle, quiet } from './fx.js';
 
 // main.js fills these in, so a win card can jump to another game (the next daily).
-export const HOOK = { open: null, mine: null };
+export const HOOK = { open: null, mine: null, zoom: null };
 
 export const DIFFS = [
   { id: 'decaf', name: 'Decaf', cls: 'chill', ducks: 1 },
@@ -39,7 +40,7 @@ export function diffSheet(title, game, lines, onPick) {
   const g = store(game);
   sheet(`<h2>${title}</h2>
     ${DIFFS.map(d => `<button class="lv ${d.cls}" data-d="${d.id}"><b>${d.name}</b><small>Level ${g.lv[d.id]} · ${lines[d.id]}</small><em>${img(beanPic(18), 18, 18)} ${beansIn(g, d.id)}</em></button>`).join('')}`,
-  sh => sh.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { sfx.tap(); closeSheet(true); g.diff = b.dataset.d; save(); onPick(b.dataset.d, g.lv[b.dataset.d]); }));
+  sh => sh.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { sfx.tap(); closeSheet(true); g.diff = b.dataset.d; save(); const go = () => onPick(g.diff, g.lv[g.diff]); HOOK.zoom ? HOOK.zoom(game, go) : go(); }));
 }
 
 // Who storms in to Rage in each game: the Dacius Rage 1 champions take turns (Ben asked, Dec 20 2026).
@@ -76,6 +77,7 @@ export async function stormIn(el, tx, ty, line) {
   el.dac.src = heroPic(el.who, 'rage');
   // tap tap tap: wind him up for a FULL RAGE
   const r = await charge(el.stage, el.dac);
+  if (r.full) await cutIn(el.who);
   sfx.stomp(); if (r.full) { sfx.win(); buzz([30, 30, 60]); el.actor.classList.add('full'); }
   el.stage.classList.add(r.full ? 'quake' : 'shake'); setTimeout(() => el.stage.classList.remove('shake', 'quake'), r.full ? 620 : 380);
   if (r.full) flash(el.stage);
@@ -83,6 +85,17 @@ export async function stormIn(el, tx, ty, line) {
   el.say.textContent = r.full ? 'FULL RAGE! ' + line : line; el.say.classList.toggle('left', tx > sw / 2); el.say.classList.add('show');
   return r;
 }
+// FULL RAGE: a slanted anime panel slashes across the screen with the champion up close, speed lines
+// and their name. Just for show, so it is skipped for reduced motion.
+export async function cutIn(who = 'dacius') {
+  if (quiet()) return;
+  const h = HEROES[who] || HEROES.dacius, c = document.createElement('div'); c.className = 'cutin';
+  c.style.setProperty('--a', h.a); c.style.setProperty('--hi', h.aHi);
+  c.innerHTML = `<i class="band"><i class="zoomlines"></i><img src="${heroPic(who, 'rage')}" alt="" draggable="false"><b>${h.name}</b><em>FULL RAGE</em></i>`;
+  document.body.appendChild(c); sfx.whoosh(); buzz([10, 40, 20]);
+  setTimeout(() => c.remove(), 1150); await wait(CUT.ms);
+}
+export const CUT = { ms: 880 }; // tests shorten this
 // a bright burst behind the hero for a FULL RAGE
 export function flash(stage) {
   const f = document.createElement('div'); f.className = 'rflash'; stage.appendChild(f);
@@ -196,6 +209,13 @@ export function confetti(host, n = 30) {
   }
   const box = document.createElement('div'); box.className = 'confetti'; box.innerHTML = h;
   host.appendChild(box); setTimeout(() => box.remove(), 2000);
+  fireworks(7);
+  // the ducks she won fly up out of the dark onto the card
+  setTimeout(() => {
+    const g = host.querySelector('.win .gain'); if (!g || !g.isConnected) return;
+    const k = Math.min(8, parseInt(g.textContent.replace(/[^0-9]/g, ''), 10) || 0), [x, y] = middle(g.querySelector('img') || g);
+    flyDucks(k, [window.innerWidth / 2, window.innerHeight + 30], [x, y], i => { tone(700 + i * 90, .07, 'triangle', .06); buzz(6); });
+  }, 950);
 }
 // The beans on a win card land one by one, each with a rising note.
 function beanNotes(ov, beans) {

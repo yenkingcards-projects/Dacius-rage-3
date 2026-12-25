@@ -5,6 +5,7 @@ import { S, save } from '../save.js';
 import { FW, FH, R, SX, SY, LINE, COLORS, makeLevel, newGame, nextColor, trace, place, settle, spilled, count, colorsLeft, xy, blast } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
+import * as glow from '../fx.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -125,10 +126,18 @@ const shoot = a => foamShoot(a);
 function burst(list, fall) {
   for (const [r, c, v] of list) { const p = xy(g, r, c); fx.push(fall ? { x: p.x, y: p.y, vx: (Math.random() - .5) * 120, vy: -Math.random() * 120, t: 1.2, c: v, fall: true } : { x: p.x, y: p.y, t: 1, c: v }); }
 }
+// glowing bits over the cup, one puff per bubble, and a word for a big drop
+function sparks(res) {
+  const all = res.popped.concat(res.dropped); if (!all.length) return;
+  let sx = 0, sy = 0;
+  for (const [r, c, v] of all) { const p = xy(g, r, c), [x, y] = glow.onCanvas(el.cup, p.x, p.y, FW, FH); glow.burst(x, y, { n: Math.max(3, 8 - (all.length >> 2)), c: COLORS[v], v: 190 }); sx += x; sy += y; }
+  sx /= all.length; sy /= all.length; glow.ring(sx, sy, null, 40 + all.length * 6);
+  if (all.length >= 7) glow.word(sx, sy, all.length >= 14 ? 'FOAMTASTIC!' : 'Big pop!', '#5ae0d0', 34);
+}
 function land() {
   const s = shot; shot = null;
   const res = place(g, s.cell[0], s.cell[1], s.col);
-  burst(res.popped, false); burst(res.dropped, true);
+  burst(res.popped, false); burst(res.dropped, true); sparks(res);
   const n = res.popped.length + res.dropped.length;
   if (res.popped.length) {
     sfx.good(); buzz(n > 6 ? [12, 30, 16] : 12); tone(600 + Math.min(10, n) * 40, .09, 'triangle', .06);
@@ -159,7 +168,7 @@ async function rage() {
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
     const res = blast(g, full ? 4 : 2);
-    burst(res.popped, false); burst(res.dropped, true);
+    burst(res.popped, false); burst(res.dropped, true); sparks(res);
     cur.stuck = spilled(g);
     sfx.stomp(); buzz([20, 40, 20]);
     const live = colorsLeft(g); if (live.length) cur.q = cur.q.map(c => live.includes(c) ? c : live[c % live.length]);
