@@ -44,7 +44,7 @@ function build() {
     <div class="goal"><span><small>Syrups joined</small><b class="lljoin">0</b></span><em><b class="llfill">0%</b><small>tray filled</small></em></div>
     <div class="pstage llstage">
       <div class="llboard" style="--n:${n}">
-        <svg class="llsvg" viewBox="0 0 ${n} ${n}" aria-hidden="true"><g class="llgrid"></g><g class="lltints"></g><g class="llribs"></g><g class="lldots"></g></svg>
+        <svg class="llsvg" viewBox="0 0 ${n} ${n}" aria-hidden="true"><defs><radialGradient id="llball" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".84" stop-color="#1a0608" stop-opacity=".42"/><stop offset="1" stop-color="#ffd9b0" stop-opacity=".3"/></radialGradient></defs><g class="llgrid"></g><g class="lltints"></g><g class="llribs"></g><g class="lldots"></g></svg>
       </div>
       ${actorHtml}
     </div>
@@ -66,7 +66,7 @@ function build() {
   for (const d of dots) for (const i of [d.a, d.b]) {
     const gg = document.createElementNS(NS, 'g'); gg.setAttribute('class', 'lldot'); gg.dataset.c = d.c;
     gg.style.setProperty('--ox', `${i % n + .5}px`); gg.style.setProperty('--oy', `${((i / n) | 0) + .5}px`);
-    gg.innerHTML = `<circle cx="${i % n + .5}" cy="${((i / n) | 0) + .5}" r=".36" fill="${COLORS[d.c]}"/><ellipse cx="${i % n + .41}" cy="${((i / n) | 0) + .38}" rx=".11" ry=".07" fill="#fff" opacity=".7"/>`;
+    gg.innerHTML = `<circle cx="${i % n + .5}" cy="${((i / n) | 0) + .5}" r=".36" fill="${COLORS[d.c]}"/><circle cx="${i % n + .5}" cy="${((i / n) | 0) + .5}" r=".36" fill="url(#llball)"/><ellipse cx="${i % n + .4}" cy="${((i / n) | 0) + .36}" rx=".12" ry=".075" fill="#fff" opacity=".85" transform="rotate(-24 ${i % n + .4} ${((i / n) | 0) + .36})"/>`;
     dotG.appendChild(gg);
   }
   el.board.addEventListener('pointerdown', down);

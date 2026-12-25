@@ -137,11 +137,13 @@ export function materials() {
   if (made || typeof document === 'undefined') return; made = true;
   try { const g = mk(2, 2).getContext('2d'); if (!g || !g.createImageData || !URL.createObjectURL || !HTMLCanvasElement.prototype.toBlob) return; } catch { return; }
   const T = tiles(), list = Object.keys(T), vars = [], idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 900 }) : f => setTimeout(f, 60);
+  const CALM = { wood: .8, sugar: .5, paper: .42, stone: .8, ceramic: .62 }; // letters and colours come first, the grain second
+  const calm = (c, k) => { if (!k) return c; const o = mk(c.width, c.height), g = o.getContext('2d'); g.globalAlpha = k; g.drawImage(c, 0, 0); return o; };
   const url = c => new Promise(ok => c.toBlob(b => ok(b ? URL.createObjectURL(b) : null)));
   const next = async () => {
     const id = list.shift();
     if (!id) { const st = document.createElement('style'); st.textContent = `:root{${vars.join(';')}}`; document.head.append(st); document.documentElement.classList.add('matter'); return; }
-    try { const [a, b] = await Promise.all(T[id]().map(url)); if (a && b) vars.push(`--m-${id}:url(${a})`, `--s-${id}:url(${b})`); } catch { /* skip this one */ }
+    try { const [a, b] = await Promise.all(T[id]().map(c => url(calm(c, CALM[id])))); if (a && b) vars.push(`--m-${id}:url(${a})`, `--s-${id}:url(${b})`); } catch { /* skip this one */ }
     idle(next);
   };
   idle(next);

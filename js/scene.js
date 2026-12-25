@@ -200,7 +200,8 @@ function paintGlass(w, h, tint) {
     x = k; x.drawImage(sh, 0, 0, w, h); }
   x.globalCompositeOperation = 'source-over';
   const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(14,8,18,.55)'); v.addColorStop(.3, 'rgba(14,8,18,0)'); v.addColorStop(.7, 'rgba(14,8,18,0)'); v.addColorStop(1, 'rgba(14,8,18,.6)'); x.fillStyle = v; x.fillRect(0, 0, w, h);
-  return develop(c, .25, 1.12);
+  const dim = x.createRadialGradient(w * .5, h * .5, 0, w * .5, h * .5, h * .6); dim.addColorStop(0, 'rgba(10,6,14,.34)'); dim.addColorStop(1, 'rgba(10,6,14,.1)'); x.fillStyle = dim; x.fillRect(0, 0, w, h); // quieter behind the pieces
+  return develop(c, .25, .98);
 }
 function disc(c) { // one out-of-focus light: a flat soft disc with a brighter rim
   const k = 'disc' + c; if (glows.has(k)) return glows.get(k);

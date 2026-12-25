@@ -46,6 +46,11 @@ html.matter .gc i[class^="t"] { background-image: radial-gradient(38% 20% at 28%
   box-shadow: 0 0 0 2px var(--ring), var(--fres), inset -2px -5px 6px rgba(30,12,10,.28), var(--drop); }
 html.matter .gc i:is(.t9, .t10, .t11) { box-shadow: 0 0 0 2px var(--ring), var(--fres), 0 0 16px 5px rgba(255,210,58,.75), 0 0 34px 8px rgba(255,170,40,.35); }
 
+/* Espresso Yourself: glazed tiles on the counter */
+html.matter .st::before { background-image: radial-gradient(60% 24% at 28% 9%, rgba(255,255,255,.72), transparent 76%), radial-gradient(90% 46% at 60% 106%, rgba(255,190,130,.4), transparent 74%), linear-gradient(155deg, rgba(255,255,255,.26), transparent 44%, rgba(30,10,10,.26)), var(--m-ceramic, none); background-size: auto, auto, auto, 144px 144px;
+  box-shadow: 0 0 0 2px var(--ring), var(--fres), inset -2px -5px 6px rgba(30,12,10,.24), 5px 8px 9px rgba(0,0,0,.42); }
+html.matter .st:is(.t11, .t12, .t13, .t14, .t15)::before { box-shadow: 0 0 0 2px var(--ring), var(--fres), 0 0 16px 5px rgba(255,210,58,.75), 0 0 34px 8px rgba(255,170,40,.35); }
+
 /* sugar cubes: rough, sparkling, and glowing a little from inside */
 html.matter :is(.cc[class*=" f"], .mini i) { background-image: radial-gradient(70% 60% at 72% 84%, rgba(255,255,255,.5), transparent 72%), linear-gradient(150deg, rgba(255,255,255,.42), transparent 48%, rgba(70,20,50,.22)), var(--m-sugar, none); background-size: auto, auto, 128px 128px;
   box-shadow: inset 2px 2px 0 rgba(255,255,255,.75), inset -2px -3px 2px rgba(60,20,40,.24), 2px 3px 4px rgba(0,0,0,.42); }
