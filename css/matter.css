@@ -1,0 +1,138 @@
+/* What things are made of (docs/GRAPHICS.md). js/matter.js bakes a grain tile and a wet sheen tile for
+   each material when the phone is idle and puts them on :root as --m-<id> and --s-<id>; this file lays
+   them over the colours in style.css. Until they are ready (or on a phone that can't bake them) every
+   var() falls back to none and the old look shows. The one light is up and to the left: rims are on
+   the top left, shade and shadows fall down and right. Moving things move by translate or opacity only. */
+html.matter {
+  --lit: inset 1.5px 2px 1px rgba(255,255,255,.5);      /* light catching the top left edge */
+  --shade: inset -2px -5px 5px rgba(30,12,10,.3);       /* the side facing away from it */
+  --fres: inset -1px -1px 0 rgba(255,214,170,.42);      /* thin rim light on the far edge (fresnel) */
+  --drop: 3px 6px 9px rgba(12,5,10,.5);                 /* soft shadow, down and right */
+  --well: inset 3px 4px 6px rgba(10,4,4,.55), inset -1px -1px 0 rgba(255,226,190,.16); /* a carved spot */
+}
+
+/* ---- buttons and panels: oiled wood, glazed enamel, smoked glass ---- */
+html.matter :is(.ib, .big.ghost), html.matter .tb:not(.rage):not(.on):not(.grinder):not(.fire) {
+  background-image: linear-gradient(160deg, rgba(255,226,180,.26), transparent 42%), var(--m-wood, none), linear-gradient(var(--wood2), var(--wood)); background-size: auto, 144px 144px, auto;
+  box-shadow: inset 1px 2px 0 rgba(255,232,200,.36), var(--shade), var(--fres), 3px 5px 11px rgba(0,0,0,.45); }
+html.matter .home .ib { background-image: linear-gradient(160deg, rgba(255,255,255,.2), transparent 45%); }
+html.matter .sheet { background-image: linear-gradient(rgba(255,226,180,.12), transparent 90px), var(--m-wood, none), linear-gradient(#5a4232, #3b2a1e); background-size: auto, 200px 200px, auto; }
+html.matter .win .card { background-image: radial-gradient(90% 60% at 30% 0%, rgba(255,226,180,.3), transparent 70%), var(--m-wood, none), linear-gradient(#6a5240, #3b2a1e); background-size: auto, 200px 200px, auto; }
+html.matter .tb.rage { background-image: radial-gradient(60% 34% at 36% 14%, rgba(255,255,255,.62), transparent 72%), radial-gradient(90% 60% at 60% 104%, rgba(255,196,80,.75), transparent 70%), radial-gradient(circle at 40% 30%, #ff9a5a, var(--red) 60%, #9a2416); }
+html.matter .goal { background-image: linear-gradient(155deg, rgba(255,255,255,.17), transparent 30%, transparent 72%, rgba(255,214,170,.12)); }
+html.matter .k { background-image: var(--m-paper, none), linear-gradient(165deg, #fffdf6, #f0dfc0); background-size: 150px 150px, auto; background-blend-mode: normal;
+  box-shadow: inset 1.5px 1.5px 0 #fff, inset -2px -4px 3px rgba(120,80,40,.24), 2px 4px 6px rgba(0,0,0,.4); }
+html.matter .k.on { background-image: radial-gradient(circle at 35% 25%, #fff3c0, #ffd84a 75%); }
+
+/* ---- every board: rim light, its colour spilling on the counter, a soft shadow falling away from the light ---- */
+html.matter :is(.board, .gboard, .cboard, .sframe, .pond, .court, .pinc, .lot, .hills, .wheel, .sgrid, .mbboard, .fpcup, .llboard, .ppboard, .sgjar, .ssboard, .wbgrid, .sboard, .pgrid) {
+  box-shadow: -1px -1px 0 rgba(255,232,200,.4), 0 0 0 1px color-mix(in srgb, var(--mood) 45%, transparent), 4px 7px 0 rgba(8,3,8,.45), 12px 20px 34px rgba(6,2,8,.6), 0 0 54px color-mix(in srgb, var(--mood) 34%, transparent); }
+
+/* paper boards: fibres you can see, light falling across the sheet */
+html.matter :is(.board, .pgrid) { background-image: linear-gradient(150deg, rgba(255,255,255,.65), transparent 36%, rgba(120,70,30,.17)), var(--m-paper, none); background-size: auto, 150px 150px; }
+html.matter .pgrid .pc:not(.f) { background-image: var(--m-paper, none); background-size: 150px 150px; background-attachment: local; }
+html.matter .pgrid:not(.reveal) .pc.f { background-image: linear-gradient(145deg, #5c4a66, #2b2230 46%, #1a1320); box-shadow: inset 1px 1px 0 rgba(255,255,255,.34), inset -1px -1px 0 rgba(255,170,190,.2); }
+html.matter .wbgrid { background-image: linear-gradient(150deg, rgba(255,255,255,.6), transparent 40%, rgba(120,70,30,.17)), var(--m-paper, none), linear-gradient(170deg, #fffdf6, #fff8ec 55%, #f0e0c2); background-size: auto, 150px 150px, auto; }
+html.matter .c.sel { background-image: radial-gradient(circle at 35% 25%, #fff0b8, transparent 75%); box-shadow: inset 0 0 0 2.5px var(--red), 0 0 14px rgba(255,170,40,.65); }
+
+/* wooden boards with carved spots */
+html.matter :is(.gboard, .cboard, .sframe, .sboard) { background-image: linear-gradient(150deg, rgba(255,226,180,.3), transparent 45%, rgba(20,8,4,.35)), var(--m-wood, none); background-size: auto, 168px 168px; }
+html.matter .gc:not(.burnt) { box-shadow: var(--well); }
+html.matter .cc:not([class*=" f"]) { background-color: rgba(18,8,4,.4); box-shadow: var(--well); }
+html.matter .cc.pv { background: rgba(255,248,236,.55); box-shadow: inset 0 0 0 2px #ffe27a, 0 0 9px rgba(255,214,90,.5); }
+
+/* glazed coffee cups (Golden Grind) */
+html.matter .gc i[class^="t"] { background-image: radial-gradient(38% 20% at 28% 13%, rgba(255,255,255,.95), rgba(255,255,255,.25) 62%, transparent 76%), radial-gradient(80% 50% at 62% 104%, color-mix(in srgb, var(--c) 55%, #ffb27a), transparent 72%), linear-gradient(155deg, rgba(255,255,255,.34), transparent 42%, rgba(30,10,10,.3)), var(--m-ceramic, none); background-size: auto, auto, auto, 144px 144px;
+  box-shadow: 0 0 0 2px var(--ring), var(--fres), inset -2px -5px 6px rgba(30,12,10,.28), var(--drop); }
+html.matter .gc i:is(.t9, .t10, .t11) { box-shadow: 0 0 0 2px var(--ring), var(--fres), 0 0 16px 5px rgba(255,210,58,.75), 0 0 34px 8px rgba(255,170,40,.35); }
+
+/* sugar cubes: rough, sparkling, and glowing a little from inside */
+html.matter :is(.cc[class*=" f"], .mini i) { background-image: radial-gradient(70% 60% at 72% 84%, rgba(255,255,255,.5), transparent 72%), linear-gradient(150deg, rgba(255,255,255,.42), transparent 48%, rgba(70,20,50,.22)), var(--m-sugar, none); background-size: auto, auto, 128px 128px;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.75), inset -2px -3px 2px rgba(60,20,40,.24), 2px 3px 4px rgba(0,0,0,.42); }
+html.matter .cpiece { background-image: linear-gradient(155deg, rgba(255,255,255,.14), transparent 40%); }
+html.matter .cghost .mini { filter: drop-shadow(5px 9px 6px rgba(0,0,0,.4)); }
+
+/* Screw Loose: brushed, painted metal and steel screws */
+html.matter .pl::before { background-image: linear-gradient(118deg, rgba(255,255,255,.5), rgba(255,255,255,.06) 26%, rgba(255,255,255,.24) 47%, transparent 60%, rgba(20,8,12,.26)), var(--m-metal, none); background-size: auto, 144px 144px;
+  box-shadow: inset 2px 3px 1px rgba(255,255,255,.5), inset -2px -5px 3px rgba(20,8,12,.3), var(--fres), 4px 7px 9px rgba(0,0,0,.5); }
+html.matter .bolt { background-image: radial-gradient(circle at 33% 26%, #fff 0 7%, rgba(255,255,255,.55) 16%, transparent 42%), radial-gradient(circle at 70% 82%, rgba(255,220,180,.65), transparent 34%), conic-gradient(from 40deg, rgba(255,255,255,.4), rgba(0,0,0,.2) 25%, rgba(255,255,255,.34) 50%, rgba(0,0,0,.24) 75%, rgba(255,255,255,.4));
+  box-shadow: 0 0 0 2px var(--ring), 2px 4px 5px 1px rgba(0,0,0,.5); }
+html.matter .smug { background-image: linear-gradient(105deg, rgba(255,255,255,.55), transparent 26%, transparent 70%, rgba(255,220,180,.35)), var(--m-ceramic, none); background-size: auto, 144px 144px; }
+
+/* Pour Decisions: glazed mugs with real drinks in them, standing on a wet counter */
+html.matter .mugs .mug .cup { background-image: linear-gradient(100deg, rgba(255,255,255,.9), transparent 28%, transparent 66%, rgba(90,50,30,.28)), var(--m-ceramic, none); background-size: auto, 144px 144px;
+  box-shadow: inset 1.5px 1px 0 #fff, inset -4px -5px 7px rgba(90,40,20,.34), 5px 9px 11px rgba(0,0,0,.5); }
+html.matter .mugs .mug .cup::after { background-image: radial-gradient(16% 46% at 20% 32%, rgba(255,255,255,.85), transparent 76%), linear-gradient(90deg, rgba(255,255,255,.24), transparent 30%, transparent 74%, rgba(255,226,190,.32) 92%, transparent); }
+html.matter .mugs .mug i.f { box-shadow: inset 0 0 0 2px rgba(32,20,12,.55), inset 0 5px 0 -1px rgba(255,255,255,.34), inset -5px -4px 8px rgba(20,6,10,.34), inset 5px 0 9px rgba(255,255,255,.16); }
+html.matter .mugs .mug.up .cup { box-shadow: 0 0 0 3px #ffe27a, 0 0 22px rgba(255,214,80,.55), 9px 20px 17px rgba(0,0,0,.42); }
+html.matter .mugs .mug.done .cup { box-shadow: 0 0 0 3px #8ae070, 0 0 20px rgba(130,230,110,.5), 5px 9px 11px rgba(0,0,0,.45); }
+html.matter .mugs .mug:not(.up) .cup { -webkit-box-reflect: below 3px linear-gradient(transparent 74%, rgba(255,255,255,.27)); }
+
+/* Quackdown: ducks on a sunlit pond. The light net on the water is two sheets sliding over each other. */
+html.matter .pond { position: relative; overflow: hidden; background-image: radial-gradient(90% 60% at 28% 6%, rgba(214,250,255,.75), transparent 66%), radial-gradient(circle at 50% 40%, #5cc0e8, #1f78a8 78%); }
+html.matter .pond::before, html.matter .pond::after { content: ''; position: absolute; left: -192px; top: -192px; right: -192px; bottom: -192px; pointer-events: none; background-size: 192px 192px; }
+html.matter .pond::before { background-image: var(--m-water, none); opacity: .55; animation: caust 17s linear infinite; }
+html.matter .pond::after { z-index: 3; background-image: var(--s-water, none); opacity: .17; animation: caust2 23s linear infinite; }
+@keyframes caust { to { translate: 192px 192px; } }
+@keyframes caust2 { to { translate: -192px 192px; } }
+html.matter .qc { z-index: 1; }
+html.matter .qc:not(.foam):not(.up):not(.sp-gold) { background: radial-gradient(56% 24% at 56% 84%, rgba(6,50,84,.62), transparent 78%), linear-gradient(150deg, rgba(255,255,255,.62), rgba(226,248,255,.32) 55%, rgba(170,226,248,.34)); box-shadow: inset 1px 1.5px 0 rgba(255,255,255,.75), inset -1px -1px 0 rgba(20,90,130,.3); }
+html.matter .qc.foam { background-image: radial-gradient(56% 24% at 56% 84%, rgba(120,80,40,.4), transparent 78%), var(--m-ceramic, none), radial-gradient(circle at 35% 30%, #fffaf0, #e8d4b4 75%); background-size: auto, 144px 144px, auto; box-shadow: inset 1.5px 2px 0 #fff, inset -2px -3px 4px rgba(150,100,50,.4), 2px 3px 4px rgba(0,40,70,.4); }
+html.matter .qc.up { z-index: 2; box-shadow: 0 0 18px rgba(255,220,90,.8); }
+
+/* Drive-Thru: enamel mugs on a stone counter */
+html.matter .lot { background-image: linear-gradient(rgba(255,236,200,.09) 2px, transparent 2px), linear-gradient(90deg, rgba(255,236,200,.09) 2px, transparent 2px), radial-gradient(90% 60% at 24% 4%, rgba(255,214,160,.3), transparent 70%), var(--m-stone, none); background-size: calc(100% / var(--w)) calc(100% / var(--h)), calc(100% / var(--w)) calc(100% / var(--h)), auto, 200px 200px; }
+html.matter .dmug .body { background-image: radial-gradient(34% 26% at 22% 16%, rgba(255,255,255,.85), transparent 74%), linear-gradient(150deg, rgba(255,255,255,.3), transparent 45%, rgba(20,6,10,.32));
+  box-shadow: 0 0 0 2px #fff1d6, var(--fres), 4px 7px 8px 1px rgba(0,0,0,.55); }
+html.matter .dmug .cof { background-image: radial-gradient(40% 18% at 30% 20%, rgba(255,236,210,.6), transparent 76%), linear-gradient(150deg, #2c1409, #5a3018); }
+
+/* Picture Rage Sparkle: cut gems in velvet */
+html.matter .sgrid { background-image: var(--m-linen, none); background-size: 120px 120px; }
+html.matter .sgrid .sc:not(.on) { box-shadow: inset 1.5px 2px 3px rgba(8,2,16,.6), inset -1px -1px 0 rgba(214,180,255,.12); }
+html.matter .sgrid .sc.hl:not(.on) { box-shadow: inset 0 0 0 2px #ffd23a, 0 0 8px rgba(255,210,58,.4); }
+
+/* Triple Treat: glazed tiles on a stone counter, a wooden tray that shines */
+html.matter .ttstage { background-image: radial-gradient(90% 60% at 24% 0%, rgba(255,206,150,.34), transparent 66%), var(--m-stone, none), radial-gradient(120% 80% at 50% 30%, #5a3a22 0%, #3a2618 60%, #2a1a0e 100%); background-size: auto, 200px 200px, auto; }
+html.matter .tttile { background-image: radial-gradient(60% 26% at 30% 8%, #fff, transparent 78%), var(--m-ceramic, none), linear-gradient(155deg, #fffdf6, #fff6e6 50%, #e6cda4); background-size: auto, 144px 144px, auto;
+  box-shadow: inset 1.5px 1.5px 0 #fff, inset -2px -3px 4px rgba(150,96,50,.3), 0 4px 0 #b89a6e, 0 6px 0 #20140c, 5px 12px 11px rgba(0,0,0,.45); }
+html.matter .tttile img { filter: drop-shadow(1.5px 2.5px 1.5px rgba(70,30,10,.42)); }
+html.matter :is(.tttray, .ssshelf, .sgtray) { background-image: linear-gradient(155deg, rgba(255,226,180,.3), transparent 45%), var(--m-wood, none), linear-gradient(#6a4428, #4a2e1a); background-size: auto, 144px 144px, auto; }
+html.matter .tttray:not(.tight) { box-shadow: inset 1px 2px 0 rgba(255,232,200,.36), var(--shade), 5px 8px 14px rgba(0,0,0,.5); }
+html.matter .ttslot { box-shadow: var(--well); }
+
+/* Word Brew markers, Latte Lines tray, Mug Memory coasters */
+html.matter .llboard { background-image: radial-gradient(90% 60% at 24% 0%, rgba(255,206,150,.32), transparent 66%), var(--m-stone, none), radial-gradient(130% 100% at 50% 20%, #5a3a22, #3a2618 70%); background-size: auto, 200px 200px, auto; }
+html.matter .llsvg { filter: drop-shadow(2px 4px 2px rgba(0,0,0,.45)); }
+html.matter .mmback { background-image: radial-gradient(70% 46% at 32% 14%, rgba(255,255,255,.42), transparent 72%), var(--m-linen, none), repeating-radial-gradient(circle, rgba(255,255,255,.12) 0 3px, transparent 3px 7px); background-size: auto, 110px 110px, auto;
+  box-shadow: inset 0 0 0 3px #f2c03a, inset 0 0 0 5px #7a140c, inset -6px -9px 14px rgba(50,0,0,.42), 4px 7px 8px rgba(0,0,0,.5); }
+html.matter .mmface { background-image: radial-gradient(50% 26% at 34% 12%, #fff, transparent 76%), var(--m-ceramic, none), radial-gradient(circle at 45% 35%, #fffdf6, #fff8ec 55%, #e6cda4); background-size: auto, 144px 144px, auto; }
+html.matter .mmcard:not(.mmgot) .mmface { box-shadow: inset 2px 2px 0 #fff, inset -4px -6px 9px rgba(150,96,50,.34), -4px 7px 8px rgba(0,0,0,.45); }
+
+/* Macaron Mayhem: almond shells on a dark baking tray */
+html.matter .mbboard { background-image: radial-gradient(90% 50% at 22% 0%, rgba(255,206,150,.3), transparent 68%), var(--m-metal, none), radial-gradient(120% 90% at 50% 10%, #5c3a24, #3a2618 60%, #24150a); background-size: auto, 168px 168px, auto; box-shadow: 0 0 0 3px #20140c, 0 0 0 6px #6a4428, -1px -1px 0 7px rgba(255,232,200,.24), 12px 20px 34px 4px rgba(6,2,8,.6), 0 0 54px color-mix(in srgb, var(--mood) 34%, transparent); }
+html.matter .mbm:not(.mbrock):not(.mbbomb):not(.mbbox) > i { box-shadow: inset -2px -4px 4px rgba(30,8,20,.26), var(--fres), 3px 6px 5px rgba(0,0,0,.5); }
+
+/* Pastry Push: boxes on a stone floor, wooden frame */
+html.matter .ppboard { background-image: radial-gradient(90% 60% at 22% 0%, rgba(255,206,150,.26), transparent 66%), var(--m-stone, none), repeating-conic-gradient(#4a3020 0 25%, #3a2618 0 50%); background-size: auto, 200px 200px, calc(var(--t) * 2) calc(var(--t) * 2); background-position: 0 0;
+  box-shadow: 0 0 0 4px #20140c, 0 0 0 9px #6a4428, -1px -1px 0 9px #a87848, 0 0 0 11px #20140c, 12px 20px 34px 8px rgba(6,2,8,.6), 0 0 60px color-mix(in srgb, var(--mood) 34%, transparent); }
+html.matter .ppbox::before { background-image: radial-gradient(44% 24% at 22% 10%, rgba(255,255,255,.62), transparent 76%), linear-gradient(150deg, rgba(255,255,255,.3), transparent 45%, rgba(20,6,10,.3)), var(--m-paper, none); background-size: auto, auto, 150px 150px;
+  box-shadow: inset 1.5px 2px 0 rgba(255,255,255,.55), var(--fres), 4px 7px 7px rgba(0,0,0,.5); }
+html.matter .ppbox.ppheld::before { box-shadow: inset 1.5px 2px 0 rgba(255,255,255,.6), var(--fres), 9px 17px 14px rgba(0,0,0,.45); }
+
+/* Rage Peaks: linen cards on felt */
+html.matter .pk { background-image: radial-gradient(90% 40% at 24% 0%, #fff, transparent 74%), var(--m-paper, none), linear-gradient(155deg, #fffdf6 0%, #fff6e6 50%, #ead4b0 100%); background-size: auto, 150px 150px, auto;
+  box-shadow: inset 1px 1px 0 #fff, 2px 3px 0 rgba(0,0,0,.3), 5px 9px 11px rgba(0,0,0,.42); }
+
+/* Brain Rage: the question card and scratch paper */
+html.matter .qcard { box-shadow: inset 1px 2px 0 #fff, 3px 5px 0 rgba(0,0,0,.3), 10px 16px 26px rgba(0,0,0,.45); }
+
+/* home tiles: enamel signs lit by the street, the picture throwing a real shadow */
+html.matter .home .tile { background-image: radial-gradient(60% 22% at 28% 3%, rgba(255,255,255,.42), transparent 74%), var(--m-ceramic, none), radial-gradient(95% 80% at 50% 28%, color-mix(in srgb, var(--mood) 66%, #43283a), color-mix(in srgb, var(--mood) 22%, #2c1a2a) 78%); background-size: auto, 168px 168px, auto;
+  box-shadow: inset 1px 1.5px 0 color-mix(in srgb, var(--mood) 40%, #fff), inset -2px -6px 8px rgba(0,0,0,.34), inset -1px -1px 0 color-mix(in srgb, var(--mood) 60%, #ffd8a0), 0 0 0 1px color-mix(in srgb, var(--mood) 55%, transparent), 5px 10px 20px rgba(0,0,0,.5), 0 0 22px color-mix(in srgb, var(--mood) 34%, transparent); }
+html.matter .home .tile img { filter: drop-shadow(3px 6px 4px rgba(0,0,0,.5)); }
+
+@media (prefers-reduced-motion: reduce) { html.matter .pond::before, html.matter .pond::after { animation: none; } }
+/* a phone that fell behind (scene.js) keeps the materials and drops what moves and what is costly to draw */
+html.slow.matter .pond::before, html.slow.matter .pond::after { animation: none; }
+html.slow.matter .mugs .mug .cup { -webkit-box-reflect: unset; }
+html.slow.matter :is(.tttile img, .llsvg, .cghost .mini) { filter: none; }

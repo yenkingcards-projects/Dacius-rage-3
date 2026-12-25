@@ -8,7 +8,7 @@ import { S, save } from '../save.js';
 import { COLORS, KEYS, makeLevel, newState, canLoad, load, tick, spotXY, left, storm } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
-import { once, glow as lamp, tint } from '../paint.js';
+import { once, glow as lamp, tint, skin, relight } from '../paint.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -180,7 +180,7 @@ function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo
 const candy = c => once('candy' + c, 48, 48, q => {
   const o = ctx; ctx = q; const v = q.createLinearGradient(0, 4, 0, 44); v.addColorStop(0, tint(c, .38)); v.addColorStop(.45, c); v.addColorStop(1, tint(c, -.24));
   q.fillStyle = 'rgba(0,0,0,.45)'; rrect(4, 7, 40, 40, 13); q.fill(); q.fillStyle = tint(c, -.42); rrect(3, 5, 42, 40, 13); q.fill(); q.fillStyle = v; rrect(3, 3, 42, 37, 13); q.fill();
-  q.fillStyle = 'rgba(255,255,255,.75)'; rrect(9, 7, 22, 7, 3.4); q.fill(); q.beginPath(); q.arc(37, 11, 3, 0, 7); q.fill(); ctx = o;
+  q.fillStyle = 'rgba(255,255,255,.75)'; rrect(9, 7, 22, 7, 3.4); q.fill(); q.beginPath(); q.arc(37, 11, 3, 0, 7); q.fill(); ctx = o; relight(q.canvas, { gloss: .7, grain: .7, sss: 1, bump: 1.1, ev: .96 });
 });
 function drawBottle(x, y, c, a) {
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 8, 7, 3, 0, 0, 7); ctx.fill();
@@ -199,6 +199,7 @@ function draw() {
   // belt slats
   ctx.fillStyle = 'rgba(0,0,0,.22)';
   for (let k = 0; k < n + 2; k++) { ctx.fillRect(k * C, 0, 1, C); ctx.fillRect(k * C, N - C, 1, C); ctx.fillRect(0, k * C, C, 1); ctx.fillRect(N - C, k * C, C, 1); }
+  skin(ctx, 'wood', .7, 144, .4, [0, 0, N, N]);
   ctx.fillStyle = PAL.frame; ctx.fillRect(C - 2, C - 2, n * C + 4, n * C + 4);
   // the sprinkles: rounded little sticks
   for (let i = 0; i < n * n; i++) {

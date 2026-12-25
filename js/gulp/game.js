@@ -10,7 +10,7 @@ import { S, save } from '../save.js';
 import { START, KINDS, makeLevel, steer, fits, grow, mass, speedOf, viewOf } from './engine.js';
 import { iconPic, flamePic, beanPic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
-import { once, glow as lamp, noise } from '../paint.js';
+import { once, glow as lamp, noise, skin, relight } from '../paint.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -246,6 +246,7 @@ function item(it, k = 1, glow = false) {
   const s = once('gulp' + Kd.id, S, S, q => {
     const f = R0 / Kd.r; q.save(); q.scale(f, f); paintItem(q, { ...it, x: S / 2 / f, y: S / 2 / f, a: 0 }, Kd.r); q.restore();
     q.globalCompositeOperation = 'source-atop'; const v = q.createLinearGradient(0, S / 2 - R0, 0, S / 2 + R0); v.addColorStop(0, 'rgba(255,255,255,.34)'); v.addColorStop(.42, 'rgba(255,255,255,0)'); v.addColorStop(.62, 'rgba(40,10,0,0)'); v.addColorStop(1, 'rgba(40,10,0,.34)'); q.fillStyle = v; q.fillRect(0, 0, S, S);
+    q.globalCompositeOperation = 'source-over'; relight(q.canvas, { size: R0 * 2, gloss: Kd.id === 'cookie' || Kd.id === 'sofa' ? .25 : .5, grain: Kd.id === 'cookie' || Kd.id === 'sofa' ? 1.2 : .4, sss: .5, bump: Kd.r > 46 ? .26 : .55, ev: Kd.r > 46 ? .98 : 1.05 });
   }), d = S * r / R0;
   if (glow) lamp(ctx, it.x, it.y, r * 1.9, PAL.glow, .55);
   ctx.fillStyle = 'rgba(20,8,0,.34)'; ctx.beginPath(); ctx.ellipse(it.x + r * .12, it.y + r * .2, r * 1.02, r * (Kd.id === 'counter' || Kd.id === 'sofa' || Kd.id === 'van' ? .66 : 1), it.a, 0, 7); ctx.fill();
@@ -309,19 +310,21 @@ const planks = () => once('planks', 240, 144, q => {
     q.strokeStyle = 'rgba(40,16,4,.2)'; q.lineWidth = 1; for (let i = 0; i < 4; i++) { const g = y + 7 + i * 8 + noise(r + i) * 3; q.beginPath(); q.moveTo(x + 6, g); q.quadraticCurveTo(x + 60, g + (noise(i + r * 5) - .5) * 7, x + 114, g); q.stroke(); }
     q.fillStyle = 'rgba(255,210,150,.14)'; q.fillRect(x, y + 2, 120, 1.5); q.fillStyle = PAL.plank; q.fillRect(x, y, 120, 2); q.fillRect(x, y, 2, 36); q.fillStyle = 'rgba(20,8,2,.5)'; for (const a of [6, 112]) { q.fillRect(x + a, y + 8, 2, 2); q.fillRect(x + a, y + 27, 2, 2); }
   }
+  skin(q, 'wood', .45, 144, .4, [0, 0, 240, 144]);
 });
 function floor(x0, y0, x1, y1) {
   ctx.fillStyle = PAL.floor; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   const wood = ctx.createPattern(planks(), 'repeat');
+  const lay = (z, id, a) => { const x = Math.max(z.x, x0), y = Math.max(z.y, y0); skin(ctx, id, a, 240, .5, [x, y, Math.min(z.x + z.w, x1) - x, Math.min(z.y + z.h, y1) - y]); };
   for (const z of L.zones) {
     if (z.x > x1 || z.y > y1 || z.x + z.w < x0 || z.y + z.h < y0) continue;
     if (z.kind === 'street') {
-      ctx.fillStyle = PAL.street; ctx.fillRect(z.x, z.y, z.w, z.h);
+      ctx.fillStyle = PAL.street; ctx.fillRect(z.x, z.y, z.w, z.h); lay(z, 'stone', .7);
       ctx.fillStyle = '#f2d04a'; for (let x = 20; x < z.w; x += 80) ctx.fillRect(x, z.y + z.h * .55, 40, 5);
       ctx.fillStyle = '#8a8a94'; ctx.fillRect(z.x, z.y + z.h - 10, z.w, 10);
-    } else if (z.kind === 'counter') { ctx.fillStyle = PAL.counterFloor; ctx.fillRect(z.x, z.y, z.w, z.h); }
+    } else if (z.kind === 'counter') { ctx.fillStyle = PAL.counterFloor; ctx.fillRect(z.x, z.y, z.w, z.h); lay(z, 'wood', .5); }
     else if (z.kind === 'patio') {
-      ctx.fillStyle = PAL.patio; ctx.fillRect(z.x, z.y, z.w, z.h);
+      ctx.fillStyle = PAL.patio; ctx.fillRect(z.x, z.y, z.w, z.h); lay(z, 'stone', .6);
       ctx.fillStyle = 'rgba(32,20,12,.25)'; for (let x = 0; x < z.w; x += 60) ctx.fillRect(x, z.y, 2, z.h); for (let y = z.y; y < z.y + z.h; y += 60) ctx.fillRect(z.x, y, z.w, 2);
     } else {
       if (wood) { ctx.fillStyle = wood; ctx.fillRect(Math.max(z.x, x0), Math.max(z.y, y0), Math.min(z.x + z.w, x1) - Math.max(z.x, x0), Math.min(z.y + z.h, y1) - Math.max(z.y, y0)); continue; }
@@ -352,7 +355,7 @@ function draw() {
   // the grinder: a dark hole with a steel rim and turning blades
   lamp(ctx, g.x, g.y, R * (cur.boost > 0 ? 3.4 : 2.3), cur.boost > 0 ? '#ff5a2a' : '#ffc070', cur.boost > 0 ? .9 : .4);
   ctx.save(); ctx.translate(g.x, g.y);
-  ctx.beginPath(); ctx.arc(0, 0, R + 3, 0, 7); ctx.fillStyle = PAL.rim; ctx.fill(); ctx.lineWidth = Math.max(2.5, R * .05); ctx.strokeStyle = PAL.ink; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, R + 3, 0, 7); ctx.fillStyle = PAL.rim; ctx.fill(); skin(ctx, 'metal', .7, 120, .8); ctx.lineWidth = Math.max(2.5, R * .05); ctx.strokeStyle = PAL.ink; ctx.stroke();
   ctx.shadowBlur = 0;
   ctx.beginPath(); ctx.arc(0, 0, R + 1, -2.6, -.6); ctx.lineWidth = Math.max(1.5, R * .06); ctx.strokeStyle = '#fff'; ctx.stroke();
   ctx.beginPath(); ctx.arc(0, 0, R - 1, 0, 7); const pit = ctx.createRadialGradient(0, R * .25, R * .1, 0, 0, R); pit.addColorStop(0, '#000'); pit.addColorStop(.7, PAL.hole); pit.addColorStop(1, '#4a2614'); ctx.fillStyle = pit; ctx.fill();

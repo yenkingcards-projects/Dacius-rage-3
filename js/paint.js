@@ -1,5 +1,6 @@
 // Shared paint for the canvas games: soft glows, glossy balls and bevelled blocks. Every one is
 // painted once into a small canvas and stamped after that, so a busy screen stays cheap on a phone.
+import { relight, surface } from './matter.js';
 export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 const cache = new Map();
 export function once(key, w, h, paint) {
@@ -31,6 +32,7 @@ export function ball(g, x, y, r, c, k = 1) {
     q.beginPath(); q.arc(m + R * .4, m - R * .3, R * .07, 0, 7); q.fill();
     q.restore();
     q.lineWidth = S * .05; q.strokeStyle = '#20140c'; q.beginPath(); q.arc(m, m, R, 0, 7); q.stroke();
+    relight(q.canvas, { gloss: .8, grain: .25, sss: .9, bump: 1, ev: .97 });
   }), d = r * 2 * k;
   g.drawImage(s, x - d / 2, y - d / 2, d, d);
 }
@@ -49,6 +51,19 @@ export function block(g, x, y, w, h, c, o = {}) {
     q.fillStyle = 'rgba(255,255,255,.6)'; rr(q, 3.5, 2.8, w - 7, Math.max(2, h * .13), 1.4); q.fill();
     q.fillStyle = 'rgba(255,255,255,.95)'; q.fillRect(4.5, 3, w * .2, 1.6);
     q.restore(); q.lineWidth = 1.8; q.strokeStyle = '#20140c'; rr(q, e, e, w - 2 * e, h - 2 * e, r); q.stroke();
+    relight(q.canvas, o.kind === 'steel' ? { gloss: 1, grain: .6, sss: 0, rim: .9 } : { gloss: .5, grain: o.kind === 'sugar' ? 1 : .4, sss: .8, bump: 1.7, ev: .9 });
   });
   g.drawImage(s, x, y, w, h);
 }
+// Lays a real surface (wood, stone, sugar... from matter.js) over whatever the current path holds:
+// relief under the lamp, plus the glints of a second light. No path yet? Give it a box.
+const weave = (id, k, size) => once(`w${id}${k}${size}`, size, size, q => q.drawImage(surface(id)[k], 0, 0, size, size));
+export function skin(g, id, a = .6, size = 144, sheen = .4, box = null) {
+  try {
+    if (box) { g.beginPath(); g.rect(...box); }
+    const o = g.globalAlpha, m = g.globalCompositeOperation;
+    for (const [k, w] of [[0, a], [1, a * sheen]]) if (w) { const p = g.createPattern(weave(id, k, size), 'repeat'); if (!p) break; g.globalAlpha = o * w; if (k) g.globalCompositeOperation = m === 'source-over' ? 'lighter' : m; g.fillStyle = p; g.fill(); }
+    g.globalAlpha = o; g.globalCompositeOperation = m;
+  } catch { /* a plain surface does fine */ }
+}
+export { relight };

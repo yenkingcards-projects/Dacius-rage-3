@@ -13,6 +13,7 @@ import { GAMES, SHELVES, byId } from './games.js';
 import { scene, refresh, scrolled } from './scene.js';
 import { tuneMusic } from './music.js';
 import { quiet } from './fx.js';
+import { materials } from './matter.js';
 
 const app = document.getElementById('app');
 
@@ -240,6 +241,7 @@ export async function start() {
   settleTrophies(); // count what she did before trophies existed, without a pile of toasts
   home();
   if (load) { load.classList.add('out'); setTimeout(() => load.remove(), 500); }
+  setTimeout(materials, 60); // bake wood, water, sugar... one at a time while nothing is happening
   setTimeout(() => { for (const g of ready()) run(g.id, a => a.idle && a.idle()); }, 1500); // quiet background work (Rage Doku fills its puzzle queue)
 }
 await start();
@@ -247,4 +249,6 @@ if (location.search.includes('debug')) {
   const at = (id, name) => o => MODS[id][name](app, home, o);
   window.__dr3 = { S, home, LIVE, BROKEN, MODS, openSudoku: at('sudoku', 'openSudoku'), openPicture: at('picture', 'openPicture'), openPour: at('pour', 'openPour'), openShot: at('shot', 'openShot'), openBrain: at('brain', 'openBrain'),
     open: (k, o) => LIVE[k].open(app, home, o), openDaily, dailies, trophySheet, duckShop: t => duckShop(home, t) };
+  const [id, d, lv] = (new URLSearchParams(location.search).get('play') || '').split(':'); // ?debug&play=quack:drip:3 opens straight into a game
+  if (LIVE[id]) window.__dr3.open(id, d ? { d, lv: +lv || 1 } : undefined);
 }

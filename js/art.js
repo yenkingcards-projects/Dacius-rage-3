@@ -1,13 +1,16 @@
 // All art is drawn in code (no image files, no system emoji). Pictures are drawn once into a
 // canvas at 2x and cached as data URLs for <img> tags.
+import { relight } from './matter.js';
 export const INK = '#20140c';
 const cache = new Map();
+const GLAZE = { gloss: .55, grain: .35 }, RUBBER = { gloss: .75, grain: .15, sss: .9, bump: 1.15 }, METALLIC = { gloss: 1, grain: .5, sss: 0, rim: .8 }, FIRE = { gloss: .25, grain: 0, sss: 1, rim: 0, bump: .6 }, SCENE = { gloss: .4, grain: .4, bump: .5, sss: .25, size: 130 };
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-function snap(key, w, h, draw) {
+// mat: what it is made of (matter.js relight); false for flat things like button icons
+function snap(key, w, h, draw, mat = GLAZE) {
   if (!cache.has(key)) {
     const c = mk(w * 2, h * 2), g = c.getContext('2d');
     g.scale(2, 2); g.lineJoin = 'round'; g.lineCap = 'round';
-    draw(g, w, h);
+    draw(g, w, h); if (mat) relight(c, { size: Math.min(w, h) * 2, ...mat });
     cache.set(key, c.toDataURL());
   }
   return cache.get(key);
@@ -203,7 +206,7 @@ export function heroPic(id = 'dacius', pose = 'idle', hatArg, fit = false) {
 
 // The angry rubber duck (raid score from DR2, now the reward mark).
 export function duckPic(size = 24, gold = true) {
-  return snap('duck:' + size + gold, size, size, g => drawDuck(g, size, gold));
+  return snap('duck:' + size + gold, size, size, g => drawDuck(g, size, gold), RUBBER);
 }
 const DUCK_COLS = { true: ['#ffe56a', '#f29a16', '#f2a81e', '#fff4a8', '#ffc82a'], false: ['#9ad0ff', '#3a7ae0', '#2a5ab0', '#dff0ff', '#6aa8f0'], pink: ['#ffb0d0', '#e85a9a', '#d04a88', '#ffe0ee', '#f08ab8'],
   green: ['#b4ec8a', '#3aa030', '#2a8020', '#e4ffd0', '#7ad050'], purple: ['#d8b8ff', '#8a4ad8', '#6a2ab8', '#f0e4ff', '#b080f0'], red: ['#ffb090', '#e8402a', '#b82a18', '#ffe0d4', '#f07a5a'] };
@@ -261,10 +264,10 @@ export function trophyPic(tier = 1, size = 48, locked = false) {
     g.fillStyle = mid; g.fillRect(21.5, 27, 5, 7); g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(21.5, 27, 5, 7);
     if (!locked) { g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(15, 9, 3, 9); }
     else { g.fillStyle = '#8a7a6a'; g.font = '900 15px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 24, 16); }
-  });
+  }, locked ? false : METALLIC);
 }
 export function iconPic(name, size = 28) {
-  return snap('icon:' + name + size, size, size, g => { g.scale(size / 28, size / 28); (ICONS[name] || ICONS.dots)(g); });
+  return snap('icon:' + name + size, size, size, g => { g.scale(size / 28, size / 28); (ICONS[name] || ICONS.dots)(g); }, false);
 }
 
 // The flame for the Rage button, 40x40.
@@ -274,7 +277,7 @@ export function flamePic(size = 40) {
     const f = (s, c) => { g.beginPath(); g.moveTo(20, 4 + (1 - s) * 18); g.bezierCurveTo(30 * s + 20 * (1 - s), 14, 34 * s + 20 * (1 - s), 26, 20, 36); g.bezierCurveTo(6 * s + 20 * (1 - s), 26, 10 * s + 20 * (1 - s), 14, 20, 4 + (1 - s) * 18); g.fillStyle = c; g.fill(); };
     f(1, '#ffb43a'); f(.68, '#ffe27a'); f(.36, '#fffbe0');
     g.beginPath(); g.moveTo(20, 4); g.bezierCurveTo(30, 14, 34, 26, 20, 36); g.bezierCurveTo(6, 26, 10, 14, 20, 4); g.strokeStyle = INK; g.lineWidth = 2.2; g.stroke();
-  });
+  }, FIRE);
 }
 
 // ---- game tile pictures, 120x84 ----
@@ -509,7 +512,7 @@ export function cupPic(fill, size = 40, gold = false) {
 }
 
 export function tilePic(id) {
-  return snap('tile:' + id, 120, 84, g => (TILES[id] || TILES.sudoku)(g));
+  return snap('tile:' + id, 120, 84, g => (TILES[id] || TILES.sudoku)(g), SCENE);
 }
 
 // ---- the café: a little room that fills up with what she buys in the Duck Shop ----
@@ -567,7 +570,7 @@ export function cafePic(own = []) {
   return snap(key, 360, 140, g => {
     cafeRoom(g);
     for (const d of ['rug', 'clock', 'board', 'shelf', 'plant', 'neon', 'machine', 'lights']) if (own.includes(d)) DRAW_DECOR[d](g);
-  });
+  }, { ...SCENE, size: 110 });
 }
 // One decor item on its own, for its shop button (a window onto that corner of the café).
 const DECOR_BOX = { plant: [190, 54, 50, 56], clock: [100, 10, 44, 40], rug: [30, 100, 180, 40], lights: [0, 0, 120, 30], board: [140, 12, 68, 56], shelf: [90, 40, 62, 34], neon: [246, 12, 104, 46], machine: [292, 50, 56, 40] };
@@ -578,7 +581,7 @@ export function decorPic(id, w = 72, h = 54) {
     g.translate((w - bw * k) / 2, (h - bh * k) / 2); g.scale(k, k); g.translate(-x, -y);
     if (id === 'rug') { g.fillStyle = '#8a5a3a'; g.fillRect(0, 100, 360, 40); }
     DRAW_DECOR[id](g);
-  });
+  }, { ...SCENE, size: 110 });
 }
 // Pour Decisions mug colours from the Duck Shop. All light, so every drink still stands out.
 export const MUGS = [

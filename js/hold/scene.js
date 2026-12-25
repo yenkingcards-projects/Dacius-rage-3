@@ -1,7 +1,7 @@
 // The world of Hold Your Rage: sunset over Tokyo that turns to neon night as the coffee cools,
 // rolling hills of coffee under foam, paper lanterns, and everything that flies off a fast duck.
 import { VW, VH, BASE, ground, slope } from './engine.js';
-import { once, glow, noise, tint, fade } from '../paint.js';
+import { once, glow, noise, tint, fade, skin } from '../paint.js';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function mix(a, b, t) {
@@ -132,6 +132,9 @@ function hills(q, g, x0, x1, bottom) {
   q.save(); q.clip();
   // bands of darker roast that follow the hills
   q.lineCap = 'butt'; for (const [d, w, c] of [[62, 16, 'rgba(60,24,8,.2)'], [104, 26, 'rgba(60,24,8,.2)'], [160, 34, 'rgba(40,14,4,.24)'], [40, 5, 'rgba(255,214,150,.2)']]) { line(d); q.lineWidth = w; q.strokeStyle = c; q.stroke(); }
+  // a grain in the coffee, and light soaking in just under the foam
+  skin(q, 'stone', .55, 220, .5, [x0, BASE - 220, x1 - x0, bottom - BASE + 220]);
+  line(34); q.lineWidth = 34; q.strokeStyle = 'rgba(255,150,70,.16)'; q.stroke(); line(26); q.lineWidth = 16; q.strokeStyle = 'rgba(255,190,110,.2)'; q.stroke();
   // latte art and beans set in the coffee
   for (let i = Math.floor(x0 / 180); i * 180 < x1 + 60; i++) {
     const x = i * 180 + 60 + noise(i + 2) * 70, y = ground(g.H, x) + 74 + noise(i + 8) * 26; q.save(); q.translate(x, y); q.rotate(Math.atan(slope(g.H, x)) * .7);
@@ -147,6 +150,7 @@ function hills(q, g, x0, x1, bottom) {
   q.strokeStyle = '#e9c08c'; line(12); q.lineWidth = 15; q.stroke();
   q.strokeStyle = '#fff0d4'; line(6); q.lineWidth = 14; q.stroke();
   for (let i = Math.floor(x0 / 17); i * 17 < x1; i++) { const n = noise(i + 71), x = i * 17 + n * 9, y = ground(g.H, x) + 7 + noise(i) * 9, r = 1.4 + n * 3; q.fillStyle = 'rgba(214,160,104,.55)'; q.beginPath(); q.arc(x, y + .7, r, 0, 7); q.fill(); q.fillStyle = '#fffaf0'; q.beginPath(); q.arc(x - r * .2, y - r * .1, r * .74, 0, 7); q.fill(); }
+  q.strokeStyle = 'rgba(150,84,40,.22)'; line(14); q.lineWidth = 5; q.stroke(); // the foam turns away from the light
   q.strokeStyle = '#fff'; line(1.5); q.lineWidth = 3; q.stroke();
   q.strokeStyle = 'rgba(70,28,10,.75)'; line(-1.2); q.lineWidth = 1.8; q.stroke();
 }

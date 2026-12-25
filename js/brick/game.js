@@ -4,7 +4,7 @@ import { S, save } from '../save.js';
 import { BW, BH, PY, R, makeLevel, newGame, launch, step, left, paddleW, autopilot } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
-import { once, glow, ball, block, noise } from '../paint.js';
+import { once, glow, ball, block, noise, skin } from '../paint.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -127,6 +127,7 @@ const table = () => once('walnut', BW * 2, BH * 2, q => {
     q.lineWidth = 1; for (let i = 0; i < 9; i++) { q.strokeStyle = noise(k * 9 + i) > .5 ? 'rgba(255,196,130,.05)' : 'rgba(0,0,0,.16)'; const a = x + 4 + noise(k * 13 + i) * 52; q.beginPath(); q.moveTo(a, 0); for (let y = 0; y <= BH; y += 45) q.lineTo(a + Math.sin(y * .012 + k * 2 + i) * 5, y); q.stroke(); }
     q.fillStyle = 'rgba(0,0,0,.42)'; q.fillRect(x, 0, 1.6, BH); q.fillStyle = 'rgba(255,210,150,.07)'; q.fillRect(x + 1.6, 0, 1, BH);
   }
+  q.save(); q.rotate(Math.PI / 2); skin(q, 'wood', .62, 180, .5, [0, -BW, BH, BW]); q.restore(); // the grain runs down the planks
   for (const [x, y, r] of [[84, 392, 34], [282, 440, 28]]) { q.strokeStyle = 'rgba(12,5,2,.34)'; q.lineWidth = 4; q.beginPath(); q.arc(x, y, r, .3, 5.9); q.stroke(); q.lineWidth = 1.2; q.beginPath(); q.arc(x, y, r - 5, 1, 5); q.stroke(); }
   const l = q.createRadialGradient(BW / 2, 60, 20, BW / 2, 150, 330); l.addColorStop(0, 'rgba(255,170,90,.2)'); l.addColorStop(.6, 'rgba(255,150,80,.05)'); l.addColorStop(1, 'rgba(0,0,0,.3)'); q.fillStyle = l; q.fillRect(0, 0, BW, BH);
 });

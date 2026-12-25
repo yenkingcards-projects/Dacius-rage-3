@@ -5,7 +5,7 @@ import { S, save } from '../save.js';
 import { FW, FH, R, SX, SY, LINE, COLORS, makeLevel, newGame, nextColor, trace, place, settle, spilled, count, colorsLeft, xy, blast } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
-import { once, glow as lamp, ball, noise } from '../paint.js';
+import { once, glow as lamp, ball, noise, skin } from '../paint.js';
 import * as glow from '../fx.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
@@ -194,6 +194,7 @@ const bubble = (x, y, c, k = 1) => ball(ctx, x, y, R - .5, COLORS[c], k);
 const brew = () => once('brew', FW * 2, FH * 2, q => {
   q.scale(2, 2); const v = q.createLinearGradient(0, 0, 0, FH); v.addColorStop(0, PAL.cupHi); v.addColorStop(1, PAL.cup); q.fillStyle = v; q.fillRect(0, 0, FW, FH);
   q.globalCompositeOperation = 'lighter'; for (const [x, w, a] of [[40, 70, .05], [150, 44, .06], [236, 90, .045]]) { const b = q.createLinearGradient(0, 0, 0, FH * .85); b.addColorStop(0, `rgba(255,180,110,${a * 1.6})`); b.addColorStop(1, 'rgba(255,180,110,0)'); q.fillStyle = b; q.beginPath(); q.moveTo(x, 0); q.lineTo(x + w, 0); q.lineTo(x + w * 1.7 - 40, FH); q.lineTo(x - 70, FH); q.fill(); }
+  skin(q, 'water', .13, 200, 1, [0, 0, FW, FH]);
   q.globalCompositeOperation = 'source-over'; for (let i = 0; i < 60; i++) { const x = noise(i) * FW, y = noise(i + 40) * FH, r = 1 + noise(i + 80) * 3.4; q.strokeStyle = 'rgba(255,214,164,.16)'; q.lineWidth = 1; q.beginPath(); q.arc(x, y, r, 0, 7); q.stroke(); q.fillStyle = 'rgba(255,236,210,.2)'; q.fillRect(x - r * .4, y - r * .5, 1, 1); }
   const e = q.createRadialGradient(FW / 2, FH * .42, FW * .35, FW / 2, FH / 2, FH * .68); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,.42)'); q.fillStyle = e; q.fillRect(0, 0, FW, FH);
 });

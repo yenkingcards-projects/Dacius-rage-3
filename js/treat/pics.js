@@ -1,5 +1,7 @@
 // Triple Treat pictures: twelve café treats, drawn as small SVGs (48x48, ink outline).
 // Every treat has its own shape and main colour so three of a kind are easy to spot.
+import { lightUp } from '../matter.js';
+const GLOSS = { cherry: 1, donut: .8, duck: .8, bean: .8, cookie: .2, muffin: .3 }, GRAIN = { cookie: 1.2, muffin: 1.2, croissant: .8, roll: .8, cherry: .1, duck: .15 };
 const K = '#20140c', S = (c = K, w = 2.6) => `stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 const ART = {
   croissant: `<path d="M6 30 Q10 14 24 12 Q38 14 42 30 Q36 34 30 28 Q24 36 18 28 Q12 34 6 30Z" fill="#f0a440" ${S()}/><path d="M18 16 Q20 24 18 28 M30 16 Q28 24 30 28 M24 13 V30" fill="none" ${S(K, 1.8)}/>`,
@@ -16,7 +18,11 @@ const ART = {
   duck: `<path d="M8 28 Q8 42 24 42 Q38 42 40 30 Q36 32 30 30 Q22 34 8 28Z" fill="#ffd84a" ${S()}/><circle cx="29" cy="19" r="9" fill="#ffd84a" ${S()}/><path d="M37 19 Q45 18 45 22 Q42 25 36 23Z" fill="#ff8a1a" ${S()}/><circle cx="31" cy="17" r="1.8" fill="${K}"/><path d="M27 12 L34 14" ${S()}/>`,
 };
 const cache = {};
+// The flat drawing first, then the same treat with a body: glaze shine, crumb and a soft shade (matter.js).
 export function treatPic(k) {
-  return cache[k] || (cache[k] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${ART[k] || ART.bean}</svg>`));
+  if (cache[k]) return cache[k];
+  const flat = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 48 48">${ART[k] || ART.bean}</svg>`);
+  lightUp(flat, 144, { gloss: GLOSS[k] ?? .55, grain: GRAIN[k] ?? .5, sss: .8, bump: 1.1 }, lit => { cache[k] = lit; document.querySelectorAll('.tttile img, .ttslot img, .ttfly img').forEach(i => { if (i.getAttribute('src') === flat) i.src = lit; }); });
+  return cache[k] = flat;
 }
 export const TREAT_NAMES = { croissant: 'Croissant', donut: 'Donut', muffin: 'Muffin', cookie: 'Cookie', macaron: 'Macaron', cupcake: 'Cupcake', roll: 'Cinnamon roll', cake: 'Cake slice', pretzel: 'Pretzel', cherry: 'Cherries', bean: 'Coffee bean', duck: 'Sugar duck' };

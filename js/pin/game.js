@@ -5,7 +5,7 @@ import { S, save } from '../save.js';
 import { LEVELS, NEED, load, pull, tick, result, raccoons, rageCool, isPin, settled } from './engine.js';
 import { iconPic, flamePic, kingPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
-import { once, glow, ball, noise } from '../paint.js';
+import { once, glow, ball, noise, skin, relight } from '../paint.js';
 import { toast, fit } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -139,8 +139,11 @@ const tile = id => once('pin' + id, 64, 64, q => {
   else if (id === 'tub') { const v = q.createLinearGradient(0, 0, 0, 32); v.addColorStop(0, '#a4e2ff'); v.addColorStop(1, '#5ab4ee'); R(v, 0, 0, 32, 32); R('rgba(255,255,255,.4)', 4, 12, 9, 2); R('rgba(255,255,255,.3)', 18, 21, 8, 2); }
   else if (id === 'coffee') { const v = q.createLinearGradient(0, 0, 32, 0); v.addColorStop(0, '#5c3018'); v.addColorStop(.5, PAL.coffee); v.addColorStop(1, '#5c3018'); R(v, 0, 0, 32, 32); q.fillStyle = 'rgba(255,170,90,.24)'; for (const [x, y, r] of [[7, 22, 2], [19, 12, 1.5], [26, 25, 2.4]]) { q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); } }
   else { R('#f0d6ac', 0, 0, 32, 32); for (let i = 0; i < 15; i++) { const x = (i % 4) * 8 + noise(i + n * 31) * 7, y = ((i / 4) | 0) * 8 + noise(i + n * 17 + 60) * 7, r = 2.4 + noise(i + 90) * 3; for (const ox of [-32, 0, 32]) for (const oy of [-32, 0, 32]) { q.fillStyle = 'rgba(178,120,64,.42)'; q.beginPath(); q.arc(x + ox, y + oy + 1.1, r, 0, 7); q.fill(); q.fillStyle = '#fff6e4'; q.beginPath(); q.arc(x + ox - .4, y + oy - .3, r * .86, 0, 7); q.fill(); } } }
+  const [sf, a, o] = id === 'bg' ? ['stone', .4] : id.startsWith('wall') ? ['stone', .75, { gloss: .7, grain: .9, sss: 0, bump: 1.4, size: 40, ev: 1 }] : id === 'tub' ? ['water', .5] : id === 'coffee' ? ['ceramic', .3] : ['sugar', .35];
+  skin(q, sf, a, 32, .5, [0, 0, 32, 32]); if (o) relight(q.canvas, o);
 });
-const gold = () => { const v = ctx.createLinearGradient(0, 0, 0, st.h * cs); for (let i = 0; i <= st.h * 2; i++) v.addColorStop(i / (st.h * 2), i % 2 ? '#ffc020' : '#e8940c'); return v; };
+// A nugget: hammered gold with its own glints, three ways up.
+const nugget = n => once('nugget' + n, 96, 96, q => { q.translate(48, 48); q.rotate(n * .5); const v = q.createLinearGradient(0, -30, 0, 30); v.addColorStop(0, '#ffd85a'); v.addColorStop(1, '#e8940c'); q.fillStyle = v; q.strokeStyle = '#20140c'; q.lineWidth = 6; q.beginPath(); q.ellipse(0, 0, 40, 32, 0, 0, 7); q.fill(); skin(q, 'metal', .5, 70, .6); q.stroke(); q.lineCap = 'round'; q.beginPath(); q.moveTo(-19, 0); q.quadraticCurveTo(0, -13, 19, 0); q.stroke(); q.setTransform(1, 0, 0, 1, 0, 0); relight(q.canvas, { gloss: 1, grain: .4, sss: .5, bump: 1.2 }); });
 function draw() {
   if (!ctx) return;
   cs = 32;
@@ -150,12 +153,12 @@ function draw() {
   const light = ctx.createRadialGradient(w * cs / 2, h * cs * .3, cs, w * cs / 2, h * cs / 2, h * cs * .75); light.addColorStop(0, 'rgba(255,244,214,.5)'); light.addColorStop(1, 'rgba(120,64,24,.34)'); ctx.fillStyle = light; ctx.fillRect(0, 0, w * cs, h * cs);
   // walls drop a soft shadow into the rooms
   ctx.fillStyle = 'rgba(70,34,10,.26)'; for (let k = 0; k < g.length; k++) if (g[k] === '#') { const x = (k % w) * cs, y = ((k / w) | 0) * cs; ctx.fillRect(x + 5, y + 7, cs, cs); }
-  ctx.lineWidth = 2; ctx.strokeStyle = '#20140c'; const shine = gold();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#20140c';
   for (let k = 0; k < g.length; k++) {
     const v = g[k], x = (k % w) * cs, y = ((k / w) | 0) * cs;
     if (v === '#') ctx.drawImage(tile('wall' + (k % 3)), x, y, cs, cs);
     else if (v === 'K') { ctx.drawImage(tile('tub'), x, y, cs, cs); if (g[k - w] !== 'K') { ctx.fillStyle = '#fff8ec'; ctx.fillRect(x, y, cs, 6); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(x, y, cs, 2); } }
-    else if (v === 'g') { glow(ctx, x + cs / 2, y + cs / 2, cs * .8, '#ffb020', .28); ctx.fillStyle = shine; ctx.beginPath(); ctx.ellipse(x + cs / 2, y + cs / 2, cs * 0.42, cs * 0.34, (k % 3) * 0.5, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + cs * 0.3, y + cs / 2); ctx.quadraticCurveTo(x + cs / 2, y + cs * 0.38, x + cs * 0.7, y + cs / 2); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(x + cs * .36, y + cs * .33, 4.4, 2.2, -.5, 0, 7); ctx.fill(); }
+    else if (v === 'g') { glow(ctx, x + cs / 2, y + cs / 2, cs * .8, '#ffb020', .28); ctx.drawImage(nugget(k % 3), x - 1, y - 1, cs + 2, cs + 2); }
     else if (v === 'c') { ctx.drawImage(tile('coffee'), x, y, cs, cs); if (g[k - w] !== 'c') { ctx.fillStyle = '#d8935a'; ctx.fillRect(x, y, cs, 4); glow(ctx, x + cs / 2, y, cs, '#ff8a3a', .3); } ctx.strokeStyle = PAL.steam; ctx.lineWidth = 2.5; ctx.beginPath(); for (const sx of [9, 20]) { ctx.moveTo(x + sx, y + cs - 6); ctx.quadraticCurveTo(x + sx + 5, y + cs / 2, x + sx, y + 8); } ctx.stroke(); ctx.strokeStyle = '#20140c'; ctx.lineWidth = 2; }
     else if (v === 'm') { ctx.fillStyle = PAL.cream; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = '#e6d2b0'; ctx.fillRect(x + 2, y + cs - 8, cs - 4, 5); ctx.strokeStyle = PAL.creamEdge; ctx.strokeRect(x + 1, y + 1, cs - 2, cs - 2); ctx.strokeStyle = '#20140c'; }
     else if (v === 'f') ctx.drawImage(tile('foam' + (k % 2)), x, y, cs, cs);

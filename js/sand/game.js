@@ -7,7 +7,7 @@ import { S, save } from '../save.js';
 import { GW, GH, CELL, BLOCK, TOP, COLORS, WILD, SHAPES, size, makeLevel, piece, newJar, pour, step, spans, clear, over, count, scoop } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
-import { once, glow as lamp } from '../paint.js';
+import { once, glow as lamp, skin } from '../paint.js';
 import * as glow from '../fx.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
@@ -206,7 +206,7 @@ function win() {
 // The jar's own glass: shaded sides, two long reflections and a dark foot, painted once.
 const glass = () => once('jarglass', FW, FH, q => {
   let v = q.createLinearGradient(0, 0, FW, 0); v.addColorStop(0, 'rgba(0,0,0,.38)'); v.addColorStop(.1, 'rgba(0,0,0,.06)'); v.addColorStop(.5, 'rgba(255,255,255,.03)'); v.addColorStop(.9, 'rgba(0,0,0,.08)'); v.addColorStop(1, 'rgba(0,0,0,.42)'); q.fillStyle = v; q.fillRect(0, 0, FW, FH);
-  v = q.createLinearGradient(0, 0, 0, FH); v.addColorStop(0, 'rgba(255,255,255,.3)'); v.addColorStop(.7, 'rgba(255,255,255,.05)'); v.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = v; q.fillRect(16, 10, 9, FH * .8); q.fillRect(30, 10, 3, FH * .62); q.fillRect(FW - 20, 24, 4, FH * .5);
+  v = q.createLinearGradient(0, 0, 0, FH); v.addColorStop(0, 'rgba(255,255,255,.3)'); v.addColorStop(.7, 'rgba(255,255,255,.05)'); v.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = v; q.fillRect(16, 10, 9, FH * .8); q.fillRect(30, 10, 3, FH * .62); q.fillRect(FW - 20, 24, 4, FH * .5); skin(q, 'ceramic', .16, 240, .8, [0, 0, FW, FH]);
   v = q.createLinearGradient(0, FH - 70, 0, FH); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.28)'); q.fillStyle = v; q.fillRect(0, FH - 70, FW, 70);
 });
 function draw() {
@@ -226,6 +226,8 @@ function draw() {
     ctx.fillStyle = `rgb(${c.map(n => Math.max(0, Math.min(255, n + shade))).join()})`;
     ctx.beginPath(); for (const i of l) ctx.rect((i % GW) * CELL, ((i / GW) | 0) * CELL, CELL, CELL); ctx.fill();
   }
+  // every grain has its own little slope to the light
+  if (g.some(v => v >= 0)) { ctx.beginPath(); for (let i = 0; i < g.length; i++) if (g[i] >= 0) ctx.rect((i % GW) * CELL, ((i / GW) | 0) * CELL, CELL, CELL); skin(ctx, 'sugar', .55, 128, .5); }
   // sunlit crests: a grain with air above it catches the light
   ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath();
   for (let i = 0; i < g.length; i++) if (g[i] >= 0 && (i < GW || g[i - GW] < 0)) ctx.rect((i % GW) * CELL, ((i / GW) | 0) * CELL, CELL, CELL);

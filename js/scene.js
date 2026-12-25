@@ -3,18 +3,21 @@
 //          drifts past with Dacius at the wheel.
 //   a game the same city out of focus through a wet café window, in that game's colour (games.js mood).
 // One canvas (#sky) under #app. Scenery is painted once into layers; each frame only moves lights,
-// weather and the car. Capped at 30 frames a second, off while hidden, still in action games, and if
+// weather, mist and the car. Scenery is developed like film once it is painted: bright parts bleed
+// (bloom) and the whole picture goes through the ACES curve (matter.js). Capped at 30 frames a second, off while hidden, still in action games, and if
 // anything here fails or runs slow it steps aside and the plain dark background shows.
 import { S } from './save.js';
 import { byId } from './games.js';
 import { heroPic, duckPic, INK } from './art.js';
 import { rng, hash } from './rng.js';
+import { grade, relight, ready, mist } from './matter.js';
+import { skin } from './paint.js';
 
 const TAU = Math.PI * 2, FRAME = 1000 / 30;
 // Action games keep every frame for themselves, and full-screen tables cover it: a still picture there.
 const STILL = ['brick', 'foam', 'hold', 'sand', 'sprinkle', 'mug', 'pin', 'gulp', 'peaks'];
 let cv = null, g = null, W = 0, H = 0, D = 1, mode = '', dead = false, raf = 0, last = 0, t0 = 0, slow = 0, road = 0;
-let base = null, lamps = [], drops = [], bokeh = [], beads = [], car = null, nextCar = 0, smoke = [], pics = {};
+let base = null, lamps = [], drops = [], bokeh = [], beads = [], car = null, nextCar = 0, smoke = [], pics = {}, fog = null, net = null, lite = false;
 
 const calm = () => !S.settings.live || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 export const snowing = (d = new Date()) => d.getMonth() === 11;
@@ -31,6 +34,22 @@ function glow(c) {
   x.fillStyle = r; x.fillRect(0, 0, 64, 64); glows.set(c, s); return s;
 }
 const light = (x, cx, cy, r, c, a = 1) => { x.globalAlpha = a; x.drawImage(glow(c), cx - r, cy - r, r * 2, r * 2); x.globalAlpha = 1; };
+
+// ---- the film lab: bloom, then the film curve. The result is copied to a fresh canvas, so the one
+// drawn every frame never has its pixels read back (that would move it off the graphics chip). ----
+function develop(c, bloom = .5, sat = 1.1) {
+  try {
+    const a = mk(c.width / 6, c.height / 6), x = a.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, a.width, a.height);
+    const im = x.getImageData(0, 0, a.width, a.height), d = im.data; // only what truly shines
+    for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]), k = Math.max(0, m - 140) / 115; d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; }
+    x.putImageData(im, 0, 0);
+    const g2 = c.getContext('2d'); g2.save(); g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalCompositeOperation = 'lighter'; g2.imageSmoothingQuality = 'high';
+    let b = a; for (const [k, v] of [[.5, .5], [.4, .42], [.5, .4]]) { const n = mk(b.width * k, b.height * k), y = n.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(b, 0, 0, n.width, n.height); b = n; g2.globalAlpha = bloom * v; g2.drawImage(b, 0, 0, c.width, c.height); }
+    g2.restore(); g2.globalCompositeOperation = 'source-over'; grade(c, sat);
+    const o = mk(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o;
+  } catch { return c; }
+}
+const tinted = (c, col) => { const x = c.getContext('2d'); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over'; return c; };
 
 // ---- neon: tubes drawn as strokes on a 10 x 10 grid (signs are pictures and simple katakana) ----
 const SIGNS = {
@@ -74,8 +93,15 @@ function block(x, r, bx, top, bw, bot, fill, win, lit, cell) { // one building w
   }
   x.globalAlpha = 1;
 }
+// Give a wall a body: moonlight along the side that faces the moon, shade across the rest, dark at the foot.
+function wall(x, bx, top, bw, bot, mx, k) {
+  const to = mx > bx + bw / 2 ? 1 : -1, near = to > 0 ? bx + bw : bx, far = to > 0 ? bx : bx + bw;
+  const s = x.createLinearGradient(far, 0, near, 0); s.addColorStop(0, `rgba(8,3,18,${.55 * k})`); s.addColorStop(.6, 'rgba(8,3,18,0)'); s.addColorStop(1, `rgba(255,150,130,${.26 * k})`); x.fillStyle = s; x.fillRect(bx, top, bw, bot - top);
+  const f = x.createLinearGradient(0, bot - 40, 0, bot); f.addColorStop(0, 'rgba(8,3,18,0)'); f.addColorStop(1, `rgba(8,3,18,${.6 * k})`); x.fillStyle = f; x.fillRect(bx, bot - 40, bw, 40);
+  x.fillStyle = `rgba(255,206,170,${.75 * k})`; x.fillRect(near - (to > 0 ? 1.3 : 0), top, 1.3, bot - top); x.fillRect(bx, top, bw, 1.2);
+}
 function paintStreet(w, h, ry) {
-  const c = mk(w * D, h * D), x = c.getContext('2d'), r = rng(77), snow = snowing(); x.scale(D, D); lamps = [];
+  const c = mk(w * D, h * D), r = rng(77), snow = snowing(); let x = c.getContext('2d'); x.scale(D, D); lamps = [];
   const sky = x.createLinearGradient(0, 0, 0, ry);
   sky.addColorStop(0, '#130c30'); sky.addColorStop(.45, '#3a1b58'); sky.addColorStop(.8, '#8a2f68'); sky.addColorStop(1, '#e0684e');
   x.fillStyle = sky; x.fillRect(0, 0, w, h);
@@ -84,11 +110,15 @@ function paintStreet(w, h, ry) {
   // the moon, low and huge behind the logo
   const mx = w * .7, my = ry * .46, mr = Math.min(62, w * .14);
   x.globalCompositeOperation = 'lighter'; light(x, mx, my, mr * 3, '#ff9a6a', .55); x.globalCompositeOperation = 'source-over';
-  const m = x.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .1, mx, my, mr); m.addColorStop(0, '#fff6dc'); m.addColorStop(.7, '#ffd9a0'); m.addColorStop(1, '#ffae78');
+  const m = x.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .1, mx, my, mr); m.addColorStop(0, '#f0d2a0'); m.addColorStop(.6, '#d79a62'); m.addColorStop(1, '#8c4a3a');
   x.fillStyle = m; x.beginPath(); x.arc(mx, my, mr, 0, TAU); x.fill();
-  x.fillStyle = 'rgba(214,130,90,.3)'; for (const [a, b, s] of [[-.3, .1, .2], [.25, -.3, .14], [.2, .4, .24], [-.45, -.3, .1]]) { x.beginPath(); x.arc(mx + a * mr, my + b * mr, s * mr, 0, TAU); x.fill(); }
+  for (const [a, b, s] of [[-.3, .1, .2], [.25, -.3, .14], [.2, .4, .24], [-.45, -.3, .1]]) { const cx = mx + a * mr, cy = my + b * mr, R = s * mr; x.fillStyle = 'rgba(255,226,180,.35)'; x.beginPath(); x.arc(cx + R * .09, cy + R * .09, R, 0, TAU); x.fill(); x.fillStyle = 'rgba(140,70,56,.5)'; x.beginPath(); x.arc(cx, cy, R * .97, 0, TAU); x.fill(); } // craters: a dark bowl with a lit far lip
+  // moonlight in the damp air: wide soft shafts, cut off by the roofs in front
+  const ray = mk(w / 8, ry / 8), X = x; x = ray.getContext('2d'); x.scale(1 / 8, 1 / 8);
+  for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + r() * .4, wd = .05 + r() * .09, l = mr * (4 + r() * 4), q = x.createRadialGradient(mx, my, mr * .8, mx, my, l); q.addColorStop(0, 'rgba(255,196,150,.34)'); q.addColorStop(1, 'rgba(255,150,130,0)'); x.fillStyle = q; x.beginPath(); x.moveTo(mx, my); x.lineTo(mx + Math.cos(a - wd) * l, my + Math.sin(a - wd) * l); x.lineTo(mx + Math.cos(a + wd) * l, my + Math.sin(a + wd) * l); x.fill(); }
+  x = X; x.globalCompositeOperation = 'lighter'; x.globalAlpha = .55; x.imageSmoothingQuality = 'high'; x.drawImage(ray, 0, 0, w, ry); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
   // far skyline and the tower
-  for (let bx = -6; bx < w;) { const bw = 16 + r() * 26, top = ry - 34 - r() * 74; block(x, r, bx, top, bw, ry, '#4a2058', ['#ffb27a', '#ff8a9a'], .3, 3); bx += bw + r() * 4; }
+  for (let bx = -6; bx < w;) { const bw = 16 + r() * 26, top = ry - 34 - r() * 74; block(x, r, bx, top, bw, ry, '#4a2058', ['#ffb27a', '#ff8a9a'], .3, 3); wall(x, bx, top, bw, ry, mx, .55); bx += bw + r() * 4; }
   const tx = w * .3, th = Math.min(ry * .74, 190), ty = ry - th;
   x.globalCompositeOperation = 'lighter'; light(x, tx, ty + th * .55, th * .55, '#ff6a3a', .4); x.globalCompositeOperation = 'source-over';
   const half = k => 2 + Math.pow(k, 2.2) * th * .16; // the legs flare out toward the ground
@@ -105,7 +135,7 @@ function paintStreet(w, h, ry) {
   for (let bx = -10, k = 0; bx < w; k++) {
     const bw = 40 + r() * 34, mid = Math.abs((bx + bw / 2) / w - .5) * 2, top = ry - 44 - mid * mid * ry * .4 - r() * 24;
     block(x, r, bx, top, bw, ry, k % 2 ? '#1f1232' : '#26163a', ['#ffd890', '#ffb060', '#9ad8ff', '#ff9ac0'], .42, 5);
-    x.fillStyle = 'rgba(255,180,200,.16)'; x.fillRect(bx, top, bw, 1.5);
+    skin(x, 'stone', .7, 96, .2, [bx, top, bw, ry - top]); wall(x, bx, top, bw, ry, mx, 1);
     if (snow) { x.fillStyle = '#e6ecff'; x.beginPath(); x.moveTo(bx - 1, top + 3); for (let q = 0; q <= 6; q++) x.lineTo(bx - 1 + (bw + 2) * q / 6, top - 2 - (q % 2) * 2.4); x.lineTo(bx + bw + 1, top + 3); x.fill(); }
     else if (k % 2) { x.strokeStyle = '#1f1232'; x.lineWidth = 2; x.beginPath(); x.moveTo(bx + bw * .3, top); x.lineTo(bx + bw * .3, top - 14); x.stroke(); }
     bx += bw + 1;
@@ -126,23 +156,31 @@ function paintStreet(w, h, ry) {
     const a = NEON[k % NEON.length]; for (let q = 0; q < sw - 3; q += 6) { x.fillStyle = (q / 6) % 2 ? '#fff0dc' : a; x.beginPath(); x.moveTo(sx - 1.5 + q, ry - sh); x.lineTo(sx + 4.5 + q, ry - sh); x.lineTo(sx + 4.5 + q, ry - sh + 7); x.arc(sx + 1.5 + q, ry - sh + 7, 3, 0, Math.PI); x.fill(); }
     sx += sw + 3;
   }
+  const under = x.createLinearGradient(0, ry - sh + 6, 0, ry - sh + 14); under.addColorStop(0, 'rgba(20,6,20,.6)'); under.addColorStop(1, 'rgba(20,6,20,0)'); x.fillStyle = under; x.fillRect(0, ry - sh + 6, w, 9); // shade under the awnings
   x.globalCompositeOperation = 'lighter'; for (let sx = 20; sx < w; sx += 70) light(x, sx, ry - 8, 60, '#ff9a4a', .26); x.globalCompositeOperation = 'source-over';
-  x.fillStyle = '#5a4a70'; x.fillRect(0, ry - 2, w, 3);
+  x.fillStyle = '#5a4a70'; x.fillRect(0, ry - 2, w, 3); x.fillStyle = 'rgba(255,220,190,.6)'; x.fillRect(0, ry - 2, w, 1);
   // the wet road: the whole street upside down, stretched and broken into ripples, fading into the dark
   const rh = h - ry; x.fillStyle = '#120a1e'; x.fillRect(0, ry + 1, w, rh);
   const src = Math.min(ry, 230), out = Math.min(rh, src * 1.9);
   for (let y = 0; y < out; y += 2) {
-    const k = y / out, sy = ry - 2 - k * src, dx = Math.sin(y * .42) * (.8 + k * 3) + Math.sin(y * .13) * 4 * k;
-    x.globalAlpha = .62 * Math.pow(1 - k, 1.15); x.drawImage(c, 0, Math.max(0, sy) * D, w * D, 2 * D, dx, ry + 1 + y, w, 2.4);
+    const k = y / out, sy = ry - 2 - k * src, dx = Math.sin(y * .42) * (.8 + k * 3) + Math.sin(y * .13 + Math.sin(y * .05) * 2) * 5 * k;
+    x.globalAlpha = .62 * Math.pow(1 - k, 1.05); x.drawImage(c, 0, Math.max(0, sy) * D, w * D, 2 * D, dx, ry + 1 + y, w, 2.4);
   }
   x.globalAlpha = 1;
+  // asphalt: rough where it is dry, a mirror where it is wet
+  skin(x, 'stone', .85, 120, .35, [0, ry + 3, w, Math.min(rh, 420)]);
+  for (let i = 0; i < 9; i++) { const px = r() * w, py = ry + 12 + r() * 120, pw = 40 + r() * 70, q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(10,5,22,.5)'); q.addColorStop(.7, 'rgba(10,5,22,.32)'); q.addColorStop(1, 'rgba(10,5,22,0)'); x.save(); x.translate(px, py); x.scale(pw, pw * .13); x.fillStyle = q; x.beginPath(); x.arc(0, 0, 1, 0, TAU); x.fill(); x.restore(); }
+  // shop light falling out of the doors onto the road
+  x.globalCompositeOperation = 'lighter';
+  for (let sx = 26; sx < w; sx += 84) { const q = x.createLinearGradient(0, ry, 0, ry + 74); q.addColorStop(0, 'rgba(255,190,110,.3)'); q.addColorStop(1, 'rgba(255,150,90,0)'); x.fillStyle = q; x.beginPath(); x.moveTo(sx - 10, ry + 2); x.lineTo(sx + 12, ry + 2); x.lineTo(sx + 44, ry + 74); x.lineTo(sx - 26, ry + 74); x.fill(); }
+  x.globalCompositeOperation = 'source-over';
   // long streaks of sign light on the asphalt
   x.globalCompositeOperation = 'lighter';
   for (const l of lamps) if (!l.blink) { const sg = x.createLinearGradient(0, ry, 0, ry + 260); sg.addColorStop(0, rgba(l.c, .3)); sg.addColorStop(1, rgba(l.c, 0)); x.fillStyle = sg; x.fillRect(l.x - l.r * .5, ry + 2, l.r, 260); }
   x.globalCompositeOperation = 'source-over';
   x.fillStyle = 'rgba(255,240,220,.3)'; for (let q = 8; q < w; q += 54) { x.beginPath(); x.moveTo(q + 4, ry + 44); x.lineTo(q + 32, ry + 44); x.lineTo(q + 28, ry + 47); x.lineTo(q - 1, ry + 47); x.fill(); }
   const fade = x.createLinearGradient(0, ry + 60, 0, h); fade.addColorStop(0, 'rgba(24,15,32,0)'); fade.addColorStop(.55, 'rgba(24,15,32,.8)'); fade.addColorStop(1, '#180f20'); x.fillStyle = fade; x.fillRect(0, ry + 60, w, rh);
-  return c;
+  return develop(c, .3);
 }
 
 // ---- a game's backdrop: the street squeezed tiny and blown up again (a cheap blur that works on
@@ -156,9 +194,13 @@ function paintGlass(w, h, tint) {
   x.fillStyle = 'rgba(16,9,22,.62)'; x.fillRect(0, 0, w, h);
   x.globalCompositeOperation = 'lighter';
   const wash = x.createRadialGradient(w * .5, h * .42, 0, w * .5, h * .42, h * .62); wash.addColorStop(0, rgba(tint, .24)); wash.addColorStop(1, rgba(tint, .03)); x.fillStyle = wash; x.fillRect(0, 0, w, h);
+  // light leaning in from the top left, thick with steam
+  { const sh = mk(w / 22, h / 22), k = x; x = sh.getContext('2d'); x.scale(1 / 22, 1 / 22);
+    for (const [a, wd, o] of [[.02, .2, .15], [.34, .12, .1], [.6, .26, .085]]) { const q = x.createLinearGradient(w * a, 0, w * a + h * .32, h * .8); q.addColorStop(0, rgba(tint, o * 1.5)); q.addColorStop(.5, `rgba(255,220,190,${o * .55})`); q.addColorStop(1, 'rgba(255,220,190,0)'); x.fillStyle = q; x.beginPath(); x.moveTo(w * a - w * .1, -10); x.lineTo(w * (a + wd) - w * .1, -10); x.lineTo(w * (a + wd * 2.2) + h * .22, h * .86); x.lineTo(w * a + h * .16, h * .86); x.fill(); }
+    x = k; x.drawImage(sh, 0, 0, w, h); }
   x.globalCompositeOperation = 'source-over';
   const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(14,8,18,.55)'); v.addColorStop(.3, 'rgba(14,8,18,0)'); v.addColorStop(.7, 'rgba(14,8,18,0)'); v.addColorStop(1, 'rgba(14,8,18,.6)'); x.fillStyle = v; x.fillRect(0, 0, w, h);
-  return c;
+  return develop(c, .25, 1.12);
 }
 function disc(c) { // one out-of-focus light: a flat soft disc with a brighter rim
   const k = 'disc' + c; if (glows.has(k)) return glows.get(k);
@@ -182,7 +224,8 @@ function paintCar() {
   x.fillStyle = '#ff2a3a'; x.beginPath(); x.roundRect(136, 29, 8, 6, 2); x.fill(); x.stroke();
   x.fillStyle = '#3a4152'; x.fillRect(8, 43, 134, 4); x.fillStyle = INK; x.beginPath(); x.roundRect(112, 17, 26, 3, 1.5); x.fill(); x.fillRect(121, 19, 2.4, 6); x.fillRect(130, 19, 2.4, 7);
   for (const wx of [31, 119]) { x.fillStyle = '#1a1420'; x.beginPath(); x.arc(wx, 46, 13.4, Math.PI, 0); x.fill(); }
-  return c;
+  relight(c, { gloss: .9, grain: .15, sss: .1, rim: 1, bump: .7 }); // rounded, waxed metal
+  const o = mk(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o;
 }
 function wheel(px, py, a) {
   g.save(); g.translate(px, py); g.fillStyle = '#17121c'; g.beginPath(); g.arc(0, 0, 10.5, 0, TAU); g.fill(); g.strokeStyle = '#d6dce8'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 6.2, 0, TAU); g.stroke(); g.rotate(a);
@@ -203,6 +246,7 @@ function drawCar(now, dt) {
   light(g, car.x + 10 * k, y - 13 * k, 26, '#ffe9a0', .9); light(g, car.x + 140 * k, y - 14 * k, 22, '#ff3a4a', .9);
   light(g, car.x + 70 * k, y + 14, 84, '#b04aff', .45); // underglow on the wet road
   g.globalCompositeOperation = 'source-over';
+  g.save(); g.globalAlpha = .3; g.translate(car.x + 30 * k, y + 20 * k); g.rotate(tilt); g.scale(k, -k * .8); g.translate(-30, -46 - 8); g.drawImage(pics.car, 0, 0, 150, 62); g.restore(); // itself, in the wet road
   g.save(); g.translate(car.x + 30 * k, y); g.rotate(-tilt); g.scale(k, k); g.translate(-30, -46 + Math.sin(now * .03) * .6);
   g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(75, 56, 70, 5, 0, 0, TAU); g.fill();
   g.drawImage(pics.car, 0, 0, 150, 62);
@@ -227,10 +271,11 @@ function setup() {
     const box = lane && lane.getBoundingClientRect(), scr = document.querySelector('.home'); road = box && box.height ? box.top + (scr ? scr.scrollTop : 0) + box.height - 64 : H * .3;
     base = paintStreet(W, H, road);
     if (!pics.car) { pics.car = paintCar(); pics.duck = still(duckPic(36)); }
+    fog = tinted(mist(256, 96, 3), '#ffa8b8');
     nextCar = performance.now() + 900;
     const n = snowing() ? 70 : 60; for (let i = 0; i < n; i++) drops.push({ x: r() * W, y: r() * H, z: .35 + r() * .65, p: r() * TAU });
   } else {
-    const tint = (byId[mode] && byId[mode].mood) || '#ff9a4a'; base = paintGlass(W, H, tint);
+    const tint = (byId[mode] && byId[mode].mood) || '#ff9a4a'; base = paintGlass(W, H, tint); fog = tinted(mist(256, 128, 8), tint);
     const cols = [tint, tint, '#ff9a5a', '#ff5a8a', '#5ac8ff', '#ffd27a'];
     for (let i = 0; i < 15; i++) bokeh.push({ x: r() * W, y: H * (.08 + r() * .84), r: 14 + r() * 34, c: cols[i % cols.length], a: .07 + r() * .12, p: r() * TAU, v: 2 + r() * 5 });
     for (let i = 0; i < 34; i++) beads.push({ x: r() * W, y: r() * H, r: 1 + r() * 2.4, run: 0, wait: i < 7 ? r() * 9 : 1e9 });
@@ -242,9 +287,13 @@ function frame(now) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base, 0, 0); g.setTransform(D, 0, 0, D, 0, 0);
   if (mode === 'home') {
     g.globalCompositeOperation = 'lighter';
+    if (!lite && fog) for (const [v, y, h, a, z] of [[7, -86, 100, .3, 460], [-12, -30, 96, .26, 620]]) { // two banks of mist sliding past each other
+      let x = -(((now / 1000 * v) % z) + z) % z; g.globalAlpha = a * (.85 + .15 * Math.sin(now * .0004 + z)); for (; x < W; x += z) g.drawImage(fog, x, road + y, z + 1, h);
+    }
+    g.globalAlpha = 1;
     for (const l of lamps) { // signs breathe, and one of them has a loose wire
       const s = Math.sin(now * .0021 + l.seed), bad = Math.sin(now * .0007 + l.seed * 3) > .93 && Math.sin(now * .05) > 0;
-      if (l.blink) light(g, l.x, l.y, l.r, l.c, s > 0 ? .95 : .15); else light(g, l.x, l.y, l.r * 1.5, l.c, bad ? .02 : .2 + s * .09);
+      if (l.blink) light(g, l.x, l.y, l.r, l.c, s > 0 ? .95 : .15); else { const on = bad ? .02 : .2 + s * .09, d = (road - l.y) * .9; light(g, l.x, l.y, l.r * 1.5, l.c, on); g.globalAlpha = on * 1.1; g.drawImage(glow(l.c), l.x - l.r * .6 + Math.sin(now * .003 + l.seed) * 2, road + 4, l.r * 1.2, d + l.r); } // and its reflection
     }
     g.globalCompositeOperation = 'source-over';
     drawCar(now, dt); drawSmoke(dt);
@@ -256,6 +305,12 @@ function frame(now) {
     }
   } else {
     g.globalCompositeOperation = 'lighter';
+    if (!lite) { // light bent by the wet glass, and steam off the cups
+      if (!net && ready('water')) { net = mk(56, 56); const q = net.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(ready('water')[0], 0, 0, 56, 56); } // out of focus
+      if (net) { const z = 520, a = now * .006 % z, b = now * .0043 % z; g.globalAlpha = .06; for (let y = -z + b; y < H; y += z) for (let x = -z + a; x < W; x += z) g.drawImage(net, x, y, z + .5, z + .5); }
+      if (fog) for (const [v, y, h, a, z] of [[9, H * .5, H * .36, .12, 620], [-14, H * .72, H * .34, .15, 480]]) { let x = -(((now / 1000 * v) % z) + z) % z; g.globalAlpha = a; for (; x < W; x += z) g.drawImage(fog, x, y, z + 1, h); }
+      g.globalAlpha = 1;
+    }
     for (const b of bokeh) { const s = Math.sin(now * .0006 + b.p); g.globalAlpha = b.a * (.75 + .35 * s); const r = b.r * (1 + s * .04), x = b.x + Math.sin(now * .0001 * b.v + b.p) * 16; g.drawImage(disc(b.c), x - r, b.y - r, r * 2, r * 2); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     for (const b of beads) { // drops on the glass; a few let go and run
@@ -271,8 +326,11 @@ function loop(now) {
   raf = requestAnimationFrame(loop);
   if (now - t0 < FRAME - 3) return; t0 = now;
   const a = performance.now(); try { frame(now); } catch (e) { return off(e); }
-  // too slow for this phone: hold still instead of making the game stutter
-  slow = performance.now() - a > 14 ? slow + 1 : Math.max(0, slow - 1); if (slow > 40) { stop(); slow = -1e9; dead = 'still'; }
+  // too slow for this phone: drop the mist and the moving light first, then hold still instead of
+  // making the game stutter (html.slow also calms css/matter.css)
+  slow = performance.now() - a > 14 ? slow + 1 : Math.max(0, slow - 1);
+  if (slow > 24 && !lite) { lite = true; slow = 0; document.documentElement.classList.add('slow'); }
+  if (slow > 40) { stop(); slow = -1e9; dead = 'still'; }
 }
 // Show the backdrop for 'home' or a game id. Safe to call as often as you like.
 export function scene(id, force) {
