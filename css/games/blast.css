@@ -4,16 +4,20 @@
 .mbstage { container-type: size; min-height: 0; flex: 1 1 0; margin: 8px 0 4px; }
 .mbboard { --t: min(calc(100cqw / var(--w) * .96), calc(100cqh / var(--h) * .96), 64px);
   position: relative; width: calc(var(--t) * var(--w)); height: calc(var(--t) * var(--h)); overflow: hidden;
-  border-radius: 18px; background: radial-gradient(120% 90% at 50% 20%, #4a3020, #3a2618 60%, #2a1a0e);
+  border-radius: 18px; background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px calc(var(--t) * 1)), radial-gradient(120% 90% at 50% 10%, #5c3a24, #3a2618 60%, #24150a);
   box-shadow: 0 0 0 3px #20140c, 0 0 0 6px #6a4428, 0 5px 0 6px rgba(0,0,0,.4); }
 .mbm { position: absolute; left: 0; top: 0; width: var(--t); height: var(--t); padding: 0; margin: 0; border: 0; background: none;
   transform: translate(calc(var(--x) * var(--t)), calc(var(--y) * var(--t)));
   transition: transform .34s cubic-bezier(.34, 1.36, .64, 1), scale .2s var(--spring), opacity .2s; touch-action: manipulation; }
 /* a macaron: two shells and a cream filling, all drawn in CSS */
-.mbm > i { position: absolute; inset: 12%; border-radius: 50%; display: block; pointer-events: none;
-  background: linear-gradient(transparent 44%, #fff1d6 44%, #fff1d6 58%, transparent 58%),
-    radial-gradient(circle at 34% 26%, rgba(255,255,255,.6) 0 14%, transparent 15%), var(--c);
-  border: 2.5px solid #20140c; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2), 0 3px 0 rgba(0,0,0,.35); }
+.mbm > i { position: absolute; inset: 13% 7%; border-radius: 48% / 50%; display: block; pointer-events: none;
+  /* gloss, the cream, a ruffled foot above and below it, then the shell from lit to shaded */
+  background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.92) 0 55%, transparent 70%) 24% 13% / 34% 11% no-repeat,
+    linear-gradient(#fffaf0, #f2d8b0) 50% 53% / 100% 13% no-repeat,
+    radial-gradient(circle, color-mix(in srgb, var(--c) 62%, #fff) 0 42%, transparent 50%) 0 41% / 11% 13% repeat-x,
+    radial-gradient(circle, color-mix(in srgb, var(--c) 74%, #000) 0 42%, transparent 50%) 0 66% / 11% 13% repeat-x,
+    linear-gradient(color-mix(in srgb, var(--c) 52%, #fff), var(--c) 38%, color-mix(in srgb, var(--c) 82%, #000) 62%, color-mix(in srgb, var(--c) 58%, #000)), var(--c);
+  border: 2px solid #20140c; box-shadow: inset 0 -3px 3px rgba(0,0,0,.2), 0 4px 5px rgba(0,0,0,.45); }
 .mbm:is(:active, .prs) { scale: .9; transition-duration: .07s; }
 /* specials */
 .mbrock > i { inset: 18% 10%; border-radius: 10px; background: linear-gradient(90deg, #fff1d6 0 70%, #ff5a4a 70%); box-shadow: inset 0 -3px 0 rgba(0,0,0,.2), 0 3px 0 rgba(0,0,0,.35); }
@@ -41,8 +45,8 @@
 .mbg u { text-decoration: none; font-size: 18px; min-width: 1.2em; }
 .mbg.done { opacity: .45; }
 .mbg.mbbump { animation: pop .35s; }
-.mbchip { display: inline-block; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #20140c;
-  background: linear-gradient(transparent 44%, #fff1d6 44%, #fff1d6 58%, transparent 58%), var(--c); }
+.mbchip { display: inline-block; width: 24px; height: 20px; border-radius: 50%; border: 2px solid #20140c;
+  background: radial-gradient(ellipse, rgba(255,255,255,.85) 0 50%, transparent 70%) 25% 16% / 36% 16% no-repeat, linear-gradient(transparent 44%, #fff1d6 44%, #fff1d6 60%, transparent 60%), linear-gradient(color-mix(in srgb, var(--c) 65%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 66%, #000)), var(--c); }
 .mbchip.mbcrate { border-radius: 5px; background: repeating-linear-gradient(45deg, #fff1d6 0 4px, #f0dcb8 4px 8px); }
 .blast .goal em.low b { color: #ff8a6a; animation: pop .5s; }
 @media (prefers-reduced-motion: reduce) {

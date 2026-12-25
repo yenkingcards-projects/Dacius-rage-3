@@ -5,6 +5,7 @@ import { S, save } from '../save.js';
 import { N, makeLevel, fresh, score, carve, rageTrim, beansFor } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
+import { once, glow, noise } from '../paint.js';
 import { toast, fit } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -112,19 +113,28 @@ function outline(rs, k = 1) {
 }
 // Colours the tests check for contrast: the order slip line shows on the wall and on the clay.
 export const PAL = { wall: '#f4e2c4', wallLo: '#d8b88c', clay: '#e09a6a', clayLo: '#8a4a2a', slip: '#3ad0ff', slipUnder: '#20140c' };
+// The pottery corner: plaster lit from a window, a shelf of finished mugs, a wooden bench. Painted once.
+const studio = () => once('studio', VW * 2, VH * 2, q => {
+  q.scale(2, 2); const w = q.createLinearGradient(0, 0, 0, VH); w.addColorStop(0, PAL.wall); w.addColorStop(1, PAL.wallLo); q.fillStyle = w; q.fillRect(0, 0, VW, VH);
+  for (let i = 0; i < 240; i++) { q.fillStyle = noise(i + 7) > .5 ? 'rgba(255,255,255,.12)' : 'rgba(120,70,30,.06)'; q.beginPath(); q.ellipse(noise(i) * VW, noise(i + 300) * VH, 4 + noise(i + 5) * 12, 2 + noise(i + 6) * 4, noise(i) * 3, 0, 7); q.fill(); }
+  q.fillStyle = 'rgba(255,250,225,.42)'; for (const k of [0, 1]) for (const j of [0, 1]) { q.beginPath(); const a = 24 + k * 62 + j * 26, b = 30 + j * 78; q.moveTo(a, b); q.lineTo(a + 52, b); q.lineTo(a + 76, b + 68); q.lineTo(a + 24, b + 68); q.fill(); }
+  const by = BOT + 26, b = q.createLinearGradient(0, by, 0, VH); b.addColorStop(0, '#a8703e'); b.addColorStop(.2, '#7a4a28'); b.addColorStop(1, '#4a2814'); q.fillStyle = b; q.fillRect(0, by, VW, VH - by); q.fillStyle = 'rgba(255,230,180,.5)'; q.fillRect(0, by, VW, 2.5); q.fillStyle = 'rgba(32,14,4,.4)'; q.fillRect(0, by - 1.5, VW, 1.5);
+  const v = q.createRadialGradient(VW * .42, VH * .35, 60, VW / 2, VH / 2, VH * .78); v.addColorStop(0, 'rgba(255,236,190,.28)'); v.addColorStop(.55, 'rgba(90,40,10,0)'); v.addColorStop(1, 'rgba(70,28,8,.4)'); q.fillStyle = v; q.fillRect(0, 0, VW, VH);
+});
 function draw() {
   if (!ctx) return;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
-  const wall = ctx.createLinearGradient(0, 0, 0, VH); wall.addColorStop(0, '#f4e2c4'); wall.addColorStop(1, '#d8b88c');
-  ctx.fillStyle = wall; ctx.fillRect(0, 0, VW, VH);
-  ctx.fillStyle = 'rgba(122,68,36,.08)'; for (let x = 0; x < VW; x += 30) ctx.fillRect(x, 0, 14, VH);
+  ctx.drawImage(studio(), 0, 0, VW, VH);
   // the wheel
   ctx.lineWidth = 3; ctx.strokeStyle = '#20140c';
   ctx.fillStyle = '#6a4a34'; ctx.beginPath(); ctx.ellipse(CX, BOT + 22, 150, 26, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#9aa4ae'; ctx.beginPath(); ctx.ellipse(CX, BOT + 6, 140, 22, 0, 0, 7); ctx.fill(); ctx.stroke();
+  const st = ctx.createLinearGradient(CX - 140, 0, CX + 140, 0); st.addColorStop(0, '#5a646e'); st.addColorStop(.3, '#e4ecf2'); st.addColorStop(.55, '#9aa4ae'); st.addColorStop(.78, '#c8d2da'); st.addColorStop(1, '#4e5862');
+  ctx.fillStyle = st; ctx.beginPath(); ctx.ellipse(CX, BOT + 6, 140, 22, 0, 0, 7); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = 'rgba(32,20,12,.35)'; ctx.lineWidth = 2;
   for (let k = 0; k < 6; k++) { const a = spin + k * Math.PI / 3, s = Math.sin(a); if (Math.cos(a) > 0) { ctx.beginPath(); ctx.moveTo(CX + s * 120, BOT + 6 + Math.cos(a) * 14); ctx.lineTo(CX + s * 70, BOT + 6 + Math.cos(a) * 8); ctx.stroke(); } }
-  // the clay
+  // the clay, standing in its own shadow
+  ctx.fillStyle = 'rgba(20,8,2,.34)'; ctx.beginPath(); ctx.ellipse(CX + 10, BOT + 8, cur.clay[N - 1] * RP + 16, 12, 0, 0, 7); ctx.fill();
+  if (fired) glow(ctx, CX, (TOP + BOT) / 2, 190, '#ffb040', .5 + .2 * Math.sin(spin * 2));
   const clay = cur.clay;
   outline(clay);
   const body = ctx.createLinearGradient(CX - RP, 0, CX + RP, 0);
@@ -132,6 +142,10 @@ function draw() {
   else { body.addColorStop(0, '#8a4a2a'); body.addColorStop(0.42, '#e09a6a'); body.addColorStop(1, '#7a3a1c'); }
   ctx.fillStyle = body; ctx.fill();
   ctx.save(); outline(clay); ctx.clip();
+  // throwing rings, a wet shine down the lit side and a darker far side
+  if (!fired) for (let y = TOP + 5; y < BOT; y += 9) { ctx.fillStyle = 'rgba(70,26,8,.13)'; ctx.fillRect(0, y, VW, 2.4); ctx.fillStyle = 'rgba(255,214,170,.14)'; ctx.fillRect(0, y + 2.4, VW, 1.6); }
+  const wet = ctx.createLinearGradient(CX - RP * .62, 0, CX - RP * .1, 0), wa = fired ? .55 : .3; wet.addColorStop(0, 'rgba(255,255,255,0)'); wet.addColorStop(.45, `rgba(255,255,255,${wa})`); wet.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = wet; ctx.fillRect(0, TOP, VW, BOT - TOP);
+  const lip = ctx.createLinearGradient(0, TOP, 0, BOT); lip.addColorStop(0, 'rgba(255,240,215,.45)'); lip.addColorStop(.07, 'rgba(255,240,215,0)'); lip.addColorStop(.86, 'rgba(40,12,0,0)'); lip.addColorStop(1, 'rgba(40,12,0,.4)'); ctx.fillStyle = lip; ctx.fillRect(0, TOP, VW, BOT - TOP);
   ctx.strokeStyle = fired ? 'rgba(255,255,255,.45)' : 'rgba(80,30,10,.28)'; ctx.lineWidth = fired ? 5 : 2;
   for (let k = 0; k < 4; k++) {
     const a = spin + k * Math.PI / 2;

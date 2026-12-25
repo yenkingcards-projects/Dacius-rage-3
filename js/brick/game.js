@@ -4,6 +4,7 @@ import { S, save } from '../save.js';
 import { BW, BH, PY, R, makeLevel, newGame, launch, step, left, paddleW, autopilot } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
+import { once, glow, ball, block, noise } from '../paint.js';
 import { toast } from '../ui.js';
 import { store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -81,19 +82,24 @@ function loop(t) {
 function tick(dt, rand) {
   step(g, dt, rand);
   // juice: a short glowing trail behind each bean, and bits off every broken brick
-  for (const b of g.balls) { const t = b.trail || (b.trail = []); if (!b.stuck) t.unshift([b.x, b.y]); if (t.length > 5 || b.stuck) t.pop(); }
+  for (const b of g.balls) { const t = b.trail || (b.trail = []); if (!b.stuck) t.unshift([b.x, b.y]); if (t.length > 11 || b.stuck) t.pop(); }
   for (const br of (g.broke || []).splice(0)) {
     const c = br.kind === 'cup' ? PAL.cup1 : br.tint || PAL.ball;
-    for (let i = 0; i < 7; i++) bits.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 180, t: 1, c });
+    for (let i = 0; i < 7; i++) bits.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 180, t: 1, c, r: 2 + Math.random() * 4, a: Math.random() * 6 });
+    rings.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, t: 1, c });
+    shake = Math.min(5, shake + 1.6);
   }
-  if (bits.length) { for (const p of bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; p.t -= dt * 2.2; } bits = bits.filter(p => p.t > 0); if (bits.length > 80) bits.splice(0, bits.length - 80); }
+  // sparks off the saucer and the walls, embers off a fire bean
+  for (const b of g.balls) if (g.fire > 0 && !b.stuck) bits.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 70, vy: -30 - Math.random() * 60, t: .8, c: Math.random() < .5 ? '#ffb02a' : '#ff5a1a', r: 2.5, a: 0, lit: true });
+  for (const r of rings) r.t -= dt * 3.4; rings = rings.filter(r => r.t > 0); shake *= Math.pow(.002, dt); bump = Math.max(0, bump - dt * 6); clock += dt;
+  if (bits.length) { for (const p of bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 700 * dt; p.t -= dt * 2.2; } bits = bits.filter(p => p.t > 0); if (bits.length > 110) bits.splice(0, bits.length - 110); }
   if (!g.events.length) return;
   const ev = g.events.splice(0);
   let broke = false;
   for (const e of ev) {
     if (e === 'break') { broke = true; sfx.place(); }
     else if (e === 'hit') sfx.tap();
-    else if (e === 'paddle') sfx.tap();
+    else if (e === 'paddle') { sfx.tap(); bump = 1; const b = g.balls.find(q => q.y > PY - 40) || g.balls[0]; if (b) for (let i = 0; i < 6; i++) bits.push({ x: b.x, y: PY, vx: (Math.random() - 0.5) * 220, vy: -60 - Math.random() * 150, t: .8, c: '#fff1c4', r: 2.4, a: 0, lit: true }); }
     else if (e.startsWith('drop:')) { sfx.good(); toast(e === 'drop:wide' ? 'Big saucer!' : 'Triple bean!', 1000); }
     else if (e === 'lose') { sfx.wrong(); buzz(60); toast(`Dropped a bean! ${g.lives} left.`, 1200); }
     else if (e === 'over') over();
@@ -112,49 +118,67 @@ function paint() {
 // ---- drawing ----
 // Colours the tests check for contrast: the ball must pop off the counter.
 export const PAL = { bgTop: '#3a2418', bg: '#22140c', ball: '#fff1c4', fire: '#ffb02a', cup2: '#e8703a', cup1: '#f6b47a', steel: '#b8c2cc' };
-let bits = [];
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+let bits = [], rings = [], shake = 0, bump = 0, clock = 0;
+// The counter: dark walnut under a warm lamp, painted once.
+const table = () => once('walnut', BW * 2, BH * 2, q => {
+  q.scale(2, 2); const v = q.createLinearGradient(0, 0, 0, BH); v.addColorStop(0, PAL.bgTop); v.addColorStop(1, PAL.bg); q.fillStyle = v; q.fillRect(0, 0, BW, BH);
+  for (let k = 0; k < 6; k++) { // planks with their own grain
+    const x = k * 60; q.fillStyle = `rgba(${k % 2 ? '255,190,120' : '0,0,0'},${k % 2 ? .035 : .13})`; q.fillRect(x, 0, 60, BH);
+    q.lineWidth = 1; for (let i = 0; i < 9; i++) { q.strokeStyle = noise(k * 9 + i) > .5 ? 'rgba(255,196,130,.05)' : 'rgba(0,0,0,.16)'; const a = x + 4 + noise(k * 13 + i) * 52; q.beginPath(); q.moveTo(a, 0); for (let y = 0; y <= BH; y += 45) q.lineTo(a + Math.sin(y * .012 + k * 2 + i) * 5, y); q.stroke(); }
+    q.fillStyle = 'rgba(0,0,0,.42)'; q.fillRect(x, 0, 1.6, BH); q.fillStyle = 'rgba(255,210,150,.07)'; q.fillRect(x + 1.6, 0, 1, BH);
+  }
+  for (const [x, y, r] of [[84, 392, 34], [282, 440, 28]]) { q.strokeStyle = 'rgba(12,5,2,.34)'; q.lineWidth = 4; q.beginPath(); q.arc(x, y, r, .3, 5.9); q.stroke(); q.lineWidth = 1.2; q.beginPath(); q.arc(x, y, r - 5, 1, 5); q.stroke(); }
+  const l = q.createRadialGradient(BW / 2, 60, 20, BW / 2, 150, 330); l.addColorStop(0, 'rgba(255,170,90,.2)'); l.addColorStop(.6, 'rgba(255,150,80,.05)'); l.addColorStop(1, 'rgba(0,0,0,.3)'); q.fillStyle = l; q.fillRect(0, 0, BW, BH);
+});
+function star(x, y, r, a) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore(); }
 function draw() {
   if (!ctx) return;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
-  const bg = ctx.createLinearGradient(0, 0, 0, BH); bg.addColorStop(0, PAL.bgTop); bg.addColorStop(1, PAL.bg);
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, BW, BH);
-  ctx.fillStyle = 'rgba(255,240,220,.05)'; for (let y = 0; y < BH; y += 40) ctx.fillRect(0, y, BW, 20);
+  ctx.drawImage(table(), 0, 0, BW, BH);
+  if (shake > .15) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+  const hot = g.fire > 0;
+  // soft shadows first, so the cubes stand up off the wood
+  ctx.fillStyle = 'rgba(0,0,0,.34)'; for (const b of g.bricks) if (b.hp > 0) ctx.fillRect(b.x + 3, b.y + 6, b.w - 1, b.h);
+  // the bean lights the wood around it
+  for (const b of g.balls) glow(ctx, b.x, b.y, hot ? 120 : 70, hot ? '#ff7a20' : '#ffd890', hot ? .55 : .3);
   ctx.lineWidth = 2; ctx.strokeStyle = '#20140c';
   for (const b of g.bricks) {
     if (b.hp <= 0) continue;
     if (b.kind === 'steel') {
-      ctx.fillStyle = PAL.steel; rr(b.x, b.y, b.w, b.h, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#c8d0d8'; ctx.fillRect(b.x + 3, b.y + 4, b.w - 6, 3); ctx.fillRect(b.x + 3, b.y + b.h - 7, b.w - 6, 3);
+      block(ctx, b.x, b.y, b.w, b.h, PAL.steel, { kind: 'steel', r: 4 });
+      const k = (clock * 70 + b.x + b.y) % 420; if (k < b.w - 6) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(b.x + 3 + k, b.y + 3, 4, b.h - 6); }
     } else if (b.kind === 'cup') {
-      ctx.fillStyle = b.hp > 1 ? PAL.cup2 : PAL.cup1; rr(b.x, b.y, b.w, b.h, 5); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f4e4cc'; ctx.fillRect(b.x + 4, b.y + 4, b.w - 8, 4);
-      if (b.hp === 1) { ctx.beginPath(); ctx.moveTo(b.x + b.w * 0.4, b.y + 2); ctx.lineTo(b.x + b.w * 0.5, b.y + b.h * 0.6); ctx.lineTo(b.x + b.w * 0.42, b.y + b.h - 2); ctx.stroke(); }
-    } else {
-      ctx.fillStyle = b.tint; rr(b.x, b.y, b.w, b.h, 5); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(b.x + 4, b.y + 3, b.w * 0.35, 3);
-      ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(b.x + 2, b.y + b.h - 5, b.w - 4, 3);
-    }
+      block(ctx, b.x, b.y, b.w, b.h, b.hp > 1 ? PAL.cup2 : PAL.cup1, { r: 5 });
+      ctx.fillStyle = '#fff4e0'; ctx.fillRect(b.x + 4, b.y + b.h * .44, b.w - 8, 3);
+      if (b.hp === 1) { ctx.beginPath(); ctx.moveTo(b.x + b.w * 0.4, b.y + 2); ctx.lineTo(b.x + b.w * 0.5, b.y + b.h * 0.45); ctx.lineTo(b.x + b.w * 0.36, b.y + b.h * .6); ctx.lineTo(b.x + b.w * 0.46, b.y + b.h - 2); ctx.stroke(); }
+    } else block(ctx, b.x, b.y, b.w, b.h, b.tint, { kind: 'sugar' });
   }
+  for (const r of rings) { glow(ctx, r.x, r.y, 52 * (1.3 - r.t * .5), r.c, r.t * .8); ctx.globalAlpha = r.t; ctx.lineWidth = 3 * r.t; ctx.strokeStyle = '#fff6dc'; ctx.beginPath(); ctx.arc(r.x, r.y, 34 * (1.15 - r.t), 0, 7); ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.strokeStyle = '#20140c';
   for (const d of g.drops) {
-    ctx.fillStyle = d.kind === 'wide' ? '#7ad0ff' : '#ffd23a'; ctx.beginPath(); ctx.arc(d.x, d.y, 10, 0, 7); ctx.fill(); ctx.stroke();
+    const c = d.kind === 'wide' ? '#7ad0ff' : '#ffd23a'; glow(ctx, d.x, d.y, 30, c, .7); ball(ctx, d.x, d.y, 11, c);
     ctx.fillStyle = '#20140c'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.kind === 'wide' ? '<>' : 'x3', d.x, d.y + 1);
   }
-  // the saucer
-  const pw = paddleW(g);
-  ctx.fillStyle = '#fff8ec'; ctx.beginPath(); ctx.ellipse(g.px, PY + 6, pw / 2, 9, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#e8d4b4'; ctx.beginPath(); ctx.ellipse(g.px, PY + 4, pw / 3.2, 4, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#d63a2a'; ctx.fillRect(g.px - pw / 2 + 6, PY + 9, pw - 12, 3);
-  // the beans
-  // the beans: a bright glowing bean with a dark edge so it never hides on the dark counter
+  // the saucer: glazed china that dips when the bean lands
+  const pw = paddleW(g), y = PY + bump * 3;
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(g.px, PY + 17, pw / 2, 7, 0, 0, 7); ctx.fill();
+  glow(ctx, g.px, y + 4, pw * .62, g.wide > 0 ? '#5ac0ff' : '#ffd8a0', .28 + bump * .5);
+  const v = ctx.createLinearGradient(g.px - pw / 2, 0, g.px + pw / 2, 0); v.addColorStop(0, '#c8ac88'); v.addColorStop(.28, '#fffdf6'); v.addColorStop(.62, '#fff4e0'); v.addColorStop(1, '#b8946c');
+  ctx.fillStyle = v; ctx.beginPath(); ctx.ellipse(g.px, y + 6, pw / 2, 9.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d63a2a'; ctx.beginPath(); ctx.ellipse(g.px, y + 4.6, pw / 2 - 5, 6.4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.ellipse(g.px, y + 4, pw / 2 - 8, 5.2, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#dcc4a0'; ctx.beginPath(); ctx.ellipse(g.px, y + 4.2, pw / 3.4, 3, 0, 0, 7); ctx.fill();
+  // the beans: a bright glowing bean with a comet tail, so it never hides on the dark counter
   for (const b of g.balls) {
-    for (const t of b.trail || []) { ctx.fillStyle = g.fire > 0 ? 'rgba(255,140,40,.28)' : 'rgba(255,242,200,.2)'; ctx.beginPath(); ctx.arc(t[0], t[1], R * 0.75, 0, 7); ctx.fill(); }
-    ctx.fillStyle = g.fire > 0 ? 'rgba(255,140,40,.55)' : 'rgba(255,242,200,.35)'; ctx.beginPath(); ctx.arc(b.x, b.y, R + 5, 0, 7); ctx.fill();
-    ctx.fillStyle = g.fire > 0 ? PAL.fire : PAL.ball; ctx.beginPath(); ctx.ellipse(b.x, b.y, R, R * 0.8, Math.atan2(b.vy, b.vx), 0, 7); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(b.x - R * 0.6, b.y); ctx.quadraticCurveTo(b.x, b.y - 3, b.x + R * 0.6, b.y); ctx.stroke();
+    const t = b.trail || [];
+    for (let i = t.length - 1; i >= 0; i--) { const k = 1 - i / t.length; ctx.fillStyle = hot ? `rgba(255,${90 + 100 * k | 0},30,${.42 * k})` : `rgba(255,238,190,${.3 * k})`; ctx.beginPath(); ctx.arc(t[i][0], t[i][1], R * (.3 + .75 * k), 0, 7); ctx.fill(); }
+    glow(ctx, b.x, b.y, R * 3.4, hot ? '#ffb040' : '#fff0c0', .85);
+    const a = Math.atan2(b.vy, b.vx); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a); ctx.fillStyle = hot ? PAL.fire : PAL.ball; ctx.beginPath(); ctx.ellipse(0, 0, R * 1.08, R * 0.84, 0, 0, 7); ctx.fill(); ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-R * 0.7, 0); ctx.quadraticCurveTo(-1, -3, 0, 0); ctx.quadraticCurveTo(1, 3, R * 0.7, 0); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(b.x - 2, b.y - 3, 1.6, 0, 7); ctx.fill();
   }
-  // brick bits flying off
-  for (const p of bits) { ctx.globalAlpha = Math.max(0, p.t); ctx.fillStyle = p.c; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
+  // crumbs flying off
+  for (const p of bits) { ctx.globalAlpha = Math.max(0, Math.min(1, p.t * 1.5)); if (p.lit) glow(ctx, p.x, p.y, p.r * 4, p.c, .8); ctx.fillStyle = p.c; star(p.x, p.y, p.r * (.4 + p.t * .6), p.a + p.t * 7); }
   ctx.globalAlpha = 1;
 }
 

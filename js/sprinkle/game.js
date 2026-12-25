@@ -8,6 +8,7 @@ import { S, save } from '../save.js';
 import { COLORS, KEYS, makeLevel, newState, canLoad, load, tick, spotXY, left, storm } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
+import { once, glow as lamp, tint } from '../paint.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -175,12 +176,20 @@ function win() {
 // ---- drawing ----
 const cx = x => (x + 1) * C + C / 2;
 function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+// One sugar sprinkle: a glossy little pillow, painted once per colour.
+const candy = c => once('candy' + c, 48, 48, q => {
+  const o = ctx; ctx = q; const v = q.createLinearGradient(0, 4, 0, 44); v.addColorStop(0, tint(c, .38)); v.addColorStop(.45, c); v.addColorStop(1, tint(c, -.24));
+  q.fillStyle = 'rgba(0,0,0,.45)'; rrect(4, 7, 40, 40, 13); q.fill(); q.fillStyle = tint(c, -.42); rrect(3, 5, 42, 40, 13); q.fill(); q.fillStyle = v; rrect(3, 3, 42, 37, 13); q.fill();
+  q.fillStyle = 'rgba(255,255,255,.75)'; rrect(9, 7, 22, 7, 3.4); q.fill(); q.beginPath(); q.arc(37, 11, 3, 0, 7); q.fill(); ctx = o;
+});
 function drawBottle(x, y, c, a) {
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 8, 7, 3, 0, 0, 7); ctx.fill();
   ctx.fillStyle = col(c); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.5;
   rrect(x - 5, y - 4, 10, 11, 3); ctx.fill(); ctx.stroke();
   ctx.fillRect(x - 2, y - 8, 4, 4); ctx.strokeRect(x - 2, y - 8, 4, 4);
   ctx.fillStyle = PAL.ink; ctx.font = 'bold 7px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(a, x, y + 2);
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(x - 3.6, y - 2.4, 1.5, 6);
 }
 function draw() {
   if (!ctx) return;
@@ -195,15 +204,14 @@ function draw() {
   for (let i = 0; i < n * n; i++) {
     const v = s.g[i], x = (i % n + 1) * C, y = (((i / n) | 0) + 1) * C;
     if (v < 0) { if (L.grid[i] >= 0) { ctx.fillStyle = PAL.blank; ctx.fillRect(x + 6, y + 6, 4, 4); } continue; }
-    ctx.fillStyle = col(v); rrect(x + 2, y + 2, C - 4, C - 4, 4); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 4, y + 4, 4, 2);
+    ctx.drawImage(candy(col(v)), x + .5, y + .5, C - 1, C - 1);
   }
   // squirts and Rage bursts
   for (const p of fx) {
     const tx = cx(p.i % n), ty = cx((p.i / n) | 0);
     ctx.globalAlpha = Math.max(0, Math.min(1, p.t));
-    if (p.burst) { ctx.fillStyle = col(p.c >= 0 ? p.c : 0); ctx.beginPath(); ctx.arc(tx, ty, (1.3 - p.t * .6) * C * .5, 0, 7); ctx.fill(); }
-    else { const [bx, by] = spotXY(n, Math.max(0, p.b.p - 1)); ctx.strokeStyle = col(p.c); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx(bx), cx(by)); ctx.lineTo(tx, ty); ctx.stroke(); }
+    if (p.burst) { lamp(ctx, tx, ty, C * 1.7, col(p.c >= 0 ? p.c : 0), p.t); ctx.fillStyle = col(p.c >= 0 ? p.c : 0); ctx.beginPath(); ctx.arc(tx, ty, (1.3 - p.t * .6) * C * .5, 0, 7); ctx.fill(); }
+    else { const [bx, by] = spotXY(n, Math.max(0, p.b.p - 1)); ctx.strokeStyle = col(p.c); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx(bx), cx(by)); ctx.lineTo(tx, ty); ctx.stroke(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.stroke(); lamp(ctx, tx, ty, C * 1.5, col(p.c), p.t); }
   }
   ctx.globalAlpha = 1;
   // bottles on the belt, gliding between spots

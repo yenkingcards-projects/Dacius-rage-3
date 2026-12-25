@@ -35,6 +35,6 @@ Status: [ ] open, [x] built and checked on screen.
 7. [ ] **Wins feel big.** Fireworks, ducks that fly out, numbers that count up.
 8. [ ] **Sound.** Quiet lo-fi café music made in code, room echo, fuller effects. Music switch in Settings.
 9. [ ] **Tiles open into games.** The tile grows into the game and shrinks back; home keeps its place.
-10. [ ] **Action games pass.** Hold Your Rage, Brick Rage, Foam Pop, Sugar Sand: scenery, trails, impacts.
+10. [x] **Action games pass.** Hold Your Rage, Brick Rage, Foam Pop, Sugar Sand: scenery, trails, impacts.
 11. [ ] **Proof.** Every test passes, a new test/glow.mjs covers the new parts, and every game is
     looked at on a small phone, a normal phone and a desktop.

@@ -10,6 +10,7 @@ import { S, save } from '../save.js';
 import { START, KINDS, makeLevel, steer, fits, grow, mass, speedOf, viewOf } from './engine.js';
 import { iconPic, flamePic, beanPic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
+import { once, glow as lamp, noise } from '../paint.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
 
@@ -239,8 +240,21 @@ function camera() {
 const toScreen = (x, y) => [(x - cam.x) * cam.s + view.w / 2, (y - cam.y) * cam.s + view.h / 2];
 
 // ---- drawing: everything is drawn in code ----
+// Each thing is painted once, big, with its own light and shade, then stamped: cheap, and it can shine.
 function item(it, k = 1, glow = false) {
-  const Kd = KINDS[it.k], r = Kd.r * k, c = PAL.items[Kd.id];
+  const Kd = KINDS[it.k], r = Kd.r * k, R0 = Math.max(20, Math.min(90, Kd.r * 1.4)), S = R0 * 2.7;
+  const s = once('gulp' + Kd.id, S, S, q => {
+    const f = R0 / Kd.r; q.save(); q.scale(f, f); paintItem(q, { ...it, x: S / 2 / f, y: S / 2 / f, a: 0 }, Kd.r); q.restore();
+    q.globalCompositeOperation = 'source-atop'; const v = q.createLinearGradient(0, S / 2 - R0, 0, S / 2 + R0); v.addColorStop(0, 'rgba(255,255,255,.34)'); v.addColorStop(.42, 'rgba(255,255,255,0)'); v.addColorStop(.62, 'rgba(40,10,0,0)'); v.addColorStop(1, 'rgba(40,10,0,.34)'); q.fillStyle = v; q.fillRect(0, 0, S, S);
+  }), d = S * r / R0;
+  if (glow) lamp(ctx, it.x, it.y, r * 1.9, PAL.glow, .55);
+  ctx.fillStyle = 'rgba(20,8,0,.34)'; ctx.beginPath(); ctx.ellipse(it.x + r * .12, it.y + r * .2, r * 1.02, r * (Kd.id === 'counter' || Kd.id === 'sofa' || Kd.id === 'van' ? .66 : 1), it.a, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.a); ctx.drawImage(s, -d / 2, -d / 2, d, d);
+  if (glow) { ctx.strokeStyle = PAL.glow; ctx.lineWidth = Math.max(1.6, r * .07); ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(0, 0, r * 1.14, 0, 7); ctx.stroke(); }
+  ctx.restore();
+}
+function paintItem(ctx, it, r) {
+  const Kd = KINDS[it.k], c = PAL.items[Kd.id], glow = false;
   ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.a);
   ctx.lineWidth = Math.max(2, r * .08); ctx.strokeStyle = PAL.ink;
   if (glow) { ctx.shadowColor = PAL.glow; ctx.shadowBlur = 8 + r * .2; }
@@ -287,8 +301,18 @@ function item(it, k = 1, glow = false) {
   }
   ctx.restore();
 }
+// Café floorboards: each plank its own shade, with grain, a lit edge and a dark gap.
+const planks = () => once('planks', 240, 144, q => {
+  for (let r = 0; r < 4; r++) for (let k = -1; k < 2; k++) {
+    const x = k * 120 + (r % 2) * 60, y = r * 36, n = noise(r * 7 + ((k + 2) % 2) * 3); q.fillStyle = PAL.floor; q.fillRect(x, y, 120, 36);
+    q.fillStyle = n > .5 ? `rgba(255,190,120,${(n - .5) * .2})` : `rgba(20,6,0,${(.5 - n) * .3})`; q.fillRect(x, y, 120, 36);
+    q.strokeStyle = 'rgba(40,16,4,.2)'; q.lineWidth = 1; for (let i = 0; i < 4; i++) { const g = y + 7 + i * 8 + noise(r + i) * 3; q.beginPath(); q.moveTo(x + 6, g); q.quadraticCurveTo(x + 60, g + (noise(i + r * 5) - .5) * 7, x + 114, g); q.stroke(); }
+    q.fillStyle = 'rgba(255,210,150,.14)'; q.fillRect(x, y + 2, 120, 1.5); q.fillStyle = PAL.plank; q.fillRect(x, y, 120, 2); q.fillRect(x, y, 2, 36); q.fillStyle = 'rgba(20,8,2,.5)'; for (const a of [6, 112]) { q.fillRect(x + a, y + 8, 2, 2); q.fillRect(x + a, y + 27, 2, 2); }
+  }
+});
 function floor(x0, y0, x1, y1) {
   ctx.fillStyle = PAL.floor; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  const wood = ctx.createPattern(planks(), 'repeat');
   for (const z of L.zones) {
     if (z.x > x1 || z.y > y1 || z.x + z.w < x0 || z.y + z.h < y0) continue;
     if (z.kind === 'street') {
@@ -300,6 +324,7 @@ function floor(x0, y0, x1, y1) {
       ctx.fillStyle = PAL.patio; ctx.fillRect(z.x, z.y, z.w, z.h);
       ctx.fillStyle = 'rgba(32,20,12,.25)'; for (let x = 0; x < z.w; x += 60) ctx.fillRect(x, z.y, 2, z.h); for (let y = z.y; y < z.y + z.h; y += 60) ctx.fillRect(z.x, y, z.w, 2);
     } else {
+      if (wood) { ctx.fillStyle = wood; ctx.fillRect(Math.max(z.x, x0), Math.max(z.y, y0), Math.min(z.x + z.w, x1) - Math.max(z.x, x0), Math.min(z.y + z.h, y1) - Math.max(z.y, y0)); continue; }
       ctx.fillStyle = PAL.plank; const ys = Math.max(z.y, Math.floor(y0 / 36) * 36), ye = Math.min(z.y + z.h, y1);
       for (let y = ys; y < ye; y += 36) { ctx.fillRect(Math.max(0, x0), y, Math.min(z.w, x1 - x0), 2); for (let x = ((y / 36) % 2) * 60; x < z.w; x += 120) if (x > x0 - 4 && x < x1) ctx.fillRect(x, y, 2, 36); }
     }
@@ -325,11 +350,12 @@ function draw() {
     item(it, 1, r <= R * 0.86 && it.k >= 2);
   }
   // the grinder: a dark hole with a steel rim and turning blades
+  lamp(ctx, g.x, g.y, R * (cur.boost > 0 ? 3.4 : 2.3), cur.boost > 0 ? '#ff5a2a' : '#ffc070', cur.boost > 0 ? .9 : .4);
   ctx.save(); ctx.translate(g.x, g.y);
-  if (cur.boost > 0) { ctx.shadowColor = '#ff5a4a'; ctx.shadowBlur = 18; }
   ctx.beginPath(); ctx.arc(0, 0, R + 3, 0, 7); ctx.fillStyle = PAL.rim; ctx.fill(); ctx.lineWidth = Math.max(2.5, R * .05); ctx.strokeStyle = PAL.ink; ctx.stroke();
   ctx.shadowBlur = 0;
-  ctx.beginPath(); ctx.arc(0, 0, R - 1, 0, 7); ctx.fillStyle = PAL.hole; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, R + 1, -2.6, -.6); ctx.lineWidth = Math.max(1.5, R * .06); ctx.strokeStyle = '#fff'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, R - 1, 0, 7); const pit = ctx.createRadialGradient(0, R * .25, R * .1, 0, 0, R); pit.addColorStop(0, '#000'); pit.addColorStop(.7, PAL.hole); pit.addColorStop(1, '#4a2614'); ctx.fillStyle = pit; ctx.fill();
   const spin = calm() ? 0 : (performance.now() / (cur.boost > 0 ? 90 : 260)) % 7;
   ctx.rotate(spin); ctx.strokeStyle = 'rgba(200,204,212,.35)'; ctx.lineWidth = Math.max(2, R * .12);
   for (let a = 0; a < 3; a++) { ctx.rotate(Math.PI * 2 / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(R * .7, 0); ctx.stroke(); }
@@ -340,6 +366,7 @@ function draw() {
     item({ ...it, x: g.x + (it.x - g.x) * k, y: g.y + (it.y - g.y) * k, a: it.a + (1 - k) * 4 }, .25 + k * .75);
   }
   // big gulps get their name popped up
+  for (const p of pops) lamp(ctx, p.x, p.y, (p.big ? 90 : 46) / s, PAL.glow, Math.max(0, Math.min(1, p.t)) * .6);
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   for (const p of pops) {
     const sz = (p.big ? 26 : 18) / s, y = p.y - (1.1 - p.t) * 60 / s;

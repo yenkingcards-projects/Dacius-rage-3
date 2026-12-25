@@ -5,6 +5,7 @@ import { S, save } from '../save.js';
 import { FW, FH, R, SX, SY, LINE, COLORS, makeLevel, newGame, nextColor, trace, place, settle, spilled, count, colorsLeft, xy, blast } from './engine.js';
 import { iconPic, flamePic, img } from '../art.js';
 import { sfx, buzz, tone } from '../audio.js';
+import { once, glow as lamp, ball, noise } from '../paint.js';
 import * as glow from '../fx.js';
 import { toast } from '../ui.js';
 import { helperName, store, diffSheet, diffById, stormIn, stormOut, actorHtml, finishLevel, winCard, loseCard, levelHead, levelMenu, pick, buyRage, lvName } from '../cafe.js';
@@ -188,21 +189,23 @@ function win() {
 }
 
 // ---- drawing ----
-function bubble(x, y, c, k = 1) {
-  ctx.beginPath(); ctx.arc(x, y, (R - 1) * k, 0, 7); ctx.fillStyle = COLORS[c]; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = PAL.ink; ctx.stroke();
-  ctx.beginPath(); ctx.arc(x - R * .3 * k, y - R * .32 * k, R * .26 * k, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.fill();
-  ctx.beginPath(); ctx.arc(x, y, (R - 5) * k, .3, 1.3); ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2.5; ctx.stroke();
-}
+const bubble = (x, y, c, k = 1) => ball(ctx, x, y, R - .5, COLORS[c], k);
+// Inside the cup: dark roast with light falling through it and tiny bubbles rising, painted once.
+const brew = () => once('brew', FW * 2, FH * 2, q => {
+  q.scale(2, 2); const v = q.createLinearGradient(0, 0, 0, FH); v.addColorStop(0, PAL.cupHi); v.addColorStop(1, PAL.cup); q.fillStyle = v; q.fillRect(0, 0, FW, FH);
+  q.globalCompositeOperation = 'lighter'; for (const [x, w, a] of [[40, 70, .05], [150, 44, .06], [236, 90, .045]]) { const b = q.createLinearGradient(0, 0, 0, FH * .85); b.addColorStop(0, `rgba(255,180,110,${a * 1.6})`); b.addColorStop(1, 'rgba(255,180,110,0)'); q.fillStyle = b; q.beginPath(); q.moveTo(x, 0); q.lineTo(x + w, 0); q.lineTo(x + w * 1.7 - 40, FH); q.lineTo(x - 70, FH); q.fill(); }
+  q.globalCompositeOperation = 'source-over'; for (let i = 0; i < 60; i++) { const x = noise(i) * FW, y = noise(i + 40) * FH, r = 1 + noise(i + 80) * 3.4; q.strokeStyle = 'rgba(255,214,164,.16)'; q.lineWidth = 1; q.beginPath(); q.arc(x, y, r, 0, 7); q.stroke(); q.fillStyle = 'rgba(255,236,210,.2)'; q.fillRect(x - r * .4, y - r * .5, 1, 1); }
+  const e = q.createRadialGradient(FW / 2, FH * .42, FW * .35, FW / 2, FH / 2, FH * .68); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,.42)'); q.fillStyle = e; q.fillRect(0, 0, FW, FH);
+});
 function draw() {
   if (!ctx) return;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
-  const bg = ctx.createLinearGradient(0, 0, 0, FH); bg.addColorStop(0, PAL.cupHi); bg.addColorStop(1, PAL.cup);
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, FW, FH);
+  ctx.drawImage(brew(), 0, 0, FW, FH);
   // the spill line
   ctx.setLineDash([8, 8]); ctx.strokeStyle = PAL.line; ctx.globalAlpha = cur.stuck ? 1 : .55; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(6, LINE); ctx.lineTo(FW - 6, LINE); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
   // the foam
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); g.grid.forEach((row, r) => row.forEach((v, c) => { if (v >= 0) { const p = xy(g, r, c); ctx.moveTo(p.x + 2 + R, p.y + 5); ctx.arc(p.x + 2, p.y + 5, R - 1, 0, 7); } })); ctx.fill();
   g.grid.forEach((row, r) => row.forEach((v, c) => { if (v >= 0) { const p = xy(g, r, c); bubble(p.x, p.y, v); } }));
   // aim guide: dots along the first stretch of the path
   if (!shot && !cur.won && !busy) {
@@ -219,14 +222,20 @@ function draw() {
   // effects: popping rings and dropping bubbles
   for (const p of fx) {
     if (p.fall) { ctx.globalAlpha = Math.min(1, p.t); bubble(p.x, p.y, p.c, .9); }
-    else { ctx.globalAlpha = p.t; ctx.strokeStyle = COLORS[p.c]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, R * (1.6 - p.t * .6), 0, 7); ctx.stroke(); }
+    else {
+      const k = 1 - p.t; lamp(ctx, p.x, p.y, R * (1.6 + k * 1.6), COLORS[p.c], p.t);
+      ctx.globalAlpha = p.t; ctx.strokeStyle = '#fff8ec'; ctx.lineWidth = 3.4 * p.t; ctx.beginPath(); ctx.arc(p.x, p.y, R * (1 + k * .9), 0, 7); ctx.stroke();
+      ctx.fillStyle = COLORS[p.c]; for (let i = 0; i < 7; i++) { const a = i * .9 + p.x, d = R * (.6 + k * 2.1); ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + k * k * 16, 3.6 * p.t, 0, 7); ctx.fill(); }
+    }
   }
   ctx.globalAlpha = 1;
   // the frother: a little espresso cup with the loaded bubble
-  ctx.fillStyle = '#fff8ec'; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5;
+  if (!shot && !cur.won) lamp(ctx, SX, SY + 4, 74, COLORS[cur.q[0]], .5);
+  const china = ctx.createLinearGradient(SX - 30, 0, SX + 30, 0); china.addColorStop(0, '#c8ac88'); china.addColorStop(.35, '#fffdf6'); china.addColorStop(1, '#c0a078');
+  ctx.fillStyle = china; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.moveTo(SX - 30, SY + 4); ctx.lineTo(SX + 30, SY + 4); ctx.lineTo(SX + 22, SY + 32); ctx.lineTo(SX - 22, SY + 32); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.arc(SX + 32, SY + 14, 8, -1.2, 1.2); ctx.stroke();
-  if (shot) bubble(shot.x, shot.y, shot.col);
+  if (shot) { const [tx, ty] = shot.path[Math.min(shot.i, shot.path.length - 1)], l = Math.hypot(tx - shot.x, ty - shot.y) || 1; for (let i = 5; i; i--) { ctx.globalAlpha = .1 * (6 - i); bubble(shot.x - (tx - shot.x) / l * i * 11, shot.y - (ty - shot.y) / l * i * 11, shot.col, 1 - i * .12); } ctx.globalAlpha = 1; lamp(ctx, shot.x, shot.y, R * 2.4, COLORS[shot.col], .7); bubble(shot.x, shot.y, shot.col); }
   else if (!cur.won) bubble(SX, SY, cur.q[0]);
 }
 

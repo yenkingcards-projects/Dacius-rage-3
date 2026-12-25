@@ -2,7 +2,8 @@
 // coffee goes cold. Hold anywhere to get heavy and dive, let go to fly.
 // The hills are one canvas; the header numbers update in place.
 import { S, save } from '../save.js';
-import { VW, VH, makeLevel, newRun, step, ground, auto } from './engine.js';
+import { VW, VH, makeLevel, newRun, step, auto } from './engine.js';
+import { draw as paintScene, newScene } from './scene.js';
 import { iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast } from '../ui.js';
@@ -14,7 +15,7 @@ const SAYS = ['GRR! Rocket duck!', 'RAAAGE! Reheating your coffee!', 'Hmph! Hold
 const PERFECT = ['Smooth!', 'Perfect slide!', 'Butter!', 'Silky landing!'];
 const SKILL = 3; // perfect slides for the skill bean
 
-let root = null, goHome = null, el = {}, cur = null, g = null, L = null, ctx = null, last = 0, raf = 0, hud = {}, hold = false, busy = false, going = false, paused = false, duck = null;
+let root = null, goHome = null, el = {}, cur = null, g = null, L = null, ctx = null, last = 0, raf = 0, hud = {}, hold = false, busy = false, going = false, paused = false, duck = null, scene = null;
 const G = () => store('hold');
 
 export const hasHold = () => false; // runs are short, so there is nothing to continue
@@ -29,7 +30,7 @@ function pickHold() { diffSheet('Hold Your Rage', 'hold', LINES, (d, lv) => star
 function start(d, lv) {
   G().cur = { d, lv, used: false, won: false };
   cur = G().cur; S.last = 'hold'; save();
-  L = makeLevel(d, lv); g = newRun(L.H);
+  L = makeLevel(d, lv); g = newRun(L.H); scene = newScene();
   busy = false; going = false; paused = false; hold = false; hud = {};
   build(); paint(); draw();
   cancelAnimationFrame(raf); last = 0; raf = requestAnimationFrame(loop);
@@ -50,7 +51,7 @@ function build() {
   const q = s => root.querySelector(s);
   el = { stage: q('.hstage'), cv: q('.hills'), actor: q('.actor'), dac: q('.dac'), say: q('.say'), rage: q('[data-a=rage]'), pip: q('.pips b'), dist: q('.hd'), time: q('.ht'), bar: q('.hbar i'), bduck: q('.hduck'), tip: q('.tip') };
   ctx = el.cv.getContext('2d');
-  duck = document.createElement('img'); duck.src = duckPic(48, 'red');
+  duck = document.createElement('img'); duck.src = duckPic(112, 'red');
   el.bduck.innerHTML = img(duckPic(22, 'red'), 22, 22);
   q('.scr').addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
@@ -74,7 +75,7 @@ function loop(t) {
   if (!el.cv || !el.cv.isConnected) { stop(); return; }
   const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
   if (dt) tick(dt);
-  draw();
+  draw(dt);
   raf = requestAnimationFrame(loop);
 }
 function tick(dt, pilot) {
@@ -108,70 +109,9 @@ function paint() {
   el.rage.classList.toggle('empty', cur.used);
   el.pip.classList.toggle('on', !cur.used);
 }
-// ---- drawing ----
-function draw() {
-  if (!ctx) return;
-  const gy = ground(L.H, g.x), above = Math.max(0, gy - g.y);
-  const z = Math.max(0.55, Math.min(1, 230 / (above + 150)));
-  const camX = g.x - VW * 0.3 / z, floor = VH * 0.74;
-  const camY = Math.min(gy, BASE_Y()) - floor / z + Math.max(0, above - 150) * 0.15;
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
-  // sky gets cooler as the coffee cools
-  const cool = Math.min(1, g.t / L.time);
-  const sky = ctx.createLinearGradient(0, 0, 0, VH);
-  sky.addColorStop(0, mix('#ff9a4a', '#5a4a9a', cool)); sky.addColorStop(1, mix('#ffe0a0', '#e88a7a', cool));
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
-  ctx.fillStyle = 'rgba(255,248,236,.35)';
-  for (let k = 0; k < 5; k++) { const x = ((k * 173 - g.x * 0.08) % (VW + 120) + VW + 120) % (VW + 120) - 60; cloud(x, 40 + (k * 37) % 90); }
-  ctx.save(); ctx.scale(z, z); ctx.translate(-camX, -camY);
-  const x0 = camX - 10, x1 = camX + VW / z + 10;
-  // far hills
-  ctx.fillStyle = 'rgba(122,68,36,.35)'; ctx.beginPath(); ctx.moveTo(x0, camY + VH / z);
-  for (let x = x0; x <= x1; x += 16) ctx.lineTo(x, ground(L.H, x * 0.6 + 900) - 60);
-  ctx.lineTo(x1, camY + VH / z); ctx.fill();
-  // the foam hills
-  ctx.beginPath(); ctx.moveTo(x0, camY + VH / z + 10);
-  for (let x = x0; x <= x1; x += 6) ctx.lineTo(x, ground(L.H, x));
-  ctx.lineTo(x1, camY + VH / z + 10); ctx.closePath();
-  const body = ctx.createLinearGradient(0, BASE_Y() - 150, 0, BASE_Y() + 200); body.addColorStop(0, '#9a5a30'); body.addColorStop(1, '#4a2614');
-  ctx.fillStyle = body; ctx.fill();
-  ctx.lineWidth = 14; ctx.strokeStyle = '#fff4dc'; ctx.lineJoin = 'round';
-  ctx.beginPath(); for (let x = x0; x <= x1; x += 6) { const y = ground(L.H, x) + 5; x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
-  ctx.lineWidth = 3; ctx.strokeStyle = '#20140c';
-  ctx.beginPath(); for (let x = x0; x <= x1; x += 6) { const y = ground(L.H, x) - 2; x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
-  // beans sprinkled on the foam
-  ctx.fillStyle = '#6a3a1c';
-  for (let x = Math.ceil(x0 / 90) * 90; x < x1; x += 90) { ctx.beginPath(); ctx.ellipse(x + 30, ground(L.H, x + 30) + 30 + (x % 270) / 9, 6, 4, 0.4, 0, 7); ctx.fill(); }
-  // the giant mug at the end
-  const mx = L.H.len, my = ground(L.H, mx);
-  if (mx < x1 + 200) mug(mx, my);
-  // the duck
-  const ang = Math.atan2(g.vy, g.vx), heavy = hold && going;
-  ctx.save(); ctx.translate(g.x, g.y - 16); ctx.rotate(ang);
-  if (g.boost > 0) { ctx.fillStyle = 'rgba(255,140,40,.8)'; ctx.beginPath(); ctx.moveTo(-18, -6); ctx.lineTo(-44 - Math.random() * 12, 0); ctx.lineTo(-18, 8); ctx.fill(); }
-  if (heavy) ctx.scale(1.08, 0.86);
-  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(0, 0, 27, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#20140c'; ctx.lineWidth = 2.5; ctx.stroke();
-  if (duck.complete && duck.naturalWidth) try { ctx.drawImage(duck, -24, -26, 48, 48); } catch { /* not loaded yet */ }
-  ctx.restore();
-  ctx.restore();
-}
-const BASE_Y = () => 300;
-function cloud(x, y) { ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.arc(x + 18, y - 6, 20, 0, 7); ctx.arc(x + 40, y, 15, 0, 7); ctx.fill(); }
-function mug(x, y) {
-  ctx.lineWidth = 4; ctx.strokeStyle = '#20140c';
-  ctx.fillStyle = '#fff8ec'; ctx.beginPath(); ctx.moveTo(x, y - 120); ctx.lineTo(x + 110, y - 120); ctx.lineTo(x + 110, y - 26); ctx.quadraticCurveTo(x + 110, y, x + 84, y); ctx.lineTo(x + 26, y); ctx.quadraticCurveTo(x, y, x, y - 26); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x + 112, y - 62, 26, -1.3, 1.3); ctx.lineWidth = 12; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#fff8ec'; ctx.stroke();
-  ctx.fillStyle = '#7a4424'; ctx.fillRect(x + 6, y - 112, 98, 16);
-  ctx.fillStyle = '#d63a2a'; ctx.fillRect(x + 8, y - 70, 94, 16);
-  ctx.fillStyle = '#fff8ec'; ctx.font = '900 13px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('RAGE', x + 55, y - 58);
-  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3;
-  for (const dx of [30, 55, 80]) { ctx.beginPath(); ctx.moveTo(dx + x, y - 128); ctx.quadraticCurveTo(dx + x + 8, y - 142, dx + x, y - 156); ctx.stroke(); }
-}
-function mix(a, b, t) {
-  const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = p(a), B = p(b);
-  return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`;
-}
+// ---- drawing ---- (the world itself is in scene.js)
+const quiet = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(dt = 0) { if (ctx) paintScene(ctx, scene, g, { dt, hold, going, time: L.time, duck, calm: quiet }); }
 function restart() { if (busy) return; sfx.tap(); start(cur.d, cur.lv); }
 // Out of time. With Rage left the run waits for it; otherwise the level is over.
 function cold() {
