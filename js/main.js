@@ -1,5 +1,5 @@
 // Dacius Rage 3: Fast & Rageous. Boot, home screen and settings.
-import { S, save, resetAll, today } from './save.js';
+import { S, save, resetAll, today, newer } from './save.js';
 import { unlock, sfx } from './audio.js';
 import { sheet, closeSheet, toast } from './ui.js';
 import { heroPic, duckPic, iconPic, tilePic, img, setHat } from './art.js';
@@ -229,7 +229,8 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // lets iP
 
 // first touch unlocks sound on iPhone
 window.addEventListener('pointerdown', unlock, { once: false, passive: true });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+// Two tabs: a tab left open in the back must not save its old state over what the other one has done since.
+document.addEventListener('visibilitychange', () => { const old = newer(); if (document.visibilityState === 'hidden') { if (!old) save(); } else if (old) location.reload(); });
 // When a new version takes over, reload once so the newest games show on this open.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const had = !!navigator.serviceWorker.controller;
