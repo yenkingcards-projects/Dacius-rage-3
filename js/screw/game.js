@@ -124,7 +124,8 @@ async function rage() {
   busy = true; cur.used = true;
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
-    cur.cap += full ? 3 : 2; // FULL RAGE bolts on a third spot paint(); el.tray.classList.add('grow');
+    cur.cap += full ? 3 : 2; // FULL RAGE bolts on a third spot
+    paint(); el.tray.classList.add('grow');
     stormOut(el);
   } finally { busy = false; save(); paint(); }
 }
