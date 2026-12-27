@@ -57,12 +57,13 @@ export function block(g, x, y, w, h, c, o = {}) {
 }
 // Lays a real surface (wood, stone, sugar... from matter.js) over whatever the current path holds:
 // relief under the lamp, plus the glints of a second light. No path yet? Give it a box.
-const weave = (id, k, size) => once(`w${id}${k}${size}`, size, size, q => q.drawImage(surface(id)[k], 0, 0, size, size));
+const weaves = {}; // a pattern copies its picture, so each one is made once, not on every frame
+const weave = (g, id, k, size) => weaves[id + k + '|' + size] ||= g.createPattern(once(`w${id}${k}${size}`, size, size, q => q.drawImage(surface(id)[k], 0, 0, size, size)), 'repeat');
 export function skin(g, id, a = .6, size = 144, sheen = .4, box = null) {
   try {
     if (box) { g.beginPath(); g.rect(...box); }
     const o = g.globalAlpha, m = g.globalCompositeOperation;
-    for (const [k, w] of [[0, a], [1, a * sheen]]) if (w) { const p = g.createPattern(weave(id, k, size), 'repeat'); if (!p) break; g.globalAlpha = o * w; if (k) g.globalCompositeOperation = m === 'source-over' ? 'lighter' : m; g.fillStyle = p; g.fill(); }
+    for (const [k, w] of [[0, a], [1, a * sheen]]) if (w) { const p = weave(g, id, k, size); if (!p) break; g.globalAlpha = o * w; if (k) g.globalCompositeOperation = m === 'source-over' ? 'lighter' : m; g.fillStyle = p; g.fill(); }
     g.globalAlpha = o; g.globalCompositeOperation = m;
   } catch { /* a plain surface does fine */ }
 }
