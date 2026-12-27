@@ -185,7 +185,7 @@ async function rage() {
     if (full) gone.push(...smash(cur.board)); // FULL RAGE smashes a second patch
     paint(); gone.forEach(i => el.cells[i].classList.add('zap'));
     stormOut(el);
-  } finally { busy = false; save(); paint(); paintHand(); }
+  } finally { busy = false; save(); paint(); paintHand(); check(); } // the pieces may still not fit
 }
 
 function win() {
