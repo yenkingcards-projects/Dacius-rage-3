@@ -174,9 +174,10 @@ async function rage() {
   const low = cur.grid.some(c => c && c.t === 1) ? 1 : 2;
   const hit = []; cur.grid.forEach((c, i) => { if (c && c.t <= low) hit.push(i); });
   if (!hit.length || hit.length === cur.grid.filter(Boolean).length) { toast('Nothing to sweep yet. Save Rage for a full counter.'); return; }
-  busy = true; cur.used = true;
+  busy = true; cur.used = true; const on = cur;
   try {
     const { full } = await stormIn(el, Math.max(0, (el.stage.getBoundingClientRect().width || 360) / 2 - 32), 0, pick(SAYS));
+    if (cur !== on) { on.used = false; return; } // she switched between the daily and her endless game
     // FULL RAGE sweeps the next coffee up too, as long as something stays on the counter
     if (full) { const more = []; cur.grid.forEach((c, i) => { if (c && c.t === low + 1) more.push(i); }); if (hit.length + more.length < cur.grid.filter(Boolean).length) hit.push(...more); }
     for (const i of hit) { const t = tiles.get(cur.grid[i].id); if (t) { tiles.delete(cur.grid[i].id); t.classList.add('gone'); setTimeout(() => t.remove(), 300); } cur.grid[i] = null; }

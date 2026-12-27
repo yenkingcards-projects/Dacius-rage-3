@@ -57,8 +57,8 @@ export function markDaily(game, d = today()) {
   const first = !list.length;
   list.push(game); D.total++;
   const k = D.streak;
-  if (k.last !== d) {
-    if (d > (k.last || '')) { k.n = k.last === yesterday(d) ? k.n + 1 : 1; k.last = d; }
+  if (k.last !== d) { // a last day far ahead came from a wrong clock: start again
+    if (d > (k.last || '') || k.last > dateOf(dayNum(d) + 1)) { k.n = k.last === yesterday(d) ? k.n + 1 : 1; k.last = d; }
   }
   k.best = Math.max(k.best || 0, k.n);
   const ducks = DAILY.ducks + (first ? streakBonus(k.n) : 0);

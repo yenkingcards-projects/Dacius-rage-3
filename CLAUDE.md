@@ -35,6 +35,7 @@ like these more than her other phone games.
 - `node test/structure.mjs` every game in js/games.js has its file, helper, tile, contract and offline copy; games don't import each other; game styles don't touch shared pieces; a broken game (file fails, bad save, open throws) leaves home and the other games working
 - `node test/five.mjs` Triple Treat, Word Brew, Latte Lines, Foam Pop, Mug Memory: every counter, grid, tray, cup and table checked (treat orders replayed, words readable and no rude filler, full-board line answers, foam autopilot clears every cup, exact memory pairs) + play-throughs with Rage and dailies
 - `node test/more.mjs` Macaron Mayhem, Grinder Gulp, Sprinkle Shot, Pastry Push, Sugar Sand: autopilots win every tray, floor, picture and jar, every counter replays its build order, exact bottle syrup + play-throughs with undo, Rage and dailies
+- `node test/smoke.mjs` the real game from index.html in a pretend iPhone page (test/minidom.mjs, no install, about 40 s; `NO_PIXELS=1` about 10 s): every sheet, every game played from its tile, undo, Rage, dailies, a full phone, then a second start with that save. Fails on any error, console.error, NaN or blank board. A new game needs a line in its BOARD table
 - `node test/make-icons.mjs` redraws icons/ and favicon.ico
 - If node_modules lives elsewhere, set `DR3_DEPS=/path/to/dir`.
 

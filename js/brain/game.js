@@ -202,6 +202,7 @@ async function rage() {
   try {
     const sw = el.stage.getBoundingClientRect().width || 360;
     const { full } = await stormIn(el, Math.max(0, sw - 90), 0, pick(q.key ? SAYS_STEP : SAYS_MC));
+    if (q.key && !el.scr.isConnected) { cur.rage++; return; } // she left: no paper to write on, so the Rage comes back
     if (full) { cur.rage++; toast('FULL RAGE! Your charge came back.', 1800); }
     if (q.key) { scratch(true); writeStep(q.step); }
     else {

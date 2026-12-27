@@ -1,5 +1,5 @@
 // Dacius Rage 3: Fast & Rageous. Boot, home screen and settings.
-import { S, save, resetAll, today } from './save.js';
+import { S, save, resetAll, today, newer } from './save.js';
 import { unlock, sfx } from './audio.js';
 import { sheet, closeSheet, toast } from './ui.js';
 import { heroPic, duckPic, iconPic, tilePic, img, setHat } from './art.js';
@@ -45,9 +45,12 @@ function run(id, f, fallback) {
   }
 }
 // Open a game; if it trips on the way in, home comes back and the rest stay playable.
-function openGame(id, opts) {
+// A saved level that no longer opens would lock the game for good, so it is put down and the game opens fresh.
+function openGame(id, opts, again) {
   if (!LIVE[id]) return toast(`${byId[id] ? byId[id].name : 'That game'} is taking a break. Your other games are fine.`, 2600);
   try { LIVE[id].open(app, leave, opts); } catch (e) {
+    const g = S[id];
+    if (!again && g && (!opts || opts.daily) && (g.cur || g.at)) { console.warn(`[dr3] ${byId[id].name}: the saved level did not open:`, e); if (g.at) { delete g.games[g.at]; g.at = null; } else g.cur = null; save(); home(); return openGame(id, opts, true); }
     console.error(`[dr3] ${byId[id].name} did not open:`, e);
     home(); toast(`${byId[id].name} hit a snag. Your other games are fine.`, 2800);
   }
@@ -226,7 +229,8 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // lets iP
 
 // first touch unlocks sound on iPhone
 window.addEventListener('pointerdown', unlock, { once: false, passive: true });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+// Two tabs: a tab left open in the back must not save its old state over what the other one has done since.
+document.addEventListener('visibilitychange', () => { const old = newer(); if (document.visibilityState === 'hidden') { if (!old) save(); } else if (old) location.reload(); });
 // When a new version takes over, reload once so the newest games show on this open.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const had = !!navigator.serviceWorker.controller;

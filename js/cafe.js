@@ -70,7 +70,11 @@ export async function walkIn(el, tx, ty, who) {
   await wait(560); clearInterval(step);
   a.classList.remove('run'); a.classList.add('land', 'named'); buzz(10);
 }
+// A Rage takes a few seconds. If another level was started meanwhile (menu, a daily), it must not land
+// on that one: hand the charge back to the level it was for and stop there (busy starts fresh with a level).
+export const NEVER = new Promise(() => {});
 export async function stormIn(el, tx, ty, line) {
+  const own = S[gameOf(el.stage)], on = own && own.cur;
   const sw = el.stage.getBoundingClientRect().width || 360;
   sfx.grr();
   await walkIn(el, tx, ty);
@@ -78,6 +82,7 @@ export async function stormIn(el, tx, ty, line) {
   // tap tap tap: wind him up for a FULL RAGE
   const r = await charge(el.stage, el.dac);
   if (r.full) await cutIn(el.who);
+  if (on && !on.won && own.cur !== on) { if (on.rage >= 0) on.rage++; else on.used = false; save(); return NEVER; }
   sfx.stomp(); if (r.full) { sfx.win(); buzz([30, 30, 60]); el.actor.classList.add('full'); }
   el.stage.classList.add(r.full ? 'quake' : 'shake'); setTimeout(() => el.stage.classList.remove('shake', 'quake'), r.full ? 620 : 380);
   if (r.full) flash(el.stage);

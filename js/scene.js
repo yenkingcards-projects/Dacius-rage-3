@@ -183,13 +183,24 @@ function paintStreet(w, h, ry) {
   return develop(c, .3);
 }
 
+// Going between home and a game would paint the same street again each time (about a quarter second of
+// work): keep the last home street with its lamps, the tiny blurred one every game starts from, and the mist.
+const kept = {};
+const keep = (slot, key, make) => (kept[slot] && kept[slot].key === key ? kept[slot] : (kept[slot] = { key, pic: make(), lamps })).pic;
+function homeStreet() { const c = keep('home', [W, H, D, road, snowing()].join(), () => paintStreet(W, H, road)); lamps = kept.home.lamps; return c; }
+const fogOf = (w, h, seed, col) => { const m = keep('mist' + seed, '', () => mist(w, h, seed)), c = mk(w, h); c.getContext('2d').drawImage(m, 0, 0); return tinted(c, col); };
+function blurred(w, h) {
+  const d = D; D = 1; const st = paintStreet(w, h, h * .62); D = d;
+  let a = mk(w / 6, h / 6), x = a.getContext('2d'); x.drawImage(st, 0, 0, a.width, a.height);
+  for (const k of [18, 32]) { const b = mk(w / k, h / k); x = b.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, b.width, b.height); a = b; }
+  return a;
+}
+
 // ---- a game's backdrop: the street squeezed tiny and blown up again (a cheap blur that works on
 // every phone), washed in the game's colour, dark enough that every piece stands out ----
 function paintGlass(w, h, tint) {
-  const keep = D; D = 1; const st = paintStreet(w, h, h * .62); D = keep;
-  let a = mk(w / 6, h / 6), x = a.getContext('2d'); x.drawImage(st, 0, 0, a.width, a.height);
-  for (const k of [18, 32]) { const b = mk(w / k, h / k); x = b.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, b.width, b.height); a = b; }
-  const c = mk(w * D, h * D); x = c.getContext('2d'); x.scale(D, D); x.imageSmoothingQuality = 'high';
+  const a = keep('glass', [w, h, snowing()].join(), () => blurred(w, h));
+  const c = mk(w * D, h * D); let x = c.getContext('2d'); x.scale(D, D); x.imageSmoothingQuality = 'high';
   x.drawImage(a, 0, 0, w, h);
   x.fillStyle = 'rgba(16,9,22,.62)'; x.fillRect(0, 0, w, h);
   x.globalCompositeOperation = 'lighter';
@@ -270,13 +281,13 @@ function setup() {
   if (home) {
     const lane = document.querySelector('.lane'); // the gap home leaves under the logo: the road runs through it
     const box = lane && lane.getBoundingClientRect(), scr = document.querySelector('.home'); road = box && box.height ? box.top + (scr ? scr.scrollTop : 0) + box.height - 64 : H * .3;
-    base = paintStreet(W, H, road);
+    base = homeStreet();
     if (!pics.car) { pics.car = paintCar(); pics.duck = still(duckPic(36)); }
-    fog = tinted(mist(256, 96, 3), '#ffa8b8');
+    fog = fogOf(256, 96, 3, '#ffa8b8');
     nextCar = performance.now() + 900;
     const n = snowing() ? 70 : 60; for (let i = 0; i < n; i++) drops.push({ x: r() * W, y: r() * H, z: .35 + r() * .65, p: r() * TAU });
   } else {
-    const tint = (byId[mode] && byId[mode].mood) || '#ff9a4a'; base = paintGlass(W, H, tint); fog = tinted(mist(256, 128, 8), tint);
+    const tint = (byId[mode] && byId[mode].mood) || '#ff9a4a'; base = paintGlass(W, H, tint); fog = fogOf(256, 128, 8, tint);
     const cols = [tint, tint, '#ff9a5a', '#ff5a8a', '#5ac8ff', '#ffd27a'];
     for (let i = 0; i < 15; i++) bokeh.push({ x: r() * W, y: H * (.08 + r() * .84), r: 14 + r() * 34, c: cols[i % cols.length], a: .07 + r() * .12, p: r() * TAU, v: 2 + r() * 5 });
     for (let i = 0; i < 34; i++) beads.push({ x: r() * W, y: r() * H, r: 1 + r() * 2.4, run: 0, wait: i < 7 ? r() * 9 : 1e9 });
