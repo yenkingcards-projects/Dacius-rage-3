@@ -6,7 +6,7 @@ import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
 import { charge } from '../rage.js';
-import { flash as flashStage, walkIn, shock, confetti, buyRage, won, nextDaily, holdCur, HOOK, cutIn } from '../cafe.js';
+import { flash as flashStage, walkIn, shock, confetti, buyRage, won, nextDaily, holdCur, HOOK, cutIn, NEVER } from '../cafe.js';
 import { dailyLine } from '../daily.js';
 
 const RAGE_MAX = 3, EARN_EVERY = 9, HIST_MAX = 400;
@@ -250,8 +250,9 @@ function cellCenter(i) {
   return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2, w: r.width, top: r.top - s.top, sw: s.width, sh: s.height };
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
+let rageWas = 0; // charges before the Rage in progress
 async function walkTo(i, line) {
-  const a = el.actor, p = cellCenter(i);
+  const on = cur, had = rageWas, a = el.actor, p = cellCenter(i);
   a.classList.remove('hidden', 'leave');
   const W = 64, H = 84;
   // stand below the box (or above it near the bottom)
@@ -261,7 +262,9 @@ async function walkTo(i, line) {
   await walkIn(el, tx, ty, 'dacius');
   el.dac.src = heroPic('dacius', 'rage');
   const r = await charge(el.stage, el.dac);
-  el.stage.classList.add(r.full ? 'quake' : 'shake'); sfx.stomp(); if (r.full) { await cutIn('dacius'); sfx.win(); flashStage(el.stage); a.classList.add('full'); }
+  const gone = () => cur !== on && (on.rage = had, on.used--, save(), true); // another puzzle was started: this Rage goes back to its own
+  if (gone()) return NEVER;
+  el.stage.classList.add(r.full ? 'quake' : 'shake'); sfx.stomp(); if (r.full) { await cutIn('dacius'); if (gone()) return NEVER; sfx.win(); flashStage(el.stage); a.classList.add('full'); }
   shock(el.stage, tx + W / 2, ty + H - 4);
   setTimeout(() => el.stage.classList.remove('shake', 'quake'), r.full ? 620 : 380);
   el.say.textContent = r.full ? 'FULL RAGE! ' + line : line;
@@ -295,7 +298,7 @@ async function rage() {
   hideGuess();
   const wrong = [];
   for (let i = 0; i < 81; i++) if (cur.board[i] && cur.board[i] !== cur.sol[i]) wrong.push(i);
-  busy = true;
+  busy = true; rageWas = cur.rage;
   try {
     if (cur.rage >= RAGE_MAX && !wrong.length && !editable(sel) && fullRageUseful()) {
       // Full Rage: all three charges fill in every note

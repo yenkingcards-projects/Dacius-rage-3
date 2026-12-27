@@ -7,7 +7,7 @@ import { heroPic, iconPic, flamePic, duckPic, img } from '../art.js';
 import { sfx, buzz } from '../audio.js';
 import { toast, sheet, closeSheet } from '../ui.js';
 import { charge } from '../rage.js';
-import { flash as flashStage, walkIn, shock, confetti, admire, buyRage, won, nextDaily, HOOK, cutIn } from '../cafe.js';
+import { flash as flashStage, walkIn, shock, confetti, admire, buyRage, won, nextDaily, HOOK, cutIn, NEVER } from '../cafe.js';
 import { daySeed, dailyLine } from '../daily.js';
 import { today } from '../save.js';
 
@@ -244,7 +244,7 @@ function undo() {
 
 // ---- Rage: Queen L solves one line, fixes mistakes, or gives a square ----
 async function shout(kind, n, line) {
-  const a = el.actor, s = el.stage.getBoundingClientRect();
+  const on = cur, a = el.actor, s = el.stage.getBoundingClientRect();
   const ref = kind === 'row' ? el.rowClue[n] : el.colClue[n], r = ref.getBoundingClientRect();
   const Wd = 64, Hd = 84, sw = s.width || 360;
   const tx = kind === 'row' ? Math.max(0, r.left - s.left - 8) : Math.max(0, Math.min(sw - Wd, r.left - s.left + r.width / 2 - Wd / 2));
@@ -253,7 +253,9 @@ async function shout(kind, n, line) {
   await walkIn(el, tx, ty);
   el.dac.src = heroPic(el.who, 'rage');
   const rg = await charge(el.stage, el.dac); fullNow = rg.full;
-  sfx.stomp(); if (rg.full) { await cutIn('queenl'); sfx.win(); flashStage(el.stage); }
+  const gone = () => cur !== on && (fullNow = false, on.rage++, on.used--, save(), true); // another picture was opened: this Rage goes back to its own
+  if (gone()) return NEVER;
+  sfx.stomp(); if (rg.full) { await cutIn('queenl'); if (gone()) return NEVER; sfx.win(); flashStage(el.stage); }
   if (rg.full) a.classList.add('full');
   shock(el.stage, tx + 32, ty + 80);
   el.stage.classList.add(rg.full ? 'quake' : 'shake'); setTimeout(() => el.stage.classList.remove('shake', 'quake'), rg.full ? 620 : 380);
