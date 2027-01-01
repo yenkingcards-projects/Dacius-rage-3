@@ -166,6 +166,7 @@ function home() {
     ${cafe}
     ${cont}${dailyCard(!cont)}
     ${SHELVES.map((name, k) => { const on = ready().filter(g => g.shelf === k).map(g => g.id); return on.length ? `<h3 class="shelf">${name}</h3><div class="tiles">${on.map(tile).join('')}</div>` : ''; }).join('')}
+    <footer class="privacy-links"><a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy &amp; terms</a></footer>
   </div>`;
   app.firstElementChild.addEventListener('scroll', e => scrolled(homeY = e.target.scrollTop), { passive: true });
   look();
@@ -198,6 +199,7 @@ function settings() {
   const row = (k, label) => `<button class="row" data-s="${k}"><span>${label}</span><i class="sw${S.settings[k] ? ' on' : ''}"></i></button>`;
   sheet(`<h2>Settings</h2>
     ${row('sound', 'Sound')}${row('music', 'Music')}${row('vib', 'Vibration')}${row('mistakes', 'Show wrong numbers in red')}${row('big', 'Bigger numbers')}${row('live', 'Moving background')}
+    <a class="privacy-link" href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy &amp; terms</a>
     <button class="big ghost danger" data-s="reset">Reset everything</button>`, sh => {
     sh.querySelectorAll('.row').forEach(r => r.onclick = () => { const k = r.dataset.s; S.settings[k] = !S.settings[k]; r.querySelector('.sw').classList.toggle('on', S.settings[k]); save(); if (k === 'live') refresh(); tuneMusic(); });
     const rb = sh.querySelector('[data-s=reset]');
